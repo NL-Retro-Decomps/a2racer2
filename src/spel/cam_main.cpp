@@ -106,7 +106,6 @@ inline D3DVECTOR operator*(const float s, const D3DVECTOR &v)
 
 // Moves the camera to where its modes want it, and turns it to its target. By its address it would stand last in
 // the file; here the compiler's float order is closer to the game's.
-// Not matching yet.
 // FUNCTION: SPEL 0x447ab0
 void Camera::update()
 {
@@ -152,9 +151,9 @@ void Camera::update()
             last_target = camera_log_target;
         }
         delta = pos - last_pos;
-        step = delta / game_timer.get_dt();
+        step = delta / (game_timer.get_dt());
         forward = step * m_dampening_factor;
-        step = game_timer.get_dt() * forward;
+        step = (game_timer.get_dt()) * forward;
         pos = last_pos + step;
         last_pos = pos;
         offset = target - last_target;
