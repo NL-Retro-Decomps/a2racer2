@@ -340,6 +340,11 @@ void RoadEngine::draw(int chunk, int n)
         draw_chunks(from2, to2);
 }
 
+inline void use_material(int texture)
+{
+    material_ptr[current_material]->set_texture_index(texture);
+}
+
 // FUNCTION: SPEL 0x445550
 void RoadEngine::draw_chunks(int from, int to)
 {
@@ -351,7 +356,7 @@ void RoadEngine::draw_chunks(int from, int to)
         Matrix m = identity;
         d3_device.set_world(m);
         if (whole_textures) {
-            material_ptr[current_material]->set_texture_index(texture_b);
+            use_material(texture_b);
             d3_device.set_texture(texture_b);
         }
         result = d3_device.draw_triangles(b.vertices, b.vertex_count, &b.indices[first], n, 8);
