@@ -204,7 +204,7 @@ extern int skidmarks_on;
 extern int last_skid;
 // The mark that is being made, -1 for none.
 // GLOBAL: SPEL 0x4892dc
-extern int current_skid;
+static int current_skid = -1;
 
 inline int free_skid()
 {
@@ -213,20 +213,43 @@ inline int free_skid()
             return i;
     return -1;
 }
+
+// Makes a piece where the rear wheels are, and puts it at the end of a mark.
+inline void skid_piece(int index, int object, int skid)
+{
+    SkidVertex left[2], right[2];
+    skid_wheels(object, left, right);
+    skid_colour(skid, left, right);
+    set_skid_texture(0, left, right);
+    set_skid_piece(index, left, right);
+}
+inline void longer_skid(int index)
+{
+    skid_marks[check_skid(index)].f00 += 2;
+}
 inline void go_on_skid(int index, int object, int skid)
 {
     if (skid_marks[skid_index(index)].f00 + 2 < 100) {
         SkidVertex left[2], right[2];
-        Matrix4 m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
-        skid_wheel(object, left, m.m, -7.0f, 2.0f);
-        skid_wheel(object, left + 1, m.m, -7.0f, -2.0f);
-        skid_wheel(object, right, m.m, 7.0f, 2.0f);
-        skid_wheel(object, right + 1, m.m, 7.0f, -2.0f);
+        skid_wheels(object, left, right);
         skid_colour(skid, left, right);
         set_skid_texture(0, left, right);
         set_skid_piece(index, left, right);
-        skid_marks[check_skid(index)].f00 += 2;
+        longer_skid(index);
     }
+}
+// 0 when the mark that is being made is gone.
+inline int continue_skid(int object, int skid)
+{
+    if (current_skid == -1)
+        fatal_error("%s (%d) No current skidmark!", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 402);
+    if (!skid_marks[skid_index(current_skid)].f1904) {
+        last_skid = 3;
+        current_skid = -1;
+        return 0;
+    }
+    go_on_skid(current_skid, object, skid);
+    return 1;
 }
 
 // While the car skids: starts a mark or makes the current one longer.
@@ -241,24 +264,14 @@ void make_skid(int object, int skid)
                     last_skid = 3;
                     return;
                 }
-                SkidVertex left[2], right[2];
-                skid_wheels(object, left, right);
-                skid_colour(skid, left, right);
-                set_skid_texture(0, left, right);
-                set_skid_piece(i, left, right);
+                skid_piece(i, object, skid);
                 skid_marks[skid_index(i)].f00 = 2;
                 skid_marks[skid_index(i)].f1908 = (int)(20.0f / game_timer.get_dt());
                 skid_marks[skid_index(i)].f1904 = 1;
                 current_skid = i;
             } else {
-                if (current_skid == -1)
-                    fatal_error("%s (%d) No current skidmark!", "C:\\work\\A2racII\\Game\\gfx_skid.cpp", 402);
-                if (!skid_marks[skid_index(current_skid)].f1904) {
-                    last_skid = 3;
-                    current_skid = -1;
+                if (!continue_skid(object, skid))
                     return;
-                }
-                go_on_skid(current_skid, object, skid);
             }
         }
         last_skid = skid;

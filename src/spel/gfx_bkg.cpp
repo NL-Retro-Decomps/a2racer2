@@ -350,7 +350,7 @@ extern int weather;
 // GLOBAL: SPEL 0x49b028
 extern int background_material;
 // GLOBAL: SPEL 0x4a7d68
-extern int background_texture;
+static int background_texture;
 // GLOBAL: SPEL 0x4a7d74
 extern int background_ready;
 // FUNCTION: SPEL 0x46a960
