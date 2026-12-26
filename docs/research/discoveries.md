@@ -9321,3 +9321,18 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - Tried without success: 1,680 combinations of clamp, product and sine in `drive_sideways` (0x40f3c0). Only a clamp through a local
   `float time` comes within 2 instructions. For `load_anim_config` (0x4236d0) 1,191 forms of the last loop and 132 forms of its helper
   classes all leave `esi` and `edi` the other way round.
+
+## Session 69: a zero too many
+
+- CONFIRMED (0x41aee0, byte-identical): `draw_finish_flag` puts the result of `DrawPrimitive` in a local and tests that, as the game's
+  other drawing code does. Tested in the `if` itself, the constant 0 is used once more and the compiler keeps it in a register for the
+  whole function: 38 instructions differ, far from the cause.
+- CONFIRMED (0x434460, byte-identical): `start_paths` stores the player's chunk before it returns early and again when it goes on. The
+  compiler makes one store of the two, between the comparison and the jump.
+- CONFIRMED (0x40fc30, byte-identical): `drive_player` loads the yaw rate, takes a reference to it, and only then multiplies by 10; the
+  time step stands in brackets.
+- Progress (0x432150, 1 instruction differs): `add_particle` takes a particle with `free_particles = free_particles->next`. Left over is
+  one `fxch` before the product for `life`.
+- Tried without success: 3,480 forms of the two lengths in `is_behind` (0x408780), 954 forms of the material and texture helpers for
+  `draw_landscape` (0x4190d0), 4,416 forms of the drive force in `engine_forces` (0x40da90), and some hundreds each for `draw_glyph`
+  (0x4693e0) and `draw_text` (0x46a180).
