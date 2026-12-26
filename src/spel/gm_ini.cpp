@@ -208,8 +208,8 @@ void save_racers()
                 racer_slots[i].parts[4], racer_slots[i].parts[5], racer_slots[i].parts[6], racer_slots[i].parts[7]);
             write_ini_string_setting("RACERS", key, value);
             sprintf(key, "VAL%d", i);
-            sprintf(value, "%f,%f,%f,%f,%f,%f,%f,%f", racer_slots[i].values[0], racer_slots[i].values[1], racer_slots[i].values[2], racer_slots[i].values[3],
-                racer_slots[i].values[4], racer_slots[i].values[5], racer_slots[i].values[6], racer_slots[i].values[7]);
+            sprintf(value, "%f,%f,%f,%f,%f,%f,%f,%f", (racer_slots[i].values[0]), (racer_slots[i].values[1]), (racer_slots[i].values[2]), (racer_slots[i].values[3]),
+                (racer_slots[i].values[4]), (racer_slots[i].values[5]), (racer_slots[i].values[6]), (racer_slots[i].values[7]));
             write_ini_string_setting("RACERS", key, value);
         }
     }

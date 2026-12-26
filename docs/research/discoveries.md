@@ -9433,3 +9433,32 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   not known. `lib3d.h` with `di_dev.h` does the same.
 - CONFIRMED (0x45d910, 0 to 169 names): the number of names does not solve `view_matrix`. It goes from 21 rows to 17, once in every 16, and
   the spelling inside CrossProduct and DotProduct changes nothing.
+- Open (0x434030), CONFIRMED by our own object code: `curve_point` is 8 rows off with 11 names more in front of it (12 with none), through two
+  faults that no number of names from 0 to 127 removes. The compiler turns our `t³ * -2 + t² * 3` into `t³ * -2 - t² * -3`, where the game
+  adds with the 3; and ours copies `t` once more in `h2`. Without effect: the loop in `power`, 17 spellings of `h1`, 10 of `h2`, and
+  `h0` to `h3` as inline functions or inside the `return`.
+
+## Session 78: ideas that did not work out
+
+Nothing was solved here; this is so that nobody tries it again. All rows are counted in the function's own file.
+
+- `rotate_around_y` (0x448e30), 3 rows: CONFIRMED that every calculation is right in the form `x` first, `v.z`, then `v.x = x`; what is left is
+  that the game puts `x` straight into the slot of `v.x`. Worse: `double` locals (14 or more), a constructor in the `return` (31), three
+  `float` parameters (30) or local copies (22), and calling `sine` and `cosine` in the expressions as `rotate_point` does (40).
+- `is_behind` (0x408780), 5 rows: an inline `double` function for the two lengths, with `float` parameters, gives 11 rows in a plain spelling.
+  In the game the second length is added from memory. By-reference arguments, arrays and casts around that function do not give it.
+- `fade_skid` (0x41e1e0), 7 rows: the plain form has the game's length, with only the registers of the old colour and its alpha the other way
+  round (9 rows). DirectX's colour macros, written-out alphas and inline minimum and maximum functions leave it so.
+- `load_anim_config` (0x4236d0), 6 rows: an array template and inline helpers round the last loop change nothing.
+
+## Session 79: the settings are one struct
+
+- CONFIRMED (0x4209b0, byte-identical): `read_config` matches when the settings of the 2D part are fields of one packed struct, and not when
+  they are separate globals. As separate arrays the compiler knows that a store to `index_file` cannot change `image_file` and moves it past
+  a read of that; in one object it leaves it in front, as the game has it. The 18 settings from 0x4895b0 to 0x48964d follow each other without
+  a gap, with ints at odd addresses. The length of the last one, `voodoo_name`, is not known; 199 letters are read into it.
+- CONFIRMED (0x422d40, byte-identical): `save_racers` has each of the eight values for `%f` in brackets of its own. Without them an `lea`
+  comes three pushes later. LIKELY they come from a macro.
+- Tried without success: brackets round each expression in `draw_text` (0x46a180) and `draw_glyph` (0x4693e0); neighbouring globals as one
+  struct for those two, `load_tga` (0x4636d0), `init_race_3d` (0x4234e0), `load_anim_config` (0x4236d0), `fade_skid` (0x41e1e0) and
+  `drive_sideways` (0x40f3c0).
