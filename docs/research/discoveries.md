@@ -9336,3 +9336,12 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - Tried without success: 3,480 forms of the two lengths in `is_behind` (0x408780), 954 forms of the material and texture helpers for
   `draw_landscape` (0x4190d0), 4,416 forms of the drive force in `engine_forces` (0x40da90), and some hundreds each for `draw_glyph`
   (0x4693e0) and `draw_text` (0x46a180).
+
+## Session 70: a helper that takes its numbers by reference
+
+- CONFIRMED (0x413900 and 0x413be0, byte-identical): `move_wheels` and `move_racer_wheels` work out the turn of a wheel in an inline
+  helper with `const float &` parameters. The constants 10 and 7 then stay apart, and `pi * 7` is multiplied before `angle_units * 10`.
+  With `float`, `const float` or `double` parameters, or without a helper, at least 3 instructions differ. The time step stands in brackets.
+- CONFIRMED (0x413900): when every instruction is right and only the addresses differ, the factors are in another order. The game
+  multiplies `angle_units` by 1/12, then by -0.01, then by `steering`.
+- Tried without success: about 4,000 forms of `drive_sideways` (0x40f3c0) with reference helpers for the clamp, the product and the sine.
