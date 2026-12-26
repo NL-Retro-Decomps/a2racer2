@@ -489,7 +489,8 @@ void move_car_to(int object, int chunk, int always)
 // FUNCTION: SPEL 0x40b2d0
 void move_cars(int object)
 {
-    int half = chunk_count / 2;
+    int count = chunk_count;
+    int half = count / 2;
     int from, to, from2, to2;
     int wraps = chunks_around(vehicles[object].chunk, chunks_visible - 1, &from, &to, &from2, &to2);
     for (int i = 0; i < 250; i++) {

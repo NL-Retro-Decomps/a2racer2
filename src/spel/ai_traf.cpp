@@ -73,9 +73,16 @@ extern int chunks_visible;
 // FUNCTION: SPEL 0x427ad0
 int mesh_damage_collision_func(int object);
 
+// The last chunk that can be seen from the start. The name is ours.
+inline int last_visible_chunk()
+{
+    int chunk = grid_chunk;
+    chunk += chunks_visible;
+    return chunk;
+}
+
 // Puts the traffic on the road, every third chunk behind and before the part that is drawn at the start.
 // The name is ours.
-// Not matching yet.
 // FUNCTION: SPEL 0x40ca70
 void init_traffic()
 {
@@ -98,7 +105,7 @@ void init_traffic()
     for (i = 0; i < cars_along / 2; i++) {
         int type = traffic_types[rand() % 12].type;
         behaviour = traffic_types[rand() % 12].behaviour;
-        int chunk = wrap_chunk(grid_chunk + chunks_visible + i * 3 + 5);
+        int chunk = wrap_chunk(last_visible_chunk() + i * 3 + 5);
         int object = add_car(type, chunk, 0, side, direction, handle_traffic_ai, mesh_damage_collision_func, 2);
         add_ai(object, behaviour, waypoint_at(chunk, 0, side), 0);
         vehicles[object].on = 0;
@@ -121,7 +128,7 @@ void init_traffic()
     for (i = 0; i < cars_against / 2; i++) {
         int type = traffic_types[rand() % 12].type;
         behaviour = traffic_types[rand() % 12].behaviour;
-        int chunk = wrap_chunk(grid_chunk + chunks_visible + i * 3 + 5);
+        int chunk = wrap_chunk(last_visible_chunk() + i * 3 + 5);
         int object = add_car(type, chunk, 0, side, direction, handle_traffic_ai, mesh_damage_collision_func, 2);
         add_ai(object, behaviour, waypoint_at(chunk, 0, side), 0);
         vehicles[object].on = 0;
