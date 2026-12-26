@@ -624,7 +624,7 @@ int calc_start_and_end_chunk(int start, int n, int *from, int *to, int *from2, i
 {
     int wraps = 0;
     int count = chunks_used;
-    if (start < 0 || start > count)
+    if (start < 0 || start > chunks_used)
         fatal_error("(calc_start_and_end_chunk) illegal start chunk: %d", start);
     int rest = count + 1;
     int a = start;
