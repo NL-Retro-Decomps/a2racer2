@@ -1,10 +1,12 @@
 // gfx_bkg.cpp: the picture of the landscape behind the road in the detailed mode, and its light. The
 // file is named by its __FILE__; the functions' names are ours.
-// The two headers of the runtime are here for how many names they declare: set_background_fog needs that.
+// The first three headers are here for how many names they declare: set_background_fog and update_background_light need that.
 #include <time.h>
+#include <ctype.h>
 #include <direct.h>
 #include "spel.h"
 #include "com.h"
+#include "str.h"   // for its names too
 #include <math.h>
 #include <stdlib.h>
 
@@ -434,10 +436,6 @@ struct RoadLength {
 extern RoadLength *current_road;
 // FUNCTION: SPEL 0x4214d0
 int read_timer(int timer);
-inline int light_colour(float red, float green, float blue, float white)
-{
-    return lighten(red, white) << 16 | lighten(green, white) << 8 | lighten(blue, white);
-}
 
 // The light changes along the road.
 // FUNCTION: SPEL 0x418f00
@@ -448,13 +446,14 @@ void update_background_light()
     float half = (float)(length / 2);
     float t = (float)place / half;
     int seconds = read_timer(0) / 1000;
-    float a = (float)fabs(sin(t * 1.570798));
+    double day = fabs(sin(t * 1.570798));
+    float a = (float)day;
     float b = (float)fabs(sin(t * 3.141596));
     float quarter = t * (3.141596 / 4);
-    float c = (float)fabs(sin(quarter));
+    t = (float)fabs(sin(quarter));
     float slow = seconds * (1.0f / 240.0f);
     float d = (float)fabs(sin(slow * (3.141596 / 4)));
-    set_background_fog(a, d, fog_distance - a * -0.8f);
+    set_background_fog(a, d, fog_distance - (float)day * -0.8f);
     unsigned specular = (128 - (int)(a * -127.0)) << 24;
     background_vertices[0].specular = specular;
     background_vertices[1].specular = specular;
@@ -465,7 +464,7 @@ void update_background_light()
     background_vertices[5].specular = specular;
     background_vertices[6].specular = specular;
     background_vertices[7].specular = specular;
-    int colour = light_colour(light_red - c * -25.0f, light_green - c * -175.0f, (float)light_blue, b);
+    int colour = lighten(light_red - t * -25.0f, b) << 16 | lighten(light_green - t * -175.0f, b) << 8 | lighten((float)light_blue, b);
     background_vertices[2].color = colour;
     background_vertices[3].color = colour;
     background_vertices[4].color = colour;

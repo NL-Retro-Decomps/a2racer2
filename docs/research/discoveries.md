@@ -9417,3 +9417,19 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   `sin_table` read before `cos_table`. STRONGLY SUPPORTED: the arithmetic is then the game's. What is left: the game stores the new `x`
   straight in the argument (0x448e85), ours in a temporary first. About 13,000 forms did not remove it.
 - `Chunk::set_axes` (0x442cb0) goes from 10 rows to 8 and `view_matrix` (0x45d910) from 21 to 17 with other name counts.
+
+## Session 77: the number of names counts to 128
+
+- CONFIRMED (0x442cb0, byte-identical): `Chunk::set_axes` works out the plane with `up[0] * pos.x + up[1] * pos.y + up[2] * pos.z`, the
+  vector's `operator[]`, where `up.x` gives another order of loads. It also needs 8, 10 or 12 names more in front of it; `com.h` gives that.
+- CONFIRMED (0x418f00, byte-identical): `update_background_light` keeps the first sine in a `double` and turns it into a `float` twice, once
+  for `a` and once in the fog distance. It uses `t` again for the third sine, and calls `lighten` for the three colours itself, without an
+  inline function around them.
+- CONFIRMED (gfx_bkg.cpp, `extern int` lines after the includes in steps of 4, 0 to 132): what the compiler makes of a function can depend on
+  the number of names before it, and that goes round after 128, not after 64. `set_background_fog` (0x418830) matches with 0 to 28 and with
+  96 to 132 names more, `update_background_light` with 64 to 124. Both match with 96 to 124. Parameters of inline functions count as names.
+  A search that stops at 63 has seen half of it.
+- SPECULATIVE: `str.h` and `ctype.h` are what gives gfx_bkg.cpp that number here. The number is measured; which headers the original had is
+  not known. `lib3d.h` with `di_dev.h` does the same.
+- CONFIRMED (0x45d910, 0 to 169 names): the number of names does not solve `view_matrix`. It goes from 21 rows to 17, once in every 16, and
+  the spelling inside CrossProduct and DotProduct changes nothing.
