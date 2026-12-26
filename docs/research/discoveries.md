@@ -9466,3 +9466,11 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
   a local copy of it. The other way round, base and index change places in two addresses.
 - Tried without success: 480 forms of the row's pointer in `load_tga` (0x4636d0) and 120 with an inline function for a row; the game saves the
   start of the picture once and reads it back after each row that is not empty. 460 forms of `draw_text` (0x46a180).
+
+## Session 80: a calculation in steps
+
+- CONFIRMED (0x46fbc0, byte-identical): `save_bmp` works out the red of a pixel in steps in one variable, `part = r_mask; part &= c;
+  part >>= g_bits + b_bits;`, and green and blue in that same variable. `part = c & r_mask;` gives 30 rows. The size of the file is set after
+  the offset of the bits. It matches with other numbers of names before it too.
+- Tried without success on the other open functions: brackets round each expression, neighbouring globals as one struct, and a float local
+  kept in a `double`; each at most 170 forms for a function.

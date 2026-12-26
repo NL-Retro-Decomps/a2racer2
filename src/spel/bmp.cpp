@@ -64,10 +64,10 @@ void save_bmp(int focus, const char *name)
     if (!file)
         fatal_error(" %s(%d) : (save_bmp) can't create file %s.", "C:\\work\\winlib\\Bmp.cpp", 63, name);
     bmp_file.type = 0x4d42;
-    bmp_file.size = (display_width * display_height + sizeof(bmp_file) + 4) * 3;
     bmp_file.reserved1 = 0;
     bmp_file.reserved2 = 0;
     bmp_file.bits = sizeof(bmp_file) + sizeof(bmp_info);
+    bmp_file.size = (display_width * display_height + sizeof(bmp_file) + 4) * 3;
     bmp_info.size = sizeof(bmp_info);
     bmp_info.width = display_width;
     bmp_info.height = display_height;
@@ -89,9 +89,15 @@ void save_bmp(int focus, const char *name)
         unsigned short *p = (unsigned short *)line;
         for (int x = 0; x < display_width; x++) {
             unsigned short c = *p;
-            unsigned char r = (unsigned char)((c & r_mask) >> (g_bits + b_bits)) << r_shift;
-            unsigned char g = (unsigned char)((c & g_mask) >> b_bits) << g_shift;
-            unsigned char b = (unsigned char)(c & b_mask) << b_shift;
+            int part = r_mask;    // in steps, as the compiler kept them
+            part &= c;
+            part >>= g_bits + b_bits;
+            unsigned char r = (unsigned char)part << r_shift;
+            part = c & g_mask;
+            part >>= b_bits;
+            unsigned char g = (unsigned char)part << g_shift;
+            part = c & b_mask;
+            unsigned char b = (unsigned char)part << b_shift;
             fwrite(&b, 1, 1, file);
             fwrite(&g, 1, 1, file);
             fwrite(&r, 1, 1, file);
