@@ -9406,3 +9406,14 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - The same conversions, tried at random on seven other functions with floating point (about 1,100 to 2,000 forms each), gave no match.
 - The number of names before it decides whether `drive_along` (0x40f0d0), in the same file, matches: after a change in `plr_mot.cpp`
   check both.
+
+## Session 76: blit_to_radar
+
+- `blit_to_radar` (0x41c880) matches. The source keeps the number of the image and writes `track_data[image].width` and so on; with a
+  pointer to the sprite 9 rows differ. The corner has variables of its own (`x1`, `y1`); the parameters are not changed.
+- `rotate_radar` (0x41d280), later in the file, matches only with the right number of names before it: check both after a change.
+- Dropping a pointer or reference local in the same way was tried on the best forms of 15 other open functions: no change.
+- `rotate_around_y` (0x448e30) comes from 14 rows to 3 in its file with 3, 5 or 7 names more before it (they count modulo 8), and
+  `sin_table` read before `cos_table`. STRONGLY SUPPORTED: the arithmetic is then the game's. What is left: the game stores the new `x`
+  straight in the argument (0x448e85), ours in a temporary first. About 13,000 forms did not remove it.
+- `Chunk::set_axes` (0x442cb0) goes from 10 rows to 8 and `view_matrix` (0x45d910) from 21 to 17 with other name counts.
