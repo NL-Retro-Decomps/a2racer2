@@ -9474,3 +9474,8 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
   the offset of the bits. It matches with other numbers of names before it too.
 - Tried without success on the other open functions: brackets round each expression, neighbouring globals as one struct, and a float local
   kept in a `double`; each at most 170 forms for a function.
+
+## Session 81: a global read again after its local copy
+
+- CONFIRMED (0x445cf0, byte-identical): `calc_start_and_end_chunk` compares `start` with the global `chunks_used` itself, though it has just
+  copied it to a local that it uses everywhere else. With the local there, 17 rows differ.
