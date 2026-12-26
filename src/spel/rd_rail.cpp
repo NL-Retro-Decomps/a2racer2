@@ -111,7 +111,10 @@ void c_rail::set(D3DVECTOR from, D3DVECTOR to)
     float n = (float)sqrt((to.x * to.x) + (to.z * to.z));
     to.x /= n;
     to.z /= n;
-    heading = (float)((atan2(to.z, to.x) - pi * 0.5f) * angle_units / two_pi);
+    D3DVECTOR d;
+    d.x = to.x;
+    d.z = to.z;
+    heading = (float)((atan2(d.z, d.x) - pi * 0.5f) * angle_units / two_pi);
 }
 
 inline void set_column(Matrix &m, int c, float x, float y, float z)

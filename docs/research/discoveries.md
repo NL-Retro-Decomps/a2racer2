@@ -9310,3 +9310,14 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - Open (0x45d910): `view_matrix` has the game's bytes when it stands behind some twenty copies of itself in a test file, with the factors
   in CrossProduct the other way round, but not in its own file: 64 numbers of names, with and without `projection_matrix` before it, do not
   give it. LIKELY viewmat.cpp and matrix3d.cpp are one file of the original (D3DUTILS.CPP): their functions alternate in the game.
+
+## Session 68: two registers the other way round
+
+- CONFIRMED (0x40b2d0, byte-identical): `move_cars` differed only in which of `object` and `half` got `ebx` and which `ebp`. Reading the
+  global into a local first, `int count = chunk_count; int half = count / 2;`, gives the game's choice.
+- CONFIRMED (0x40ca70, byte-identical): `init_traffic` adds `chunks_visible` to `grid_chunk` in an inline function that builds its result in
+  a local. Written in the call itself the two operands change places. The function's name is ours.
+- CONFIRMED (0x44c440, byte-identical): `c_rail::set` puts the direction's x and z in a `D3DVECTOR` of its own before `atan2`.
+- Tried without success: 1,680 combinations of clamp, product and sine in `drive_sideways` (0x40f3c0). Only a clamp through a local
+  `float time` comes within 2 instructions. For `load_anim_config` (0x4236d0) 1,191 forms of the last loop and 132 forms of its helper
+  classes all leave `esi` and `edi` the other way round.
