@@ -402,12 +402,26 @@ void set_planes(Frustum *f)
 // FUNCTION: SPEL 0x44cec0
 int in_frustum(const Frustum *f, const Vec *p)
 {
-    return in_front(p, &f->left, &f->eye)
-        && in_front(p, &f->right, &f->eye)
-        && in_front(p, &f->top, &f->eye)
-        && in_front(p, &f->bottom, &f->eye)
-        && in_front(p, &f->front, &f->front_point)
-        && in_front(p, &f->back, &f->back_point);
+    int inside;
+    inside = in_front(p, &f->left, &f->eye);
+    if (!inside)
+        return 0;
+    inside = in_front(p, &f->right, &f->eye);
+    if (!inside)
+        return 0;
+    inside = in_front(p, &f->top, &f->eye);
+    if (!inside)
+        return 0;
+    inside = in_front(p, &f->bottom, &f->eye);
+    if (!inside)
+        return 0;
+    inside = in_front(p, &f->front, &f->front_point);
+    if (!inside)
+        return 0;
+    inside = in_front(p, &f->back, &f->back_point);
+    if (!inside)
+        return 0;
+    return 1;
 }
 
 // FUNCTION: SPEL 0x44cf60

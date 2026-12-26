@@ -471,20 +471,27 @@ inline void copy3(float *to, const float *v)
 // FUNCTION: SPEL 0x451f90
 void mat_look_along(float *m, const float *direction, const float *up)
 {
-    float u[3];
+    float dot;
     float d[3];
     float r[3];
+    float u[3];
     copy3(u, up);
     copy3(d, direction);
-    float dot = u[0] * d[0] + u[1] * d[1] + u[2] * d[2];
+    dot = (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]);
     u[0] -= d[0] * dot;
     u[1] -= d[1] * dot;
     u[2] -= d[2] * dot;
     vec_normalize((Vec *)u);
     vec_cross((Vec *)r, (Vec *)u, (Vec *)d);
-    copy3(&m[0], r);
-    copy3(&m[4], u);
-    copy3(&m[8], d);
+    m[0] = r[0];
+    m[1] = r[1];
+    m[2] = r[2];
+    m[4] = u[0];
+    m[5] = u[1];
+    m[6] = u[2];
+    m[8] = d[0];
+    m[9] = d[1];
+    m[10] = d[2];
 }
 
 // FUNCTION: SPEL 0x4520a0

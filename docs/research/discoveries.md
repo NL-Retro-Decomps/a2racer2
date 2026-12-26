@@ -9260,3 +9260,25 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - CONFIRMED (0x450f80, byte-identical): `vec_cross` reads `b->z` twice through locals. The filler function that stood before it is gone;
   no other function of math3d.cpp needs it now.
 - CONFIRMED (bbox.cpp): `side_normal` matches with `<malloc.h>` on top of the file, and nothing else is lost by it.
+
+## Session 65: early returns, and names that count across functions
+
+- CONFIRMED (0x44cec0, byte-identical): `in_frustum` puts the result of each of its six side tests in one local and returns 0 at once
+  when it is 0. One `return a && b && ...` gives other code.
+- CONFIRMED (0x451f90, byte-identical): `mat_look_along` writes its nine results as plain assignments, while its two inputs go through the
+  inline copy `copy3`. The locals stand in the order `dot`, `d`, `r`, `u`.
+- CONFIRMED by experiment (math3d.cpp): how many names stand before a function changes the operand order in it, and the effect
+  repeats every 64 names. The locals of a function count for the functions after it.
+- LIKELY (0x4507e0 and 0x450940, not matching yet): `mat_rotate_x` and `mat_rotate_y` read their tables as
+  `float s = (sin_table[angle & angle_mask]); float c = (cos_table[angle & angle_mask]);`. In that form both have the game's bytes when
+  exactly one more name stands before them, but the matches after them need the present number (or 60 more). Declaring
+  `void matrix_to_quaternion(Vec *to, const Mat *m);` in `math3d.h` makes both match and loses 0x450a70, 0x450d40, 0x450ef0, 0x450f80,
+  0x450fd0 and 0x451040. More than 313 sets of extra declarations did not give more than 32 of the 34 functions compared in that file.
+  SPECULATIVE: another number of locals in `vec_normalize2` (0x450660, before them, not matching yet) or `mat_transpose3` (between them)
+  makes up the difference.
+- LIKELY (0x408780, not matching yet, 5 instructions differ): `is_behind` keeps both lengths in one array; the game stores them in one
+  stack slot after each other and reads the second back.
+- LIKELY (0x4636d0, not matching yet, 2 instructions differ): in `load_tga` the game saves and reloads the row's start pointer where the
+  inner loop ends; ours does not.
+- Tried without success: many spellings of `draw_landscape` (0x4190d0) and `load_anim_config` (0x4236d0), which have `esi` and `edi` the
+  other way round.

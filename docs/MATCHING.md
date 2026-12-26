@@ -274,6 +274,21 @@ What ai_main.cpp taught (0x405960-0x4084a3):
 - A block that several places jump to after the function's normal `return`, is a `goto` to a label
   at the end (`backtrack_speed_trigger` 0x408080).
 
+What the last near misses taught (several files, sessions 62 to 65 of the discoveries):
+
+- Brackets around a whole value change the code, though they mean nothing in C++: `(sin_table[a & angle_mask])`, `(x.yaw)`,
+  `dt = (game_timer.get_dt());`. LIKELY the original had macros there (`update_physics` 0x440ea0, `Vehicle::integrate` 0x4404a0).
+- Put the result of a call in a local before testing it, and return early, instead of `if (f())` or a chain of `&&`
+  (`open_mixer` 0x46f740, `in_frustum` 0x44cec0).
+- When only stack slots differ: a value in a `D3DVECTOR` of its own gets another slot than a loose `float` (`side_normal` 0x44b860).
+  The block a local is declared in matters too.
+- Plain assignments and an inline copy differ (`mat_look_along` 0x451f90). So do reading a table once and reading it for each sum
+  (`height_spring` 0x40ee80), and reading through a second pointer to the same data (`Vehicle::integrate`).
+- The number of names before a function changes the operand order in it: headers, prototypes and the locals of earlier functions count.
+  A better form of one function can therefore cost a match further down the file.
+- To try many forms quickly, put some fifty variants of the function in one source file, each under its own name. That compiles about as
+  fast as one. Confirm the winner on its own: the row count of `fndiff.py` does not show a wrong address, `src/check.sh` does.
+
 ## 6. Names, after the match, with their evidence
 
 A name is given when there is evidence for it: the game's own strings ("Function:
