@@ -9345,3 +9345,17 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - CONFIRMED (0x413900): when every instruction is right and only the addresses differ, the factors are in another order. The game
   multiplies `angle_units` by 1/12, then by -0.01, then by `steering`.
 - Tried without success: about 4,000 forms of `drive_sideways` (0x40f3c0) with reference helpers for the clamp, the product and the sine.
+
+## Session 71: look at what a near miss does, not only at its registers
+
+- CONFIRMED (0x433710, byte-identical): `load_paths` never closes the path file (it returns at 0x4339e9 without a call), and it stops with
+  an error at 50 points or more (`cmp dword ptr [ebx], 0x32; jl` at 0x433915). Our version closed the file and allowed 50 points.
+- CONFIRMED (0x41dad0, byte-identical): `set_skid_texture` takes the texture coordinates from named constants. The compiler loads a
+  `const float` of the file from memory when an inline helper takes it by `const float &`; a literal becomes an immediate, however it is
+  passed. The four lie at 0x47f6c8 to 0x47f6d4 in the order left, top, right, bottom. The third is 0.539063, not 0.5390625 (276/512).
+- A count of calls, jumps, constants and float operations on both sides of each near miss finds such differences. Still open after it:
+  `init_race_3d` (0x4234e0, the game keeps two equal error exits apart), `add_force` (0x4407e0, the game changes the sign of `z` and
+  adds), `clear_triggers` (0x428de0, the game works out the index of the chunk again for every use), `draw_chunks` (0x445550, the game
+  calls `material_t::set_texture` at 0x445618 where ours has it inline).
+- Tried without success in this session: 2,040 forms of `rotate_around_y` (0x448e30), 1,720 of `fade_skid` (0x41e1e0), 1,560 of
+  `engine_forces` (0x40da90), 3,505 of `add_force`, 2,400 of `clear_triggers` and 1,080 of `init_race_3d`.
