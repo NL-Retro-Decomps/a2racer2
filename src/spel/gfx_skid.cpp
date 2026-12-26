@@ -118,24 +118,31 @@ void init_skids()
     skid_texture = get_texture("S_SFX.PCX");
 }
 
+// The place of a skid mark in its texture.
+const float skid_left = 0.453125f;
+const float skid_top = 0.125f;
+const float skid_right = 0.539063f;
+const float skid_bottom = 0.15625f;
+
+inline void set_uv(float &u, float &v, const float &to_u, const float &to_v)
+{
+    u = to_u;
+    v = to_v;
+}
+
 // The place on the texture of a mark's piece: odd ones end where even ones begin.
 // FUNCTION: SPEL 0x41dad0
 void set_skid_texture(int piece, SkidVertex *a, SkidVertex *b)
 {
-    a[0].tu = 0.453125f;
     if (piece % 2) {
-        a[0].tv = 0.125f;
-        a[1].tu = 0.5390625f;
-        a[1].tv = 0.125f;
+        set_uv(a[0].tu, a[0].tv, skid_left, skid_top);
+        set_uv(a[1].tu, a[1].tv, skid_right, skid_top);
     } else {
-        a[0].tv = 0.15625f;
-        a[1].tu = 0.5390625f;
-        a[1].tv = 0.15625f;
+        set_uv(a[0].tu, a[0].tv, skid_left, skid_bottom);
+        set_uv(a[1].tu, a[1].tv, skid_right, skid_bottom);
     }
-    b[0].tu = a[0].tu;
-    b[0].tv = a[0].tv;
-    b[1].tu = a[1].tu;
-    b[1].tv = a[1].tv;
+    set_uv(b[0].tu, b[0].tv, a[0].tu, a[0].tv);
+    set_uv(b[1].tu, b[1].tv, a[1].tu, a[1].tv);
 }
 
 inline int check_skid_vertex(int index)

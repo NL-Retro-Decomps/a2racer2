@@ -113,11 +113,11 @@ void load_paths()
         fread(&path(i).time, 4, 1, f);
         fread(&path(i).nr_points, 4, 1, f);
         // LIKELY a bug: the file and the line are missing.
-        if (path(i).nr_points > 50)
+        if (path(i).nr_points >= 50)
             fatal_error("%s (%d) Not enough memory allocated for path points!n\t\t\t\t\t\tPath nr: %d Path type: %d, Nr path points: %d", i, path(i).type, path(i).nr_points);
         fread(path(i).points, 16, path(i).nr_points, f);
     }
-    fclose(f);
+    // CONFIRMED: the game does not close the file (0x4339e9).
 }
 
 // FUNCTION: SPEL 0x433a00
