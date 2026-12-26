@@ -3,6 +3,7 @@
 // functions are ours.
 // COMPILED WITH: /Ox /Ob2 /Gy
 #include "rceng.h"
+#include "com.h"   // set_axes needs its names: the game's headers had the DirectX interfaces
 
 // Built without /Ob2: the initialisers call their parts.
 #pragma auto_inline(off)
@@ -124,10 +125,10 @@ void Chunk::set_axes(const D3DVECTOR &next)
     m.m[1][0] = up[0];
     m.m[1][1] = up[1];
     m.m[1][2] = up[2];
-    m.m[2][0] = forward[0];
-    m.m[2][1] = forward[1];
-    m.m[2][2] = forward[2];
-    plane = up.x * pos.x + up.y * pos.y + up.z * pos.z;
+    m.m[2][0] = forward.x;
+    m.m[2][1] = forward.y;
+    m.m[2][2] = forward.z;
+    plane = up[0] * pos.x + up[1] * pos.y + up[2] * pos.z;
     axes = m;
 }
 
