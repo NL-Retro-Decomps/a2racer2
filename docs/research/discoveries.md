@@ -9297,3 +9297,16 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   `volatile` on `slide_time` does give the game's bytes and costs no other match, but nothing else in the game points to it, so it is
   not used.
 - Tried without success: 1,482 forms of the row pointer in `load_tga` (0x4636d0) and 896 forms of `rotate_around_y` (0x448e30).
+
+## Session 67: doubles in the matrices, and the springs
+
+- CONFIRMED (0x45d860, byte-identical): `projection_matrix` keeps the far distance in a `double` and works out `q` in two steps,
+  `q = s * f; q /= f - near_plane;`. The rest follows ProjectionMatrix of the DirectX samples.
+- CONFIRMED (0x40ebd0 and 0x40ece0, byte-identical): `roll_spring` and `pitch_spring` first put the damping and the factor in locals, as
+  `height_spring` does.
+- CONFIRMED (0x410a10, byte-identical): `faces_road` takes both differences with a `double` in between. One `double` used twice is our
+  spelling; the original may have had an inline function there.
+- CONFIRMED (0x4179e0, byte-identical): `next_effect` reads the style and its number of effects into locals before it counts on.
+- Open (0x45d910): `view_matrix` has the game's bytes when it stands behind some twenty copies of itself in a test file, with the factors
+  in CrossProduct the other way round, but not in its own file: 64 numbers of names, with and without `projection_matrix` before it, do not
+  give it. LIKELY viewmat.cpp and matrix3d.cpp are one file of the original (D3DUTILS.CPP): their functions alternate in the game.

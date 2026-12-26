@@ -71,12 +71,17 @@ def align_all(img, near, sizes):
     return out
 
 
-def logo_png():
-    """The red A2 road sign from the box cover (docs/media/cover.jpg), as PNG."""
+def logo_png(width, square=False):
+    """The Trabant (docs/media/trabant.png) at this width, as PNG; square: centred on a transparent square."""
     from PIL import Image as PImage
+    car = PImage.open(os.path.join(ROOT, 'docs', 'media', 'trabant.png')).convert('RGBA')
+    car = car.resize((width, round(car.height * width / car.width)), PImage.LANCZOS)
+    if square:
+        icon = PImage.new('RGBA', (width, width))
+        icon.paste(car, (0, (width - car.height) // 2))
+        car = icon
     buf = io.BytesIO()
-    PImage.open(os.path.join(ROOT, 'docs', 'media', 'cover.jpg')).convert('RGB') \
-        .crop((212, 50, 472, 238)).resize((177, 128)).save(buf, 'PNG')
+    car.save(buf, 'PNG', optimize=True)
     return base64.b64encode(buf.getvalue()).decode()
 
 
@@ -89,19 +94,19 @@ def write_html(path, allf, order, al, head):
         fs.append(f)
     data = json.dumps({'commit': head, 'subsystems': order, 'functions': fs}, separators=(',', ':'))
     t = open(os.path.join(HERE, 'progress.html')).read()
-    t = t.replace('/*ICON*/', logo_png()).replace('/*DATA*/', data.replace('</', '<\\/'))
+    t = t.replace('/*ICON*/', logo_png(64, True)).replace('/*LOGO*/', logo_png(240)).replace('/*DATA*/', data.replace('</', '<\\/'))
     open(path, 'w').write(t)
 
 
 def write_svg(path, done, total):
-    """The README badge: the A2 sign, spel.dat, and a bar filled to the byte-identical share."""
+    """The README badge: the Trabant, spel.dat, and a bar filled to the byte-identical share."""
     pct = 100.0 * done / total
     w = 290 * pct / 100
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
         'width="320" height="240" viewBox="0 0 320 240">\n'
         '<rect width="320" height="240" rx="8" fill="#160809"/>\n'
-        '<image x="71" y="10" width="177" height="128" xlink:href="data:image/png;base64,%s"/>\n'
+        '<image x="55" y="10" width="210" height="140" xlink:href="data:image/png;base64,%s"/>\n'
         '<text x="160" y="176" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="22" '
         'fill="#eef0f4">spel.dat</text>\n'
         '<clipPath id="fill"><rect x="15" y="196" width="%.2f" height="24"/></clipPath>\n'
@@ -111,7 +116,7 @@ def write_svg(path, done, total):
         '<g clip-path="url(#fill)"><rect x="15" y="196" width="290" height="24" fill="#3d6ee0"/>\n'
         '<text x="160" y="213" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" '
         'fill="#ffffff">%.1f%%</text></g>\n'
-        '</svg>\n') % (logo_png(), w, pct, pct)
+        '</svg>\n') % (logo_png(420), w, pct, pct)
     open(path, 'w').write(svg)
 
 

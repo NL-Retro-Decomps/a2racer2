@@ -30,16 +30,19 @@ Mat transpose(const Mat &m);
 #pragma auto_inline(off)
 
 // FUNCTION: SPEL 0x45d860
-Mat projection_matrix(float near_plane, float far_plane, float fov)
+Mat projection_matrix(const float near_plane, const float far_plane, const float fov)
 {
-    double c = cos(fov * 0.5);
-    double s = sin(fov * 0.5);
-    double q = s * far_plane / (far_plane - near_plane);
+    double f = far_plane;
+    double c, s, q;
+    c = cos(fov * 0.5);
+    s = sin(fov * 0.5);
+    q = s * f;
+    q /= f - near_plane;
     Mat m = zero;
     m.m[0][0] = (float)c;
     m.m[1][1] = (float)c;
     m.m[2][2] = (float)q;
-    m.m[3][2] = (float)(-q * near_plane);
+    m.m[3][2] = (float)-(q * near_plane);
     m.m[2][3] = (float)s;
     m.m[3][3] = 0;
     return m;

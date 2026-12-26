@@ -240,12 +240,14 @@ inline t_3d_effect_object &effect_of(int object) { return letters[d3d_objects[ob
 void next_effect(int object)
 {
     int e = d3d_objects[object].effect;
-    if (++letter(e).stage >= effect_styles[letters[e].style].count) {
+    int style = letters[e].style;
+    int count = effect_styles[style].count;
+    if (++letter(e).stage >= count) {
         letters.used[d3d_objects[object].effect] = 0;
         free_object3d(object);
         return;
     }
-    int kind = effect_styles[letters[e].style].effects[letters[e].stage];
+    int kind = effect_styles[style].effects[letters[e].stage];
     if (effect_kinds[kind].begin)
         effect_kinds[kind].begin(object);
     d3d_objects[object].tick = effect_kinds[kind].tick;
