@@ -9378,3 +9378,18 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
 - CONFIRMED (0x44f620 and 0x445550, byte-identical): where the game calls a small method that ours has inline, one more inline helper
   around it is enough: the compiler stops at a depth. `new_plain_material` calls `get_data` (0x464920) only for the last access, and
   `draw_chunks` calls `set_texture` (0x41e710) only for the first texture.
+
+## Session 74: static variables, make_skid, draw_landscape, flight_tick
+
+- Tried without success (0x416e00): 1,188 forms (helpers around the division, one to three levels of nesting, the order of the cases,
+  locals). The game calls `D3DVECTOR`'s constructor (0x407590) for the result of the division, at 0x416f78; ours has it inline.
+  LIKELY the inline budget of the function: in `swap_contact` (0x427730), which matches, the same call is made only for the last vector
+  operation.
+- CONFIRMED (both functions match with it and not without it): `current_skid` (0x4892dc, `gfx_skid.cpp`) and `background_texture`
+  (0x4a7d68, `gfx_bkg.cpp`) are `static`. STRONGLY SUPPORTED: the compiler keeps a `static` variable whose address is not taken in a register across writes
+  through pointers; an `extern` one it reads again. The sign in the game's code: a global that is loaded once and read again only
+  after calls.
+- `make_skid` (0x41dd00) had 333 differing rows. The game calls the helpers in the first branch and has `skid_wheels` inline in the second,
+  so both branches are inline helpers of their own, of different depth. The call of `check_skid` (0x41d850) at 0x41e056 is one more level.
+- Making every variable that only one file uses `static` was tried in all files with open functions: no other function came to a match.
+- `load_font` (0x46a2d0): the order and the names of the locals, and up to 127 extra names in the file, do not change its stack.
