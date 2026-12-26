@@ -9393,3 +9393,16 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   so both branches are inline helpers of their own, of different depth. The call of `check_skid` (0x41d850) at 0x41e056 is one more level.
 - Making every variable that only one file uses `static` was tried in all files with open functions: no other function came to a match.
 - `load_font` (0x46a2d0): the order and the names of the locals, and up to 127 extra names in the file, do not change its stack.
+- `add_particle` (0x432150): LIKELY `free_particles` (0x4e057c) is `static` too; with it a plainer form comes from 9 rows to 1. The last row is
+  an `fxch` before the multiplication by `life_spread` at 0x43239d; 182 forms of that line and of the colour steps do not remove it.
+
+## Session 75: brake_forces, conversions to double
+
+- `brake_forces` (0x40d7d0) matches. The game works out `brake * tyre_grip` twice for the rear wheels, at 0x40d959 and 0x40d992, where our
+  source kept the first result. In the form that matches, the second product is a `double` one: `fabs((double)(-w) * (brake * tyre_grip))`.
+  STRONGLY SUPPORTED: Visual C++ 5.0 sees a product with another type as another expression and does not reuse it, though the
+  conversion itself costs no instruction.
+- The brackets round the whole value of `part` change the order of the instructions after it: 2 differing rows with them, 12 without.
+- The same conversions, tried at random on seven other functions with floating point (about 1,100 to 2,000 forms each), gave no match.
+- The number of names before it decides whether `drive_along` (0x40f0d0), in the same file, matches: after a change in `plr_mot.cpp`
+  check both.
