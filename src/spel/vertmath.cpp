@@ -2,6 +2,7 @@
 // MATH3D.CPP; they stand apart because the names they need change what the compiler makes of that file's
 // other functions. The names are ours.
 // COMPILED WITH: /Ox /Ob2 /Gy
+#include <memory.h>
 #include <stdio.h>   // the names in it matter: the two sums do not match without them
 #include "math3d.h"
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"

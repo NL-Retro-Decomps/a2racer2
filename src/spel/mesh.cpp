@@ -3,6 +3,8 @@
 // constructor.
 // COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
+#include <memory.h>
+#include <malloc.h>
 #include <array.hpp>
 #define STRING_IN_CLASS
 #include "str.h"

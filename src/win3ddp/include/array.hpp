@@ -12,6 +12,7 @@
 #ifndef ARRAY_HPP
 #define ARRAY_HPP
 
+#include <float.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -109,17 +110,6 @@ public:
                 nr = i;
         return nr;
     }
-    // Are the n elements from first on free?
-    int is_free(int first, int n)
-    {
-        int ok = 1;
-        for (int i = first; i < first + n; i++)
-            if (used[i] == 1) {
-                ok = 0;
-                break;
-            }
-        return ok;
-    }
     // n elements behind each other; gives the first.
     int get_new(int n)
     {
@@ -129,11 +119,20 @@ public:
             fatal_error(" %s(%d) : T_ARRAY::free %s[%d] of type %s not initialized\n", ARRAY_FILE, __LINE__, name, count, type);
         if (n != count || get_nr_used() == -1)
             for (i = 0; i <= count - n; i++)
-                if (!used[i] && is_free(i, n)) {
-                    for (int j = i; j < i + n; j++)
-                        used[j] = 1;
-                    last = i + n;
-                    return i;
+                if (!used[i]) {
+                    int ok = 1;
+                    int end = i + n;
+                    for (int j = i; j < end; j++)
+                        if (used[j] == 1) {
+                            ok = 0;
+                            break;
+                        }
+                    if (ok) {
+                        for (int k = i; k < end; k++)
+                            used[k] = 1;
+                        last = i + n;
+                        return i;
+                    }
                 }
 #line 173
         fatal_error(" %s(%d) : T_ARRAY::new array %s[0..%d] of type %s : not enough elements\n", ARRAY_FILE, __LINE__, name, count, type);

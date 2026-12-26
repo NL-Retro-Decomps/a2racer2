@@ -4,6 +4,7 @@
 // to make the compiler write them.
 // COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
+#include <io.h>
 #include <array.hpp>
 #include "com.h"
 

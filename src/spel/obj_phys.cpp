@@ -1,6 +1,8 @@
 // obj_phys.cpp: the vehicles' physics and drawing (obj_main.cpp in the game, by its __FILE__). The
 // names are ours but those that a string gives.
 // COMPILED WITH: /Ox /Ob2 /Gy
+#include <assert.h>
+#include <stdio.h>
 #include "lib3d.h"
 
 // Built without /Ob2: the functions call each other.
@@ -56,7 +58,9 @@ struct DamageItem {
 };
 class MeshDamage {
 public:
+    MeshDamage();
     virtual ~MeshDamage();
+    void read(FILE *f);
     int get_change_count()
     {
         trace("Euh, hallo?\n");
@@ -68,7 +72,9 @@ public:
 };
 class c_damage {
 public:
+    c_damage();
     virtual ~c_damage();
+    bool load(char *name);
     MeshDamage *get_changes(int level, int region)
     {
         if (level < 0 || level >= m_levels || region < 0 || region >= 8)

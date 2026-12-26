@@ -1,5 +1,6 @@
 // prt_main.cpp: the particles of an emitter: the smoke, and the rain round the camera. The file is
 // named by its __FILE__; the names are ours. Its other functions are in pth_objs.cpp.
+#include <malloc.h>
 #include <windows.h>   // fill_vertices does not match without it
 #include "spel.h"
 #include <math.h>

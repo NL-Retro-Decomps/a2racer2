@@ -1,5 +1,6 @@
 // ai_car.cpp: the engine and the brakes of a computer car. The file's name is not known; this one and
 // the function's name are ours.
+#include <malloc.h>
 #include <math.h>
 #include "spel.h"
 

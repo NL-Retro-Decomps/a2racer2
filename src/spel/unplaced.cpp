@@ -2,6 +2,7 @@
 // data/spel_modules.tsv says which file each function is from when a
 // __FILE__ string or its neighbours tell; these are code before ai_cfun.cpp, so from a file
 // that sorts before it (the objects are linked in alphabetical order).
+#include <memory.h>
 #include <stdlib.h>
 #include <math.h>
 #include "spel.h"

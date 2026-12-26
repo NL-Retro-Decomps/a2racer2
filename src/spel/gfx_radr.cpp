@@ -38,6 +38,7 @@ void init_radar()
     radar_ready = 1;
 }
 
+#include <malloc.h>
 #include "spel.h"
 
 struct RadarRect {

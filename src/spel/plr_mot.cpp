@@ -1,6 +1,7 @@
 // plr_mot.cpp: the car's engine, the forces of the wheels and the step of the player's car in the shipped
 // driving model (discoveries, "stuur_model 0"). The file's name is not known; this one and the functions'
 // names are ours. That it is one file shows in the table of float constants (discoveries, session 50).
+#include <assert.h>
 #include "spel.h"
 
 // The game calls the small functions of this file; as in the input library, no /Ob2.
@@ -531,6 +532,7 @@ void tyre_forces(int object, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, fl
 
 #include <math.h>
 #include "rceng.h"
+#include "str.h"
 
 // GLOBAL: SPEL 0x4e5d28
 extern RoadEngine road_engine;
