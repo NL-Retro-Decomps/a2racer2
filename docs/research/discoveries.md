@@ -9479,3 +9479,16 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
 
 - CONFIRMED (0x445cf0, byte-identical): `calc_start_and_end_chunk` compares `start` with the global `chunks_used` itself, though it has just
   copied it to a local that it uses everywhere else. With the local there, 17 rows differ.
+
+## Session 82: finding n free elements in a row
+
+- CONFIRMED (0x45c200, 0x45c6b0, byte-identical): `T_ARRAY::get_new(n)` tests the elements and marks them in two loops of its own that share
+  `int end = i + n`, and adds `i + n` once more for `last`. Our earlier separate inline function for the test gave 17 rows, or 7 with the
+  limit `count - n` in a local.
+- Tried without success on `alloc_mem_image` (0x46be30, 18 rows): an inline function for the colour, for the creation of the surface or for
+  its check; other orders of the colour's branches; pointers and references to the element.
+- The new body of `get_new(n)` has another number of names, which changes 20 other functions in files that include `array.hpp`. All match
+  again with `<float.h>` in `array.hpp` and one to two more standard or own headers in ten files. SPECULATIVE: which headers the game had; other choices
+  match as well. No number of names (0 to 127) in `array.hpp` alone keeps every file.
+- STRONGLY SUPPORTED: `obj_phys.cpp` saw the complete classes `MeshDamage` and `c_damage` of `obj_dmg.cpp`, with their constructors, `read` and
+  `load`. With them (and `<stdio.h>`, `<assert.h>`) all 16 functions match; no other set of up to three headers tried did that.

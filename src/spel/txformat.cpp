@@ -4,6 +4,7 @@
 // COMPILED WITH: /Ox /Ob2 /Gy
 #define ARRAY_FILE "c:\\visual~1\\dplib\\array.hpp"
 #define ARRAY_LONG_INDEX
+#include <limits.h>
 #include <array.hpp>
 
 // Built without /Ob2: the initialisers call their parts.
