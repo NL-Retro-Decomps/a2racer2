@@ -321,8 +321,9 @@ inline float &body_pitch(int object) { return d3d_objects[vehicles[object].d3d].
 // FUNCTION: SPEL 0x40ebd0
 void roll_spring(int object)
 {
-    float force = -(suspension_tweaks[player_car].roll_damping * vehicles[object].roll_w)
-        - suspension_tweaks[player_car].roll_factor * d3d_objects[vehicles[object].d3d].roll;
+    float damping = suspension_tweaks[player_car].roll_damping;
+    float factor = suspension_tweaks[player_car].roll_factor;
+    float force = -(damping * vehicles[object].roll_w) - factor * d3d_objects[vehicles[object].d3d].roll;
     roll_rate(object) += game_timer.get_dt() * force;
     body_roll(object) += vehicles[object].roll_w * game_timer.get_dt();
     if (rand() % 10 < 5)
@@ -336,8 +337,9 @@ void roll_spring(int object)
 // FUNCTION: SPEL 0x40ece0
 void pitch_spring(int object)
 {
-    float force = -(suspension_tweaks[player_car].pitch_damping * vehicles[object].pitch_w)
-        - suspension_tweaks[player_car].roll_factor * d3d_objects[vehicles[object].d3d].pitch;
+    float damping = suspension_tweaks[player_car].pitch_damping;
+    float factor = suspension_tweaks[player_car].roll_factor;
+    float force = -(damping * vehicles[object].pitch_w) - factor * d3d_objects[vehicles[object].d3d].pitch;
     pitch_rate(object) += game_timer.get_dt() * force;
     body_pitch(object) += vehicles[object].pitch_w * game_timer.get_dt();
     if (rand() % 10 < 5)
@@ -357,6 +359,7 @@ int following_waypoint(int wp, int *lane_modifier);
 // FUNCTION: SPEL 0x410a10
 int faces_road(int object)
 {
+    Matrix4 m;
     int chunk = vehicles[object].chunk;
     int from;
     if (!reversed)
@@ -366,10 +369,13 @@ int faces_road(int object)
     int to = following_waypoint(from, 0);
     D3DVECTOR a = waypoints[from].pos;
     D3DVECTOR b = waypoints[to].pos;
-    float dx = b.x - a.x;
-    float dz = b.z - a.z;
-    Matrix4 m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
-    if (dx * m.m[8] + dz * m.m[10] < 0)
+    double t = a.x;
+    D3DVECTOR d;
+    d.x = b.x - t;
+    t = b.z;
+    float dz = t - a.z;
+    m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
+    if (dz * m.m[10] + m.m[8] * d.x < 0)
         return 0;
     return 1;
 }
