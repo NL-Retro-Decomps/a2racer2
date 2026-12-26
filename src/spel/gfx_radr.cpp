@@ -119,24 +119,22 @@ void blit_to_radar(int surface, int x, int y, int frame)
     int anim = screen_items[!lores][15].anim;
     if (frame < 0 || frame >= anims[anim].count)
         fatal_error("%s (%d) Illegal frame blitting to radar surface! \nFrame was: %d", "C:\\work\\A2racII\\Game\\gfx_radr.cpp", 227, frame);
-    Sprite *s = &track_data[anim_frame_index("C:\\work\\A2racII\\Game\\gfx_radr.cpp", 230, anim, frame)];
-    int from = s->surface;
-    int w = s->width;
-    int h = s->height;
+    int image = anim_frame_index("C:\\work\\A2racII\\Game\\gfx_radr.cpp", 230, anim, frame);
+    int from = track_data[image].surface;
+    int w = track_data[image].width;
+    int h = track_data[image].height;
     int half_w = w >> 1;
     if (w & 1)
         half_w++;
     int half_h = h >> 1;
     if (h & 1)
         half_h++;
-    x -= half_w;
-    y -= half_h;
-    x++;
-    y++;
-    int x2 = x + w;
-    int y2 = y + h;
-    if (x >= 4 && y >= 4 && x2 <= sizes[display_size].w - 4 && y2 <= sizes[display_size].h - 4)
-        blit_surface(from, surface, 0, 0, w, h, x, y, x2, y2, 8);
+    int x1 = x - half_w + 1;
+    int y1 = y - half_h + 1;
+    int x2 = x1 + w;
+    int y2 = y1 + h;
+    if (x1 >= 4 && y1 >= 4 && x2 <= sizes[display_size].w - 4 && y2 <= sizes[display_size].h - 4)
+        blit_surface(from, surface, 0, 0, w, h, x1, y1, x2, y2, 8);
 }
 
 #pragma auto_inline(on)
@@ -166,11 +164,20 @@ void get_road_bounding_box(RadarRect *box)
     box->bottom += 3840;
 }
 
+inline int radar_w()
+{
+    return radar_windows[display_size].right - radar_windows[display_size].left;
+}
+inline int radar_h()
+{
+    return radar_windows[display_size].bottom - radar_windows[display_size].top;
+}
+
 // FUNCTION: SPEL 0x41cf90
 void place_radar_window(RadarRect *r, int x, int y)
 {
-    int w = radar_windows[display_size].right - radar_windows[display_size].left;
-    int h = radar_windows[display_size].bottom - radar_windows[display_size].top;
+    int w = radar_w();
+    int h = radar_h();
     r->left = x - w / 2;
     r->top = y - h / 2;
     if (r->left < 0) {
