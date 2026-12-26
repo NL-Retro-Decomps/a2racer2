@@ -9450,3 +9450,15 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
 - `fade_skid` (0x41e1e0), 7 rows: the plain form has the game's length, with only the registers of the old colour and its alpha the other way
   round (9 rows). DirectX's colour macros, written-out alphas and inline minimum and maximum functions leave it so.
 - `load_anim_config` (0x4236d0), 6 rows: an array template and inline helpers round the last loop change nothing.
+
+## Session 79: the settings are one struct
+
+- CONFIRMED (0x4209b0, byte-identical): `read_config` matches when the settings of the 2D part are fields of one packed struct, and not when
+  they are separate globals. As separate arrays the compiler knows that a store to `index_file` cannot change `image_file` and moves it past
+  a read of that; in one object it leaves it in front, as the game has it. The 18 settings from 0x4895b0 to 0x48964d follow each other without
+  a gap, with ints at odd addresses. The length of the last one, `voodoo_name`, is not known; 199 letters are read into it.
+- CONFIRMED (0x422d40, byte-identical): `save_racers` has each of the eight values for `%f` in brackets of its own. Without them an `lea`
+  comes three pushes later. LIKELY they come from a macro.
+- Tried without success: brackets round each expression in `draw_text` (0x46a180) and `draw_glyph` (0x4693e0); neighbouring globals as one
+  struct for those two, `load_tga` (0x4636d0), `init_race_3d` (0x4234e0), `load_anim_config` (0x4236d0), `fade_skid` (0x41e1e0) and
+  `drive_sideways` (0x40f3c0).

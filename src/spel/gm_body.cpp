@@ -2,16 +2,33 @@
 // the names are ours.
 #include "com.h"
 
+// The settings of the 2D part, one block without gaps. That it is one object shows in read_config: there the
+// compiler keeps the store to one name in front of a read of the other. Most names are after the functions that
+// set them.
+#pragma pack(push, 1)
+struct Settings {
+    int resolution;          // +0x00
+    char program_title[33];  // +0x04
+    char index_file[16];     // +0x25
+    char image_file[16];     // +0x35
+    int mouse_type;          // +0x45
+    int sound_on;            // +0x49
+    int sound_buffers;       // +0x4d
+    char palette_low[16];    // +0x51
+    char palette_high[16];   // +0x61
+    int show_palette;        // +0x71
+    int program_ready;       // +0x75
+    int render_focus;        // +0x79
+    int music_volume;        // +0x7d
+    int sfx_volume;          // +0x81
+    int debug;               // +0x85
+    int list_cards;          // +0x89
+    GUID_ voodoo_id;         // +0x8d
+    char voodoo_name[200];   // +0x9d
+};
+#pragma pack(pop)
 // GLOBAL: SPEL 0x4895b0
-extern int config_4895b0;
-// GLOBAL: SPEL 0x489631
-extern int config_489631;
-// GLOBAL: SPEL 0x489635
-extern int config_489635;
-// GLOBAL: SPEL 0x489629
-extern int config_489629;
-// GLOBAL: SPEL 0x4895f9
-extern int sound_on;
+extern Settings settings;
 // GLOBAL: SPEL 0x4d9a80
 extern int no_sky;
 // GLOBAL: SPEL 0x4eabd8
@@ -33,39 +50,39 @@ void exit_xvga();
 // FUNCTION: SPEL 0x420730
 int get_config_4895b0()
 {
-    return config_4895b0;
+    return settings.resolution;
 }
 
 // FUNCTION: SPEL 0x420740
 int get_config_489631()
 {
-    return config_489631;
+    return settings.sfx_volume;
 }
 
 // FUNCTION: SPEL 0x420750
 int get_config_489635()
 {
-    return config_489635;
+    return settings.debug;
 }
 
 // FUNCTION: SPEL 0x420760
 int get_config_489629()
 {
-    return config_489629;
+    return settings.render_focus;
 }
 
 // FUNCTION: SPEL 0x4211c0
 void exit_2d()
 {
-    if (sound_on) {
+    if (settings.sound_on) {
         trace("Stopping all sounds\n");
         stop_all_sounds();
     }
     trace("Clear screen on exit\n");
     if (!back_buffer->IsLost()) {
-        fn_465b90(config_489629, 0);
+        fn_465b90(settings.render_focus, 0);
         flip();
-        fn_465b90(config_489629, 0);
+        fn_465b90(settings.render_focus, 0);
         flip();
     }
     trace("Exit fileio\n");
@@ -76,10 +93,6 @@ void exit_2d()
     exit_xvga();
 }
 
-// GLOBAL: SPEL 0x489601
-extern char palette_low[16];
-// GLOBAL: SPEL 0x489611
-extern char palette_high[16];
 // GLOBAL: SPEL 0x4eace0
 extern unsigned char *palette_entries;
 // FUNCTION: SPEL 0x46ae60
@@ -93,18 +106,18 @@ void set_palette_flags(unsigned char *entries, int from, int count, int flags, i
 // FUNCTION: SPEL 0x420900
 void load_palette()
 {
-    switch (config_4895b0) {
+    switch (settings.resolution) {
     case 0:
     case 1:
     case 2:
     case 5:
-        load_pcx_palette(palette_low, 1);
-        trace("loading lowres pallet %s\n", palette_low);
+        load_pcx_palette(settings.palette_low, 1);
+        trace("loading lowres pallet %s\n", settings.palette_low);
         break;
     case 3:
     case 4:
-        load_pcx_palette(palette_high, 1);
-        trace("loading hires pallet %s\n", palette_low);
+        load_pcx_palette(settings.palette_high, 1);
+        trace("loading hires pallet %s\n", settings.palette_low);
         break;
     }
     trace("Locking Pallette\n");
@@ -112,12 +125,6 @@ void load_palette()
     set_palette_flags(palette_entries, 0, 255, 0x40, 1);
 }
 
-// GLOBAL: SPEL 0x489639
-extern int list_cards;
-// GLOBAL: SPEL 0x48963d
-extern GUID_ voodoo_id;
-// GLOBAL: SPEL 0x48964d
-extern char voodoo_name[];
 // GLOBAL: SPEL 0x4d8d50
 extern char ini_default[];
 // FUNCTION: SPEL 0x464ff0
@@ -138,7 +145,7 @@ int skelet_set_resolutie()
     trace("set xvga vars allowmodex\n");
     set_init_variable(1, 0x40, 1);
     trace("set xvga vars RESOLUTION\n");
-    switch (config_4895b0) {
+    switch (settings.resolution) {
     case 0:
         set_init_variable(2, 0, 0);
         set_init_variable(0, 0, 0);
@@ -162,26 +169,26 @@ int skelet_set_resolutie()
         set_init_variable(2, 1, 0);
         set_init_variable(0, 9, 0);
         hicolour = 1;
-        config_489629 = 1;
-        if (list_cards) {
+        settings.render_focus = 1;
+        if (settings.list_cards) {
             set_init_variable(2, 4, 0);
             alloc_display_cards(100);
-            add_display_card(&voodoo_id, voodoo_name, ini_default);
+            add_display_card(&settings.voodoo_id, settings.voodoo_name, ini_default);
         }
         break;
     case 4:
         set_init_variable(2, 1, 0);
         set_init_variable(0, 10, 0);
         hicolour = 1;
-        config_489629 = 1;
-        if (list_cards) {
+        settings.render_focus = 1;
+        if (settings.list_cards) {
             set_init_variable(2, 4, 0);
             alloc_display_cards(100);
-            add_display_card(&voodoo_id, voodoo_name, ini_default);
+            add_display_card(&settings.voodoo_id, settings.voodoo_name, ini_default);
         }
         break;
     default:
-        fatal_error("%s(%d) - Function: %s - Illegal resolution %d.\n", "C:\\work\\A2racII\\Game\\gm_body.cpp", 437, "skelet_set_resolutie", config_4895b0);
+        fatal_error("%s(%d) - Function: %s - Illegal resolution %d.\n", "C:\\work\\A2racII\\Game\\gm_body.cpp", 437, "skelet_set_resolutie", settings.resolution);
     }
     return hicolour;
 }
@@ -190,20 +197,6 @@ int skelet_set_resolutie()
 extern int gamma_on;
 // GLOBAL: SPEL 0x4d8d4c
 extern int program_instance;
-// GLOBAL: SPEL 0x4895f5
-extern int config_4895f5;
-// GLOBAL: SPEL 0x4895fd
-extern int config_4895fd;
-// GLOBAL: SPEL 0x489621
-extern int config_489621;
-// GLOBAL: SPEL 0x489625
-extern int program_ready;
-// GLOBAL: SPEL 0x4895d5
-extern char index_file[];
-// GLOBAL: SPEL 0x4895e5
-extern char image_file[];
-// GLOBAL: SPEL 0x4895b4
-extern char program_title[];
 // GLOBAL: SPEL 0x4dcc5c
 extern char game_texts[][256];
 // FUNCTION: SPEL 0x431d30
@@ -245,7 +238,7 @@ void skelet2d_init_2d_lib(int instance, int show)
     if (gamma_on)
         set_4eacc0(1);
     trace("init xvga lib\n");
-    if (!init_xvga_lib(instance, show, "Davilex Entertainment", program_title)) {
+    if (!init_xvga_lib(instance, show, "Davilex Entertainment", settings.program_title)) {
         trace("error : couldn't initialize program\n");
         fatal_error("%s(%d) : Function: %s - 'init_xvga_lib' failed.\n", "C:\\work\\A2racII\\Game\\gm_body.cpp", 459, "skelet2d_init_2d_lib()");
     }
@@ -255,11 +248,11 @@ void skelet2d_init_2d_lib(int instance, int show)
     set_install_error(game_texts[check_text(32)]);
     check_cdrom("\\DATA", "intro.smk");
     trace("init fileio\n");
-    init_fileio(add_path(index, index_file), add_path(image, image_file));
+    init_fileio(add_path(index, settings.index_file), add_path(image, settings.image_file));
     trace("Calibrating joysticks\n");
     find_joysticks();
     trace("set mouse type\n");
-    set_mouse_type(config_4895f5);
+    set_mouse_type(settings.mouse_type);
     trace("init mouse\n");
     init_mouse();
     trace("mouse off\n");
@@ -267,18 +260,18 @@ void skelet2d_init_2d_lib(int instance, int show)
     trace("handle win msg\n");
     handle_messages();
     trace("Sound init\n");
-    if (sound_on) {
+    if (settings.sound_on) {
         trace("Initing soundlib\n");
-        if (!choose_format(config_4895fd)) {
+        if (!choose_format(settings.sound_buffers)) {
             trace("Soundlib init FAILED...turning off all sound\n");
-            sound_on = 0;
+            settings.sound_on = 0;
         }
     }
-    if (config_489621 == 1) {
+    if (settings.show_palette == 1) {
         trace("Flipping pages\n");
         flip();
     }
-    program_ready = 1;
+    settings.program_ready = 1;
 }
 
 #define GM_BODY "C:\\work\\A2racII\\Game\\gm_body.cpp"
@@ -290,8 +283,6 @@ unsigned int __cdecl strlen(const char *text);
 int __cdecl sprintf(char *to, const char *fmt, ...);
 }
 #pragma intrinsic(strcpy, strcat, strlen)
-// GLOBAL: SPEL 0x48962d
-extern int music_volume;
 // FUNCTION: SPEL 0x46a960
 void open_ini(const char *name);
 // FUNCTION: SPEL 0x46aad0
@@ -308,92 +299,91 @@ int get_ini_argument_string(int index, char *to, int size);
 // The settings; the functions' names are the game's own, by the messages.
 inline void skelet2d_set_resolution(int resolution)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 62, "skelet2d_set_resolution()");
-    config_4895b0 = resolution;
+    settings.resolution = resolution;
 }
 inline void skelet2d_set_program_name(const char *name)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 86, "skelet2d_set_program_name()");
-    strncpy(program_title, name, 31);
-    program_title[32] = 0;
+    strncpy(settings.program_title, name, 31);
+    settings.program_title[32] = 0;
 }
 inline void skelet2d_set_renderfocus(int focus)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 340, "skelet2d_set_renderfocus()");
     switch (focus) {
     default:
         fatal_error("%s(%d) - Function: %s - Illegal parameter %d.\n", GM_BODY, 352, "skelet2d_set_renderfocus()", focus);
         break;
     case 1:
-        config_489629 = 2;
+        settings.render_focus = 2;
         break;
     case 0:
-        config_489629 = 1;
+        settings.render_focus = 1;
         break;
     }
 }
 inline void skelet2d_set_mouse_type(int type)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 140, "skelet2d_set_mouse_type()");
     if (type < 1 || type > 2)
         fatal_error("%s(%d) - Function: %s - Illegal mouse type %d. Legal values are in the range [%d..%d].\n", GM_BODY, 145, "skelet2d_set_mouse_type()", type, 1, 2);
-    config_4895f5 = type;
+    settings.mouse_type = type;
 }
 inline void skelet2d_set_sound_buffers(int buffers)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 196, "skelet2d_set_sound_buffers()");
-    config_4895fd = buffers;
+    settings.sound_buffers = buffers;
 }
 inline void skelet2d_set_sound(int on)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 168, "skelet2d_set_sound()");
     if (on < 0 || on > 1)
         fatal_error("%s(%d) - Function: %s - Illegal sound setting %d. Legal values are %d and %d.\n", GM_BODY, 173, "skelet2d_set_sound()", on, 0, 1);
-    sound_on = on;
+    settings.sound_on = on;
 }
 inline void skelet2d_set_image_filename(const char *name)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 110, "skelet2d_set_image_filename()");
-    strncpy(image_file, name, 8);
-    strcpy(index_file, image_file);
-    image_file[9] = 0;
-    index_file[9] = 0;
-    strcat(image_file, ".img");
-    strcat(index_file, ".ind");
+    strncpy(settings.image_file, name, 8);
+    strcpy(settings.index_file, settings.image_file);
+    settings.image_file[9] = 0;
+    settings.index_file[9] = 0;
+    strcat(settings.image_file, ".img");
+    strcat(settings.index_file, ".ind");
 }
 inline void skelet2d_set_palette_filename(const char *low, const char *high)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 263, "skelet2d_set_palette_filename()");
-    strncpy(palette_low, low, 12);
-    strncpy(palette_high, high, 12);
+    strncpy(settings.palette_low, low, 12);
+    strncpy(settings.palette_high, high, 12);
 }
 inline void skelet2d_set_show_palette(int show)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 287, "skelet2d_set_show_palette()");
     if (show < 0 || show > 1)
         fatal_error("%s(%d) - Function: %s - Illegal show setting %d. Legal values are %d and %d.\n", GM_BODY, 292, "skelet2d_set_show_palette()", show, 0, 1);
-    config_489621 = show;
+    settings.show_palette = show;
 }
 inline void skelet2d_set_debug(int on)
 {
-    if (program_ready == 1)
+    if (settings.program_ready == 1)
         fatal_error("%s(%d) - Function: %s - Unable to adjust settings, 'skelet2d_init' already called.\n", GM_BODY, 313, "skelet2d_set_debug()");
     if (on != 0 && on != 1)
         fatal_error("%s(%d) - Function: %s - Illegal debug setting %d. Legal values are %d and %d.\n", GM_BODY, 318, "skelet2d_set_debug()", on, 0, 1);
-    config_489635 = on;
+    settings.debug = on;
 }
 
 // Reads the settings of the program (raser.ini), and the stage from game.ini for its palette.
-// Not matching yet.
 // FUNCTION: SPEL 0x4209b0
 void read_config(const char *file)
 {
@@ -409,8 +399,8 @@ void read_config(const char *file)
     skelet2d_set_mouse_type(read_ini_value_setting("MOUSE", "TYPE"));
     skelet2d_set_sound_buffers(read_ini_value_setting("SOUND", "BUFFERS"));
     skelet2d_set_sound(read_ini_value_setting("SOUND", "ON"));
-    music_volume = read_ini_value_setting("SOUND", "MUSICVOLUME");
-    config_489631 = read_ini_value_setting("SOUND", "SFXVOLUME");
+    settings.music_volume = read_ini_value_setting("SOUND", "MUSICVOLUME");
+    settings.sfx_volume = read_ini_value_setting("SOUND", "SFXVOLUME");
     read_ini_string_setting("IMG", "RCSFILE", text, 31);
     skelet2d_set_image_filename(text);
     sprintf(text2, "etappe%d", stage);
@@ -423,21 +413,21 @@ void read_config(const char *file)
     trace("etappe nummer for palet = %d (%s) (%s)\n", stage, text, text2);
     skelet2d_set_show_palette(read_ini_value_setting("PALET", "SHOW"));
     skelet2d_set_debug(read_ini_value_setting("HELPDESK", "DEBUGON"));
-    list_cards = read_ini_value_setting("DIRECTX", "INDEX");
-    read_ini_string_setting("DIRECTX", "NAME", voodoo_name, 199);
+    settings.list_cards = read_ini_value_setting("DIRECTX", "INDEX");
+    read_ini_string_setting("DIRECTX", "NAME", settings.voodoo_name, 199);
     read_ini_string_setting("DIRECTX", "GUID", line, 199);
     if (strlen(line)) {
         get_ini_arguments_online(line, 0);
-        voodoo_id.a = get_ini_argument_value(0);
-        voodoo_id.b = get_ini_argument_value(1);
-        voodoo_id.c = get_ini_argument_value(2);
-        voodoo_id.d[0] = get_ini_argument_value(3);
-        voodoo_id.d[1] = get_ini_argument_value(4);
-        voodoo_id.d[2] = get_ini_argument_value(5);
-        voodoo_id.d[3] = get_ini_argument_value(6);
-        voodoo_id.d[4] = get_ini_argument_value(7);
-        voodoo_id.d[5] = get_ini_argument_value(8);
-        voodoo_id.d[6] = get_ini_argument_value(9);
-        voodoo_id.d[7] = get_ini_argument_value(10);
+        settings.voodoo_id.a = get_ini_argument_value(0);
+        settings.voodoo_id.b = get_ini_argument_value(1);
+        settings.voodoo_id.c = get_ini_argument_value(2);
+        settings.voodoo_id.d[0] = get_ini_argument_value(3);
+        settings.voodoo_id.d[1] = get_ini_argument_value(4);
+        settings.voodoo_id.d[2] = get_ini_argument_value(5);
+        settings.voodoo_id.d[3] = get_ini_argument_value(6);
+        settings.voodoo_id.d[4] = get_ini_argument_value(7);
+        settings.voodoo_id.d[5] = get_ini_argument_value(8);
+        settings.voodoo_id.d[6] = get_ini_argument_value(9);
+        settings.voodoo_id.d[7] = get_ini_argument_value(10);
     }
 }
