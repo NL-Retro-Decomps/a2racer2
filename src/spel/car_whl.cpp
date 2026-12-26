@@ -63,12 +63,17 @@ inline float road_under(int object)
     return chunks[chunk].height(object_x(vehicles[object].d3d), object_z(vehicles[object].d3d));
 }
 
+// How far a wheel turns, in angle units, over a distance.
+inline float wheel_turn(const float &distance, const float &diameter)
+{
+    return angle_units * distance / (pi * diameter);
+}
+
 // Turns the wheels with the speed and the steering, and holds them on the road.
-// Not matching yet.
 // FUNCTION: SPEL 0x413900
 void move_wheels(int object)
 {
-    float turn = vehicles[object].speed * (((10.0f * angle_units) / (pi * 7.0f)) * game_timer.get_dt());
+    float turn = vehicles[object].speed * (wheel_turn(10.0f, 7.0f) * (game_timer.get_dt()));
     float most = 0.497213f * angle_units;
     if (turn > most)
         turn = most;
@@ -76,8 +81,8 @@ void move_wheels(int object)
     d3d_objects[vehicles[object].sub_object(1)].pitch -= turn;
     d3d_objects[vehicles[object].sub_object(2)].pitch -= turn;
     d3d_objects[vehicles[object].sub_object(3)].pitch -= turn;
-    d3d_objects[vehicles[object].sub_object(0)].yaw = angle_units * (30.0f / 360.0f) * (steering * -0.01f);
-    d3d_objects[vehicles[object].sub_object(1)].yaw = angle_units * (30.0f / 360.0f) * (steering * -0.01f);
+    d3d_objects[vehicles[object].sub_object(0)].yaw = steering * ((angle_units * (30.0f / 360.0f)) * -0.01f);
+    d3d_objects[vehicles[object].sub_object(1)].yaw = steering * ((angle_units * (30.0f / 360.0f)) * -0.01f);
     float height = road_under(object) - d3d_objects[vehicles[object].d3d].pos.y;
     if (height > 1.0500001f)
         height = 1.0500001f;
@@ -90,11 +95,10 @@ void move_wheels(int object)
 }
 
 // The same for a racer's car, which steers by its own yaw rate.
-// Not matching yet.
 // FUNCTION: SPEL 0x413be0
 void move_racer_wheels(int object)
 {
-    float turn = vehicles[object].speed * (((10.0f * angle_units) / (pi * 7.0f)) * game_timer.get_dt());
+    float turn = vehicles[object].speed * (wheel_turn(10.0f, 7.0f) * (game_timer.get_dt()));
     float most = 0.497213f * angle_units;
     if (turn > most)
         turn = most;
