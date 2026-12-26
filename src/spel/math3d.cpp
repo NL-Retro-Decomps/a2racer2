@@ -171,7 +171,7 @@ Vec *vec_normalize(Vec *v)
     return v;
 }
 
-inline float square(const Vec &v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float square(float x) { return x * x; }
 
 // FUNCTION: SPEL 0x4505e0
 void vec_set(Vec *v, float x, float y, float z)
@@ -204,7 +204,9 @@ int vec_is(const Vec *v, float x, float y, float z)
 // FUNCTION: SPEL 0x450660
 void vec_normalize2(Vec *v)
 {
-    float d = square(*v);
+    float d = square(v->x);
+    d += square(v->y);
+    d += square(v->z);
     if (d != 0.0) {
         float s = 1.0 / sqrt(d);
         v->x *= s;
@@ -263,11 +265,16 @@ void mat_copy(Mat *to, const Mat *from)
     *to = *from;
 }
 
+// VC 5.0 orders the operands of + and * partly by the number a name gets (math3d.h). The two rotations and
+// mat_multiply need one name more before them than the functions above, and those below three more again.
+// Which names the game's source had there is not known; these stand in for them.
+struct Elem32;
+
 // FUNCTION: SPEL 0x4507e0
 void mat_rotate_x(float *to, int angle, const float *m)
 {
-    float c = cos_table[angle & angle_mask];
-    float s = sin_table[angle & angle_mask];
+    float s = (sin_table[angle & angle_mask]);
+    float c = (cos_table[angle & angle_mask]);
     to[0] = m[0];
     to[1] = m[1];
     to[2] = m[2];
@@ -304,8 +311,8 @@ void mat_transpose3(float *m)
 // FUNCTION: SPEL 0x450940
 void mat_rotate_y(float *to, int angle, const float *m)
 {
-    float s = sin_table[angle & angle_mask];
-    float c = cos_table[angle & angle_mask];
+    float s = (sin_table[angle & angle_mask]);
+    float c = (cos_table[angle & angle_mask]);
     to[0] = c * m[0] + s * m[8];
     to[1] = c * m[1] + s * m[9];
     to[2] = c * m[2] + s * m[10];
@@ -323,11 +330,6 @@ void mat_rotate_y(float *to, int angle, const float *m)
     to[14] = m[14];
     to[15] = m[15];
 }
-
-// VC 5.0 orders the operands of + and * partly by the number a name gets (math3d.h). mat_multiply needs one
-// name more before it than the functions above, and those below three more again. Which names the game's
-// source had there is not known; these stand in for them.
-struct Elem32;
 
 // FUNCTION: SPEL 0x450a70
 void mat_multiply(float *to, const float *a, const float *b)

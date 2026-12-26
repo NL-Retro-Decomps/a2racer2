@@ -9282,3 +9282,18 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   inner loop ends; ours does not.
 - Tried without success: many spellings of `draw_landscape` (0x4190d0) and `load_anim_config` (0x4236d0), which have `esi` and `edi` the
   other way round.
+
+## Session 66: the rotations, and the camera
+
+- CONFIRMED (0x450660, byte-identical): `vec_normalize2` adds up its squares in three steps, `d = square(v->x); d += square(v->y);
+  d += square(v->z);`, with an inline function for the square of one number. A macro in its place does not match.
+- CONFIRMED (0x4507e0 and 0x450940, byte-identical): `mat_rotate_x` and `mat_rotate_y` read the sine first, then the cosine, each in
+  brackets. The stand-in name that stood after `mat_rotate_y` belongs before `mat_rotate_x`; that keeps every other match in the file.
+  This settles the open point of session 65. All functions written in math3d.cpp now match.
+- CONFIRMED (0x447ab0, byte-identical, 2,433 bytes): `Camera::update` has `(game_timer.get_dt())` in brackets where it divides by the
+  time step and where it multiplies by it.
+- Open (0x40f3c0, 2 instructions differ): in `slide_time * steering * 0.27f` `drive_sideways` loads `slide_time` first; ours loads
+  `steering` first. Over 600 spellings, 64 numbers of names before the function and twelve declarations of the variable do not change that.
+  `volatile` on `slide_time` does give the game's bytes and costs no other match, but nothing else in the game points to it, so it is
+  not used.
+- Tried without success: 1,482 forms of the row pointer in `load_tga` (0x4636d0) and 896 forms of `rotate_around_y` (0x448e30).
