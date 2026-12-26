@@ -9462,3 +9462,7 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
 - Tried without success: brackets round each expression in `draw_text` (0x46a180) and `draw_glyph` (0x4693e0); neighbouring globals as one
   struct for those two, `load_tga` (0x4636d0), `init_race_3d` (0x4234e0), `load_anim_config` (0x4236d0), `fade_skid` (0x41e1e0) and
   `drive_sideways` (0x40f3c0).
+- CONFIRMED (0x4693e0, byte-identical): `draw_glyph` reads the letter's kind through the global `current_font` and its width and height through
+  a local copy of it. The other way round, base and index change places in two addresses.
+- Tried without success: 480 forms of the row's pointer in `load_tga` (0x4636d0) and 120 with an inline function for a row; the game saves the
+  start of the picture once and reads it back after each row that is not empty. 460 forms of `draw_text` (0x46a180).
