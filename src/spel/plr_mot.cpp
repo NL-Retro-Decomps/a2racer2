@@ -283,34 +283,42 @@ inline float brake_part(float brake, float throttle)
     return brake * throttle;
 }
 
+inline float limit_speed(float v)
+{
+    return v > skid_speed ? skid_speed : v;
+}
 // The brakes. A wheel that locks slides.
-// Not matching yet.
 // FUNCTION: SPEL 0x40d7d0
 void brake_forces(int object, float throttle, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, D3DVECTOR *front, D3DVECTOR *rear)
 {
     float brake = tuning(52);
-    front->z = -front_weight->y * brake_part(brake, throttle);
-    rear->z = -rear_weight->y * brake_part(brake, throttle);
-    if (fabs(front->z) > fabs(-((brake * tyre_grip) * front_weight->y)) && !abs_on) {
+    double push = brake_part(brake, throttle);
+    front->z = -front_weight->y * push;
+    rear->z = (-(rear_weight->y)) * brake_part(brake, throttle);
+    if (fabs(front->z) > fabs(-((brake * tyre_grip) * (front_weight->y))) && !abs_on) {
         D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
-        int steps = (int)(skid_part * 10.0f);
-        float part = (fabs(front->z) - fabs(-((brake * tyre_grip) * front_weight->y))) * skid_steps / fabs(-((brake * tyre_grip) * front_weight->y));
+        int steps = (int)(10.0f * skid_part);
+        double most = fabs(-((brake * tyre_grip) * (front_weight->y)));
+        float part = (fabs(front->z) - most) * skid_steps / most;
         if (fabs(v.z) > skid_speed) {
             if (part > 1.0f)
                 part = 1.0f;
-            skid = (int)(fabs(v.z > skid_speed ? skid_speed : v.z) / skid_speed * steps * part);
+            skid = (int)(part * (fabs(limit_speed(v.z)) / skid_speed * steps));
         }
-        front->z = -(brake * tyre_grip * front_weight->y * direction(front->z));
+        front->z = -(brake * tyre_grip * (front_weight->y) * direction(front->z));
     }
-    if (fabs(rear->z) > fabs(-(brake * tyre_grip * rear_weight->y)) && !abs_on) {
-        float part = (fabs(rear->z) - fabs(-rear_weight->y * (brake * tyre_grip))) * 4.0 / fabs(-rear_weight->y * (brake * tyre_grip));
+    float weight = rear_weight->y;
+    if (fabs(rear->z) > fabs(-(brake * tyre_grip * weight)) && !abs_on) {
+        float w = rear_weight->y;
+        double most = fabs((double)(-w) * (brake * tyre_grip));
+        float part = ((fabs(rear->z) - most) * 4.0 / most);
         D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
         if (fabs(v.z) > skid_speed) {
             if (part > 1.0f)
                 part = 1.0f;
-            skid = (int)(fabs(v.z > skid_speed ? skid_speed : v.z) / skid_speed * 4.0 * part);
+            skid = (int)(fabs(limit_speed(v.z)) / skid_speed * 4.0 * part);
         }
-        rear->z = -(brake * tyre_grip * rear_weight->y * direction(rear->z));
+        rear->z = (-(brake * tyre_grip * (rear_weight->y) * direction((rear->z))));
     }
 }
 
