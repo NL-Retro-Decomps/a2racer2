@@ -298,22 +298,23 @@ void move_paths()
 void start_paths()
 {
     int i;
-    int old = paths_chunk;
+    if (paths_chunk == player_chunk) {
+        paths_chunk = player_chunk;
+        return;
+    }
     paths_chunk = player_chunk;
-    if (old != player_chunk) {
-        if (paths_lap != laps_done) {
-            for (i = 0; i < nr_paths; i++)
-                paths[i].used = 0;
-            paths_lap = laps_done;
-        }
-        for (i = 0; i < nr_paths; i++) {
-            if (paths[i].chunk && paths[i].chunk == player_chunk && (paths[i].lap == laps_done + 1 || !paths[i].lap) && !paths[i].used) {
-                int type = paths[i].type;
-                if (type < 0 || type >= 8)
-                    fatal_error("%s (%d) Incorrect path type: %d", PTH_MAIN, 655, type);
-                if (path_types[type].start && path_types[type].start(i))
-                    paths[i].used++;
-            }
+    if (paths_lap != laps_done) {
+        for (i = 0; i < nr_paths; i++)
+            paths[i].used = 0;
+        paths_lap = laps_done;
+    }
+    for (i = 0; i < nr_paths; i++) {
+        if (paths[i].chunk && paths[i].chunk == player_chunk && (paths[i].lap == laps_done + 1 || !paths[i].lap) && !paths[i].used) {
+            int type = paths[i].type;
+            if (type < 0 || type >= 8)
+                fatal_error("%s (%d) Incorrect path type: %d", PTH_MAIN, 655, type);
+            if (path_types[type].start && path_types[type].start(i))
+                paths[i].used++;
         }
     }
 }

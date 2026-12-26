@@ -86,7 +86,6 @@ inline void set_zbuffer(int on)
     }
 }
 
-// Not matching yet.
 // FUNCTION: SPEL 0x41aee0
 void draw_finish_flag()
 {
@@ -107,14 +106,15 @@ void draw_finish_flag()
         flag_matrix.pos.y = pos.y;
         flag_matrix.pos.z = pos.z;
         wave_flag();
-        bool at_end = ++anim_frame >= anim_frames;
-        if (at_end)
+        if (++anim_frame >= anim_frames)
             anim_frame = 0;
         Matrix m = *(Matrix *)&flag_matrix;
         d3_device.set_world(m);
-        for (int r = 0; r < 10; r++)
-            if (d3_device.device->DrawPrimitive(5, 2, anim_vertices[r], 34, 1))
+        for (int r = 0; r < 10; r++) {
+            long result = d3_device.device->DrawPrimitive(5, 2, anim_vertices[r], 34, 1);
+            if (result)
                 fatal_error("%s (%d) DramPrimitive error\n", "C:\\work\\A2racII\\Game\\gfx_flag.cpp", 361);
+        }
         if (!lores)
             d3_device.device->SetRenderState(27, 0);
         if (texture_filter == 2 && f_4d9aac)

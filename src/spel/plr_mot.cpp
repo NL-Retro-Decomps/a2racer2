@@ -834,7 +834,6 @@ void drive_sideways(int object, float steering, float gas)
     }
 }
 
-// Not matching yet.
 // FUNCTION: SPEL 0x40fc30
 void drive_player(int object, float steering, float gas, float brake)
 {
@@ -864,9 +863,11 @@ void drive_player(int object, float steering, float gas, float brake)
             skid = (int)(gas * 0.1f);
     } else {
         float slide = vehicles[object].lateral * 5.0f;
-        vehicles[object].lateral -= game_timer.get_dt() * slide;
-        float turn = vehicles[object].yaw_rate * 10.0f;
-        vehicles[object].yaw_rate -= (game_timer.get_dt() * turn);
+        vehicles[object].lateral -= slide * game_timer.get_dt();
+        float turn = vehicles[object].yaw_rate;
+        float &rate = vehicles[object].yaw_rate;
+        turn *= 10.0f;
+        rate -= (game_timer.get_dt()) * turn;
         engine_volume = 4000.0f - gas * -60.0f;
     }
     roll_spring(object);
