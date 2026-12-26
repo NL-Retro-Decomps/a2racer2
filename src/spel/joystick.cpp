@@ -55,8 +55,14 @@ void find_joysticks()
         fatal_error("Joystick invalid params\n");
         break;
     case 2:
+        joysticks[1].found = 0;
+        break;
     case 6:
+        joysticks[1].found = 0;
+        break;
     case 166:
+        joysticks[1].found = 0;
+        break;
     case 167:
         joysticks[1].found = 0;
         break;
@@ -86,8 +92,14 @@ void find_joysticks()
         fatal_error("Joystick invalid param\n");
         break;
     case 2:
+        joysticks[2].found = 0;
+        break;
     case 6:
+        joysticks[2].found = 0;
+        break;
     case 166:
+        joysticks[2].found = 0;
+        break;
     case 167:
         joysticks[2].found = 0;
         break;

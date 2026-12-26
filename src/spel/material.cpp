@@ -290,6 +290,11 @@ int new_material_of_texture(int texture)
     return i;
 }
 
+inline material_t *get_material(int i, int line)
+{
+    return material_ptr.get_data(i, "MATERIAL.CPP", line);
+}
+
 // FUNCTION: SPEL 0x44f620
 int new_plain_material()
 {
@@ -297,7 +302,7 @@ int new_plain_material()
     material_ptr.get_data(i, "MATERIAL.CPP", 110) = new material_t;
     material_ptr.get_data(i, "MATERIAL.CPP", 111)->set_ambient(colour_full_white);
     material_ptr.get_data(i, "MATERIAL.CPP", 112)->set_diffuse(colour_full_white);
-    material_ptr.get_data(i, "MATERIAL.CPP", 113)->update();
+    get_material(i, 113)->update();
     return i;
 }
 

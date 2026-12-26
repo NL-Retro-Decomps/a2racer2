@@ -260,6 +260,13 @@ void init_sounds()
         }
 }
 
+inline int is_looped(int loop)
+{
+    if (loop)
+        return 1;
+    return 0;
+}
+
 // FUNCTION: SPEL 0x428780
 void sndfx_start_object_sample(int slot, int sample, int object, int angle, int distance, int loop)
 {
@@ -272,7 +279,7 @@ void sndfx_start_object_sample(int slot, int sample, int object, int angle, int 
             fatal_error("%s (%d) Illegal value for index object sample: %d!", SND_MAIN, 424, slot);
         if (sample < 0 || sample >= 86)
             fatal_error("%s (%d) Illegal value given for object sample: %d \nSample does not exist, sndfx_index", SND_MAIN, 430, sample);
-        object_samples[slot].sample = play_sample_at_volume(sample_names[sample].name, loudness, loop != 0);
+        object_samples[slot].sample = play_sample_at_volume(sample_names[sample].name, loudness, is_looped(loop));
         set_sample_volume(object_samples[slot].sample, distance_volume[distance] - volume - 100);
         int pan = angle + 90;
         if (pan < 0 || pan >= 181)

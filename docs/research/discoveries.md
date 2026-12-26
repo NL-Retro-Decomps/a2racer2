@@ -9359,3 +9359,22 @@ the pair 0x450e70 and 0x450ef0 (they ask for different counts, so a function bet
   calls `material_t::set_texture` at 0x445618 where ours has it inline).
 - Tried without success in this session: 2,040 forms of `rotate_around_y` (0x448e30), 1,720 of `fade_skid` (0x41e1e0), 1,560 of
   `engine_forces` (0x40da90), 3,505 of `add_force`, 2,400 of `clear_triggers` and 1,080 of `init_race_3d`.
+
+## Session 72: add_force
+
+- STRONGLY SUPPORTED (0x4407e0): `add_force` takes two vectors, a force and the place where it acts, as its caller in `plr_two.cpp`
+  declares it, and belongs in `obj_phys.cpp` behind `Vehicle::integrate` (0x4404a0): `obj_phys.cpp` and `obj_main.cpp` are one file in
+  the game, by the addresses and by `__FILE__`. With a helper that adds the two halves of the torque in steps, 5 instructions differ
+  there; 17 did with six loose `float`s. Not a match yet, so the source still has the old form.
+- LIKELY: in that file only the number of declarations in front modulo 8 matters for this function.
+
+## Session 73: jump tables and what the compiler puts inline
+
+- CONFIRMED (0x46e690, byte-identical): `find_joysticks` writes `found = 0; break;` once for each of the errors 2, 6, 166 and 167. The
+  jump table at 0x46e8dc has an entry of its own for each, all to the same code; labels that share one body share one entry. The four
+  zeros also make the compiler keep 0 in a register for the whole function.
+- CONFIRMED (0x428780, byte-identical): `sndfx_start_object_sample` gets the flag for looping from an inline helper that returns 1 or 0
+  out of an `if`. `loop != 0` and `loop ? 1 : 0` give the same instructions with other registers.
+- CONFIRMED (0x44f620 and 0x445550, byte-identical): where the game calls a small method that ours has inline, one more inline helper
+  around it is enough: the compiler stops at a depth. `new_plain_material` calls `get_data` (0x464920) only for the last access, and
+  `draw_chunks` calls `set_texture` (0x41e710) only for the first texture.
