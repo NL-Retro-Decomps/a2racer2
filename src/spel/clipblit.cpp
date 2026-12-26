@@ -134,7 +134,6 @@ void restore_surface(ClipSurface *surface);
 void trace(const char *fmt, ...);
 
 // Draws a letter within the limits. The errors tell the size of a picture with the letter's number.
-// Not matching yet.
 // FUNCTION: SPEL 0x4693e0
 void draw_glyph(int focus, int c, int x, int y)
 {
@@ -146,12 +145,12 @@ void draw_glyph(int focus, int c, int x, int y)
     if (c < 0 || c >= current_font->count)
         fatal_error(" %s(%d) : illegal character index %d (max=%d)\n" CLIPBLIT, 1115, c, current_font->count);
     ClipFont *font = current_font;
-    switch (font->glyphs[c].kind) {
+    switch (current_font->glyphs[c].kind) {
     case 0:
         break;
     case 1:
-        w = current_font->glyphs[c].image->width;
-        h = current_font->glyphs[c].image->height;
+        w = font->glyphs[c].image->width;
+        h = font->glyphs[c].image->height;
         if (!clip_set)
             fatal_error(" %s(%d) : no clipping limit set\n", CLIPBLIT, 1134);
         if (x + w < clip_left || x > clip_right || y + h < clip_top || y > clip_bottom)
