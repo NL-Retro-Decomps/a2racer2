@@ -9518,3 +9518,8 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
   and u locals of the inner one, with the products in brackets. The game's frame is 12 bytes larger (one vector); a vector assigned to `pos`
   did not give that (4 forms).
 - `drive_player_2` (0x40cfd0), 10 rows: another order of the locals at the top gives nothing better.
+- `place_sky` (0x41e9d0), CONFIRMED by the full check: every rectangle is filled in the order left, right, top, bottom, and `to` before `from`.
+- `init_race_3d` (0x4234e0): with the first assignment moved behind its `return` only 1 row differs, but then it does not run. Both exits of the
+  game have it, so that is not the source. Still open what keeps the compiler from merging the two exits.
+- `tyre_forces` (0x40e530) and `drive_player_2` (0x40cfd0): the game divides by 7 and by 30 first and multiplies by 0.3 and 11.378 after that; written as
+  one product the compiler folds the two constants. The best forms have this already.

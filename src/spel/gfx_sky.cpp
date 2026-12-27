@@ -129,33 +129,33 @@ void draw_sky()
 void place_sky()
 {
     if (sky_x <= sky_width - sky_view_width) {
-        sky_part_1.from.left = sky_x;
-        sky_part_1.from.top = sky_y;
-        sky_part_1.from.right = sky_x + sky_view_width;
-        sky_part_1.from.bottom = sky_y + sky_view_height;
         sky_part_1.to.left = 0;
-        sky_part_1.to.top = 0;
         sky_part_1.to.right = sky_view_width;
+        sky_part_1.to.top = 0;
         sky_part_1.to.bottom = sky_view_height;
+        sky_part_1.from.left = sky_x;
+        sky_part_1.from.right = sky_x + sky_view_width;
+        sky_part_1.from.top = sky_y;
+        sky_part_1.from.bottom = sky_y + sky_view_height;
         sky_wraps = 0;
     } else {
         int width = sky_width - sky_x;
-        sky_part_1.from.left = sky_x;
-        sky_part_1.from.top = sky_y;
-        sky_part_1.from.right = sky_x + width;
-        sky_part_1.from.bottom = sky_y + sky_view_height;
         sky_part_1.to.left = 0;
-        sky_part_1.to.top = 0;
         sky_part_1.to.right = width;
+        sky_part_1.to.top = 0;
         sky_part_1.to.bottom = sky_view_height;
-        sky_part_2.from.left = 0;
-        sky_part_2.from.top = sky_y;
-        sky_part_2.from.right = sky_view_width - width;
-        sky_part_2.from.bottom = sky_y + sky_view_height;
+        sky_part_1.from.left = sky_x;
+        sky_part_1.from.right = sky_x + width;
+        sky_part_1.from.top = sky_y;
+        sky_part_1.from.bottom = sky_y + sky_view_height;
         sky_part_2.to.left = width;
-        sky_part_2.to.top = 0;
         sky_part_2.to.right = sky_view_width;
+        sky_part_2.to.top = 0;
         sky_part_2.to.bottom = sky_view_height;
+        sky_part_2.from.left = 0;
+        sky_part_2.from.right = sky_view_width - width;
+        sky_part_2.from.top = sky_y;
+        sky_part_2.from.bottom = sky_y + sky_view_height;
         sky_wraps = 1;
     }
 }
