@@ -9,12 +9,6 @@ struct LVertex {
     unsigned specular;       // +0x14
     float tu, tv;            // +0x18
 };
-// GLOBAL: SPEL 0x4aa850
-extern int anim_frames;
-// GLOBAL: SPEL 0x4aa854
-extern int anim_frame;
-// GLOBAL: SPEL 0x4aa858
-extern int anim_texture;
 // GLOBAL: SPEL 0x4a7d88
 extern int sfx_texture;
 
@@ -41,19 +35,27 @@ void draw_background()
 
 // SYNTHETIC: SPEL 0x41ab90
 // $E10
-// GLOBAL: SPEL 0x4a7dd0
 struct FlagStrip {
     LVertex vertices[34];
 };
-FlagStrip anim_vertices[10];
+// The flag's points and what counts its frames are one object: wave_flag reads frames and frame again
+// after each point it stores.
+struct FlagAnim {
+    FlagStrip strips[10];    // +0x0000
+    int frames;              // +0x2a80
+    int frame;               // +0x2a84
+    int texture;             // +0x2a88
+};
+// GLOBAL: SPEL 0x4a7dd0
+FlagAnim flag_anim;
 
 // FUNCTION: SPEL 0x41abc0
 void anim_tick(int texture)
 {
-    anim_frames = (int)(2.0f / game_timer.get_dt());
-    if (anim_frame >= anim_frames)
-        anim_frame = 0;
-    anim_texture = texture;
+    flag_anim.frames = (int)(2.0f / game_timer.get_dt());
+    if (flag_anim.frame >= flag_anim.frames)
+        flag_anim.frame = 0;
+    flag_anim.texture = texture;
 }
 
 // The picture of the finish flag: where it is on its texture, and how big.
@@ -71,28 +73,30 @@ extern const float flag_height;
 void init_flag()
 {
     for (int r = 0; r < 10; r++) {
-        LVertex *p = anim_vertices[r].vertices;
-        float v0 = flag_v - (flag_height * r) / 10.0f;
-        float y0 = r * 15.0f - 75.0f;
-        float v1 = flag_v - (flag_height * (r + 1)) / 10.0f;
-        float y1 = (r + 1) * 15.0f - 75.0f;
+        float y0 = (r * 15.0f) - 75.0f;
+        float v0 = flag_v - ((flag_height * r) / 10.0f);
+        float y1 = ((r + 1) * 15.0f) - 75.0f;
+        float v1 = flag_v - ((flag_height * (r + 1)) / 10.0f);
         for (int c = 0; c < 17; c++) {
-            float x = (c * 12.5f) - 100.0f;
+            int n = c * 2;
+            D3DVECTOR at;       // only its x is used
+            at.x = (c * 12.5f) - 100.0f;
             float u = flag_u + ((flag_width * c) / 16.0f);
-            p[c * 2].pos.x = x;
-            p[c * 2].pos.y = y0;
-            p[c * 2].pos.z = 100.0f;
-            p[c * 2].color = 0xffffffff;
-            p[c * 2].specular = 0;
-            p[c * 2].tu = u;
-            p[c * 2].tv = v0;
-            p[c * 2 + 1].pos.x = x;
-            p[c * 2 + 1].pos.y = y1;
-            p[c * 2 + 1].pos.z = 100.0f;
-            p[c * 2 + 1].color = 0xffffffff;
-            p[c * 2 + 1].specular = 0;
-            p[c * 2 + 1].tu = u;
-            p[c * 2 + 1].tv = v1;
+            flag_anim.strips[r].vertices[n].pos.x = at.x;
+            flag_anim.strips[r].vertices[n].pos.y = y0;
+            flag_anim.strips[r].vertices[n].pos.z = 100.0f;
+            flag_anim.strips[r].vertices[n].color = 0xffffffff;
+            flag_anim.strips[r].vertices[n].specular = 0;
+            flag_anim.strips[r].vertices[n].tu = u;
+            flag_anim.strips[r].vertices[n].tv = v0;
+            n++;
+            flag_anim.strips[r].vertices[n].pos.x = at.x;
+            flag_anim.strips[r].vertices[n].pos.y = y1;
+            flag_anim.strips[r].vertices[n].pos.z = 100.0f;
+            flag_anim.strips[r].vertices[n].color = 0xffffffff;
+            flag_anim.strips[r].vertices[n].specular = 0;
+            flag_anim.strips[r].vertices[n].tu = u;
+            flag_anim.strips[r].vertices[n].tv = v1;
         }
     }
 }
@@ -101,9 +105,9 @@ void init_flag()
 void init_anim_tick()
 {
     init_flag();
-    anim_frames = (int)(2.0f / game_timer.get_dt());
-    anim_frame = 0;
-    anim_texture = 0;
+    flag_anim.frames = (int)(2.0f / game_timer.get_dt());
+    flag_anim.frame = 0;
+    flag_anim.texture = 0;
     sfx_texture = get_texture("S_SFX.PCX");
 }
 
@@ -127,16 +131,18 @@ inline unsigned flag_shade(float wave)
 // FUNCTION: SPEL 0x41ac00
 void wave_flag()
 {
-    for (int r = 0; r < 10; r++)
+    for (int r = 0; r < 10; r++) {
+        LVertex *p = flag_anim.strips[r].vertices;
         for (int c = 0; c < 17; c++) {
-            int phase = 4096 / anim_frames * anim_frame;
+            int phase = 4096 / flag_anim.frames * flag_anim.frame;
             float wave = flag_wave(phase + r * 64 + c * 128);
             unsigned shade = flag_shade(wave);
-            anim_vertices[r].vertices[c * 2].pos.z = wave + 100.0f;
-            anim_vertices[r].vertices[c * 2].color = shade;
+            p[c * 2].pos.z = wave + 100.0f;
+            p[c * 2].color = shade;
             wave = flag_wave(phase + (r + 1) * 64 + c * 128);
             shade = flag_shade(wave);
-            anim_vertices[r].vertices[c * 2 + 1].pos.z = wave + 100.0f;
-            anim_vertices[r].vertices[c * 2 + 1].color = shade;
+            p[c * 2 + 1].pos.z = wave + 100.0f;
+            p[c * 2 + 1].color = shade;
         }
+    }
 }

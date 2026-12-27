@@ -186,7 +186,7 @@ void place_radar_window(RadarRect *r, int x, int y)
         r->right = w - 1;
     } else if (r->left + w >= radar_width) {
         r->right = radar_width - 1;
-        r->left = r->right - w;
+        r->left = r->right - h;     // a bug of the original: the height, not the width
     } else
         r->right = r->left + w - 1;
     if (r->top < 0) {

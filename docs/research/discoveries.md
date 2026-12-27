@@ -9523,3 +9523,19 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
   game have it, so that is not the source. Still open what keeps the compiler from merging the two exits.
 - `tyre_forces` (0x40e530) and `drive_player_2` (0x40cfd0): the game divides by 7 and by 30 first and multiplies by 0.3 and 11.378 after that; written as
   one product the compiler folds the two constants. The best forms have this already.
+
+## Session 84: nine functions, by reading what the game does
+
+All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
+
+- `place_radar_window` (0x41cf90): at the right edge the game subtracts the height, not the width (0x41cfff, `esi`): a bug of the original.
+- `Vehicle::draw` (0x440270): both cases of the switch have the whole drawing; there is no `goto`. A label counts as a name.
+- `draw_text3d` (0x417870): the device is a class with virtual methods. A C-style call through `lpVtbl` stores `zbuffer_on` too early.
+- `wave_flag` (0x41ac00) and `init_flag` (0x41ad40): the flag's points (0x4a7dd0), frames (0x4aa850), frame and texture are one struct, so
+  the compiler does not move the division by `frames` out of the loop. `init_flag` keeps x in a `D3DVECTOR` of which only x is used, and
+  counts the index on with `n++`.
+- `against_velocity` (0x44b980) and `skid_wheel` (0x41d880): the helper that turns a vector takes it by value and returns
+  `D3DVECTOR(...) * f`. Two values need brackets: the yaw rate, and the car table's length before `* 10.0f`.
+- `follow_with_path_camera` (0x415b20): the active camera's number is in a local, and the zeros are set field by field.
+- `spark_at_hit` (0x4281f0): `at` itself becomes the direction. It needs 7 to 15 names more before it; `com.h` gives that.
+  SPECULATIVE: which header the game had.

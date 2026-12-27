@@ -46,23 +46,29 @@ int check_skid(int index)
     return index;
 }
 
+inline D3DVECTOR sideways(D3DVECTOR n, float f)
+{
+    return D3DVECTOR(n.z, 0.0f, -n.x) * f;
+}
+inline void copy_vector(D3DVECTOR &to, const D3DVECTOR &from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
 // skid_wheels calls it four times; without this /Ob2 takes it in.
 #pragma auto_inline(off)
 // One end of a skid mark: the place of a rear wheel, moved by z across the way the car goes.
 // FUNCTION: SPEL 0x41d880
 void skid_wheel(int object, SkidVertex *to, float *matrix, float x, float z)
 {
+    D3DVECTOR p(x, 1.0f, -((car_table[player_car].field[5]) * 10.0f));
+    D3DVECTOR n = Normalize(*(D3DVECTOR *)&vehicles[object].lateral);
     D3DVECTOR out;
-    D3DVECTOR p(x, 1.0f, -(car_table[player_car].field[5] * 10.0f));
-    D3DVECTOR d = Normalize(*(D3DVECTOR *)&vehicles[object].lateral);
-    out.x = d.z;
-    out.y = 0.0f;
-    out.z = -d.x;
-    out.x *= z;
-    out.z *= z;
-    p += out;
+    p += sideways(n, z);
     transform_point(&out, &p, matrix);
-    to->pos = out;
+    copy_vector(to->pos, out);
 }
 #pragma auto_inline(on)
 

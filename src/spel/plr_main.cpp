@@ -1,6 +1,7 @@
 // plr_main.cpp: the player's money, damage and turbo tank. The file is named by its __FILE__;
 // the names are ours.
 #include "spel.h"
+#include "com.h"
 
 // The turbo tank, 0..100.
 // GLOBAL: SPEL 0x4d9e3c
@@ -148,9 +149,13 @@ inline float cosine(int angle) { return cos_table[angle & angle_mask]; }
 // FUNCTION: SPEL 0x41f150
 void add_sparks(D3DVECTOR pos, D3DVECTOR direction);
 
-inline D3DVECTOR turn(const D3DVECTOR &v, int angle)
+inline D3DVECTOR turn(D3DVECTOR v, int angle)
 {
-    return D3DVECTOR(cosine(angle) * v.x - sine(angle) * v.z, 0.0f, sine(angle) * v.x + cosine(angle) * v.z);
+    D3DVECTOR to;
+    to.x = cosine(angle) * v.x - sine(angle) * v.z;
+    to.y = 0.0f;
+    to.z = sine(angle) * v.x + cosine(angle) * v.z;
+    return to;
 }
 
 // FUNCTION: SPEL 0x4281f0
@@ -161,9 +166,8 @@ void spark_at_hit()
     D3DVECTOR pos = player_place;
     D3DVECTOR at = contact_record.at;
     at = turn(at, (int)d3d_objects[vehicles[player_object].d3d].yaw);
-    D3DVECTOR direction = Normalize(at);
-    pos.x += at.x;
+    pos += at;
+    at = Normalize(at);
     pos.y += 3.0f;
-    pos.z += at.z;
-    add_sparks(pos, direction);
+    add_sparks(pos, at);
 }
