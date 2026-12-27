@@ -9659,3 +9659,15 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - Open (0x4234e0): `init_race_3d` differs only in its two identical endings (`trace`, `f_4d9b18 = 0`, `return`): the game has both, our compiler joins
   them. Tried: `else` chains, the conditions turned round, the store in an inline function or through casts, ten sets of options.
 - `tools/msvc/permute.py` is adapted from the Grachten Racer decompilation. It finds the match of 0x46c6b0 from the earlier source in 8 seconds.
+- CONFIRMED: the functions of `plr_mot.cpp` stood in the order of their addresses, and `drive_player_2` (0x40cfd0) is one of them, right after `calc_top_speed`
+  (0x40ce10). The game's table of float constants (0x47f250 to 0x47f424) is in the order of their first use, and it rises from function to
+  function: `drive_player_2`'s own constants (0x47f280 to 0x47f2a8) stand between those of `calc_top_speed` and of `roll_resistance`. Our `plr_mot.cpp` has
+  another order, and `plr_two.cpp` is a file of our own.
+- That table also has constants no code uses, left over from expressions the compiler simplified. They say how the source was written: 2.0 (0x47f270) comes after
+  -0.5 and before -1200 in `calc_top_speed`, so its `a` is computed before its `b * 2.0f` (ours is the other way round); 7.0 (0x47f338) and 0.125 (0x47f35c) in or
+  near `tyre_forces` and `slide_forces`; 100.0 (0x47f3ec) by `drive_player`. -0.05 stands there twice (0x47f374, and 0x47f3dc for `drive_sideways`),
+  and so does 0.1 (0x47f2ac, and 0x47f3f8 for `drive_player`); in our object each stands there once. Why is not known.
+- Experiment, not in `src/`: `plr_mot.cpp` in address order, with the globals, prototypes and inline functions in front. With 44 more names 17 of its 20 functions match and
+  `calc_top_speed` goes from 37 rows to 33 unchanged. With the real headers `<ctype.h>` and `<stdarg.h>` only `engine_forces` is lost (15 rows) and `drive_player_2` has 13.
+  LIKELY the order of the locals in `engine_forces` was fitted to the wrong surroundings, so that is the next thing to vary there.
+- `drive_player_2`: brackets round `yaw_rate` in `pull` take it from 11 rows to 9 in its present file, and to 8 inside `plr_mot.cpp`.

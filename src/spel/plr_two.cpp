@@ -92,7 +92,7 @@ void drive_player_2(int object, float steer, float gas)
     D3DVECTOR rear_force = rear;
     float lean = tuning(9);
     D3DVECTOR now = *(D3DVECTOR *)&vehicles[object].lateral;
-    float pull = vehicles[object].yaw_rate * now.z;
+    float pull = (vehicles[object].yaw_rate) * now.z;
     if (fabs(pull) > 30.0)
         pull = (direction(pull) * 30.0f);
     d3d_objects[vehicles[object].d3d].roll = lean * (pull / 30.0f) * 11.377778f;
