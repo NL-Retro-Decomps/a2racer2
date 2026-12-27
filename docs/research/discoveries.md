@@ -9627,3 +9627,13 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - Tried without success: random brackets round the calls, members and right-hand sides of `draw_text`, `rotate_around_y`, `fade_skid`,
   `load_anim_config`, `init_race_3d`, `backtrack_speed_trigger`, `calc_speed`, `alloc_mem_image`, `load_tga` and `is_behind`
   (180 to 1,400 forms each). For the last 2 rows of `drive_sideways` about 7,800 more forms of the product.
+- CONFIRMED (experiment, VC 5.0): in a product of a global and a parameter the compiler loads the parameter first, whichever comes first in
+  the source and however many names stand before it (138 functions with globals up to 2,200 names apart). Of 38 ways to write it only an
+  `x *= y` step on a copy, the result of a clamp function, `+ 0.0f`, a read through a pointer and a parameter of type `double` give
+  the global first. In `drive_sideways` (0x40f3c0) 3,750 forms with these all break something else. So do not try more operand orders there.
+- The decompiled VC 6.0 compiler of https://github.com/SMSG-decomp/MSVC6-decomp explains such things: `compute_tree_cost_and_sort` sorts the
+  operands of a sum or a product by a cost and a hash, not by their order in the source. LIKELY VC 5.0 works in much the same way, but its
+  rule for a symbol's number did not hold in the experiment above. Its sister https://github.com/SMSG-decomp/MSVC6-tooling shows that the
+  front end keeps brackets round a float expression (`probes/il/float-paren-barrier`), which is why they change the code here.
+- LIKELY `winlib` (session 52) was built with Service Pack 3 of Visual Studio 97. The decompilations of Mortal Kombat 4, The Fifth Element
+  and Police Quest: SWAT 2, PC games of the same years, report that compiler (cl 11.00.7022). Not tested here yet.
