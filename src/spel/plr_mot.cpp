@@ -708,7 +708,7 @@ inline float length(float x, float z) { return (float)sqrt(x * x + z * z); }
 // FUNCTION: SPEL 0x40f3c0
 void drive_sideways(int object, float steering, float gas)
 {
-    float dt = game_timer.get_dt();
+    float dt = (game_timer.get_dt());
     float loss;
     if (!gear_button && rev_time == 0.0f) {
         loss = vehicles[object].yaw_rate;
@@ -723,7 +723,7 @@ void drive_sideways(int object, float steering, float gas)
             shake = size * wave;
         } else
             shake = wave * 0.4f;
-        rev_time += game_timer.get_dt();
+        rev_time += (game_timer.get_dt());
         vehicles[object].yaw_rate += shake;
     } else {
         if (rev_time != 0.0f && gas > 0.0f) {
