@@ -77,6 +77,15 @@ extern float *sin_table;
 extern float *cos_table;
 inline float sine(int angle) { return sin_table[angle & angle_mask]; }
 inline float cosine(int angle) { return cos_table[angle & angle_mask]; }
+
+inline D3DVECTOR turned(const D3DVECTOR &d, int angle)
+{
+    D3DVECTOR r;
+    r.x = cosine(angle) * d.x - sine(angle) * d.z;
+    r.y = d.y;
+    r.z = sine(angle) * d.x + cosine(angle) * d.z;
+    return r;
+}
 // FUNCTION: SPEL 0x4697c0
 int blit_surface(void *from, int to, int sx, int sy, int sw, int sh, int x, int y, int x2, int y2, int mode);
 
@@ -105,17 +114,12 @@ void smoke_from_car()
         float z = rand() % 6 - 3 + 16.0f;
         int angle = (int)d3d_objects[vehicles[player_object].d3d].yaw;
         float x = rand() % 18 - 9;
-        float dx = 0.0f, dz = 0.0f;
-        D3DVECTOR direction;
-        direction.x = cosine(angle) * dx - sine(angle) * dz;
-        direction.y = 0.0f;
-        direction.z = sine(angle) * dx + cosine(angle) * dz;
-        D3DVECTOR pos;
+        D3DVECTOR direction(0.0f, 0.0f, 0.0f);
+        direction = turned(direction, angle);
+        float pz = player_place.z + (sine(angle) * x + cosine(angle) * z);
+        float py = player_place.y + 5.0f;
         float px = player_place.x + (cosine(angle) * x - sine(angle) * z);
-        pos.x = px;
-        pos.y = (player_place.y + 5.0f);
-        pos.z = player_place.z + ((sine(angle) * x) + (cosine(angle) * z));
-        add_clouds(pos, direction);
+        add_clouds(D3DVECTOR(px, py, pz), direction);
     }
 }
 

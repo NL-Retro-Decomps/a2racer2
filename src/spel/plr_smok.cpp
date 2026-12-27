@@ -41,22 +41,21 @@ void smoke_from_tyres()
         int now = GetTickCount();
         if (now - skid_smoke_time >= 100) {
             skid_smoke_time = now;
-            Vehicle *v = &vehicles[player_object];
-            float back = -(car_table[player_car].field[5] * 10.0f);
-            int angle = (int)d3d_objects[v->d3d].yaw;
-            D3DVECTOR *speed = (D3DVECTOR *)&v->lateral;
+            float length = car_table[player_car].field[5];
+            float back = -(length * 10.0f);
+            int angle = (int)d3d_objects[vehicles[player_object].d3d].yaw;
+            D3DVECTOR *speed = (D3DVECTOR *)&vehicles[player_object].lateral;
             D3DVECTOR direction(speed->x * 0.6f, 0.0f, speed->z * 0.6f);
             direction = turned(direction, angle);
+            {
+                float y = player_place.y - -3.0f;
+                float z = player_place.z + (sine(angle) * 9.0f + cosine(angle) * back);
+                add_clouds(D3DVECTOR(player_place.x + (cosine(angle) * 9.0f - sine(angle) * back), y, z), direction);
+            }
             {
                 float x = player_place.x + (cosine(angle) * -9.0f - sine(angle) * back);
                 float y = player_place.y - -3.0f;
                 float z = player_place.z + (sine(angle) * -9.0f + cosine(angle) * back);
-                add_clouds(D3DVECTOR(x, y, z), direction);
-            }
-            {
-                float x = player_place.x + (cosine(angle) * 9.0f - sine(angle) * back);
-                float y = player_place.y - -3.0f;
-                float z = player_place.z + (sine(angle) * 9.0f + cosine(angle) * back);
                 add_clouds(D3DVECTOR(x, y, z), direction);
             }
         }
