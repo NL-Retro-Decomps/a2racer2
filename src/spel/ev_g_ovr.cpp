@@ -319,11 +319,12 @@ int game_over_tick()
 {
     if (player_damage >= 99)
         smoke_from_car();
+    int camera = path_camera;
     D3DVECTOR offset;
     offset.x = cosine(over_angle) * over_radius;
-    offset.y = over_offset.y;
     offset.z = sine(over_angle) * over_radius;
-    cameras[path_camera].set_position_offset(offset);
+    offset.y = over_offset.y;
+    cameras[camera].set_position_offset(offset);
     over_angle += over_turn;
     int there = draw_over_text(&game_over_text);
     if (draw_over_text(&press_key_text))

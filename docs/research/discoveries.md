@@ -9580,3 +9580,5 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   look for the same instructions in the other callers of the same function: that is how `road_under` turned up here.
 - CONFIRMED (0x41d460, byte-identical): `draw_shadow` works out the height under the car twice in the same way: first the chunk's number (with the
   check), then a reference to the shadow's object, then the height, whose value stands in brackets.
+- CONFIRMED (0x4162e0, byte-identical): `game_over_tick` puts the camera's number in a local first, and sets x, z and then y of the offset. The
+  1,200 forms tried earlier in this session had one of the two, never both.
