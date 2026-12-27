@@ -70,23 +70,31 @@ extern const float flag_height;
 // FUNCTION: SPEL 0x41ad40
 void init_flag()
 {
-    for (int r = 0; r < 10; r++)
+    for (int r = 0; r < 10; r++) {
+        LVertex *p = anim_vertices[r].vertices;
+        float v0 = flag_v - (flag_height * r) / 10.0f;
+        float y0 = r * 15.0f - 75.0f;
+        float v1 = flag_v - (flag_height * (r + 1)) / 10.0f;
+        float y1 = (r + 1) * 15.0f - 75.0f;
         for (int c = 0; c < 17; c++) {
-            anim_vertices[r].vertices[c * 2].pos.x = c * 12.5f - 100.0f;
-            anim_vertices[r].vertices[c * 2].pos.y = r * 15.0f - 75.0f;
-            anim_vertices[r].vertices[c * 2].pos.z = 100.0f;
-            anim_vertices[r].vertices[c * 2].color = 0xffffffff;
-            anim_vertices[r].vertices[c * 2].specular = 0;
-            anim_vertices[r].vertices[c * 2].tu = c * flag_width * 0.0625f + flag_u;
-            anim_vertices[r].vertices[c * 2].tv = flag_v - r * flag_height * 0.1f;
-            anim_vertices[r].vertices[c * 2 + 1].pos.x = c * 12.5f - 100.0f;
-            anim_vertices[r].vertices[c * 2 + 1].pos.y = (r + 1) * 15.0f - 75.0f;
-            anim_vertices[r].vertices[c * 2 + 1].pos.z = 100.0f;
-            anim_vertices[r].vertices[c * 2 + 1].color = 0xffffffff;
-            anim_vertices[r].vertices[c * 2 + 1].specular = 0;
-            anim_vertices[r].vertices[c * 2 + 1].tu = c * flag_width * 0.0625f + flag_u;
-            anim_vertices[r].vertices[c * 2 + 1].tv = flag_v - (r + 1) * flag_height * 0.1f;
+            float x = (c * 12.5f) - 100.0f;
+            float u = flag_u + ((flag_width * c) / 16.0f);
+            p[c * 2].pos.x = x;
+            p[c * 2].pos.y = y0;
+            p[c * 2].pos.z = 100.0f;
+            p[c * 2].color = 0xffffffff;
+            p[c * 2].specular = 0;
+            p[c * 2].tu = u;
+            p[c * 2].tv = v0;
+            p[c * 2 + 1].pos.x = x;
+            p[c * 2 + 1].pos.y = y1;
+            p[c * 2 + 1].pos.z = 100.0f;
+            p[c * 2 + 1].color = 0xffffffff;
+            p[c * 2 + 1].specular = 0;
+            p[c * 2 + 1].tu = u;
+            p[c * 2 + 1].tv = v1;
         }
+    }
 }
 
 // FUNCTION: SPEL 0x41aea0
