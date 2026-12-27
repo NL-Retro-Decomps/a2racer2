@@ -32,6 +32,7 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
 ## 1. The toolchain
 
 - **Compiler: Visual C++ 5.0 as first released**, `cl` 11.00.7022 and `LINK` 5.00.7022.
+  Two files of `winlib` need the compiler of Service Pack 1 (`// COMPILED BY: vc50sp1`; docs/COMPILER.md).
   CONFIRMED: a program linked with this LINK has spel.dat's linker version (5.00), no Rich header
   and the same DOS stub; and `WinMainCRTStartup` from its LIBC.LIB equals spel.dat's entry in all
   111 instructions (discoveries "Build toolchain").

@@ -9635,5 +9635,14 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   operands of a sum or a product by a cost and a hash, not by their order in the source. LIKELY VC 5.0 works in much the same way, but its
   rule for a symbol's number did not hold in the experiment above. Its sister https://github.com/SMSG-decomp/MSVC6-tooling shows that the
   front end keeps brackets round a float expression (`probes/il/float-paren-barrier`), which is why they change the code here.
-- LIKELY `winlib` (session 52) was built with Service Pack 3 of Visual Studio 97. The decompilations of Mortal Kombat 4, The Fifth Element
-  and Police Quest: SWAT 2, PC games of the same years, report that compiler (cl 11.00.7022). Not tested here yet.
+- CONFIRMED (byte-identical): `ds_error` 0x4669f0 and 0x46c6b0 match with the compiler of Visual Studio 97's Service Pack 1 or later, and
+  cannot with the release (session 52). The padding before a jump table is then `8D 49 00`. The lead came from the decompilations of
+  Mortal Kombat 4, The Fifth Element and Police Quest: SWAT 2, which use Service Pack 3.
+- CONFIRMED: the rest of the game is from the release version. With Service Pack 1 or 3, 107 of the 169 files lose functions, over 300 in all.
+- CONFIRMED: every other function in the files of `winlib` that matches does so with all three compilers. So LIKELY the whole library was
+  built with a service pack, but only the two functions show it. Service Packs 1 and 2 have the same compiler files. Of the functions of
+  `winlib` here Service Pack 3 changes only `load_font`, which does not match yet (19 rows with 1, 21 with 3), so which one it was is not known.
+- CONFIRMED (0x46c6b0): `if ((flags & 1) == 1) load = 1; else load = 0;` gives `and cl,1`; `load = (flags & 1) == 1` gives `and ecx,1`.
+  `is_sample_playing` 0x467050 has the same test with two `return`s.
+- The other near misses of `winlib` (`draw_text`, `load_font`, `load_tga`, `alloc_mem_image`) do not match with a service pack as they
+  are written now, so the cause session 52 supposed for `draw_text` is not the compiler alone.
