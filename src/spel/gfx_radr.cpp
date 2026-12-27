@@ -335,14 +335,10 @@ void draw_radar()
 // FUNCTION: SPEL 0x41c5a0
 void init_radar_square()
 {
-    float left = (float)radar_windows[display_size].left;
-    float top = (float)radar_windows[display_size].top;
-    float right = (float)radar_windows[display_size].right;
-    float bottom = (float)radar_windows[display_size].bottom;
-    float w = (right - left) * 0.7f;
-    float h = (bottom - top) * 0.7f;
-    radar_vertices[0].x = left;
-    radar_vertices[0].y = top;
+    float w = ((float)radar_windows[display_size].right - (float)radar_windows[display_size].left) * 0.7f;
+    float h = ((float)radar_windows[display_size].bottom - (float)radar_windows[display_size].top) * 0.7f;
+    radar_vertices[0].x = (float)radar_windows[display_size].left;
+    radar_vertices[0].y = (float)radar_windows[display_size].top;
     radar_vertices[0].z = 0.0f;
     radar_vertices[0].w = 1.0f;
     radar_vertices[0].colour = 0xffffff;
@@ -350,7 +346,7 @@ void init_radar_square()
     radar_vertices[0].u = 0.0f;
     radar_vertices[0].v = 0.0f;
     radar_vertices[1].x = radar_vertices[0].x + w;
-    radar_vertices[1].y = top;
+    radar_vertices[1].y = radar_vertices[0].y;
     radar_vertices[1].z = 0.0f;
     radar_vertices[1].w = 1.0f;
     radar_vertices[1].colour = 0xffffff;
@@ -373,9 +369,9 @@ void init_radar_square()
     radar_vertices[3].specular = 0xff000000;
     radar_vertices[3].u = 0.0f;
     radar_vertices[3].v = 1.0f;
-    radar_middle.x = (radar_vertices[1].x - radar_vertices[0].x) * 0.5f + radar_vertices[0].x;
-    radar_middle.z = (radar_vertices[2].y - radar_vertices[0].y) * 0.5f + radar_vertices[0].y;
     memcpy(radar_corners, radar_vertices, sizeof(radar_corners));
+    radar_middle.x = ((radar_vertices[1].x - radar_vertices[0].x) * 0.5f) + radar_vertices[0].x;
+    radar_middle.z = ((radar_vertices[2].y - radar_vertices[0].y) * 0.5f) + radar_vertices[0].y;
 }
 
 // GLOBAL: SPEL 0x4d9e44

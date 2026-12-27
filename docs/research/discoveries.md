@@ -9508,3 +9508,9 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
   without a pointer to the vehicle, give the game's registers. In the first cloud x is worked out in the call itself, y and z before it.
 - Our `smoke_from_tyres` had the two sides the wrong way round: the game's first cloud is at 9, the second at -9. The count of differing rows does
   not show this (addresses of constants are masked); `objmatch.py` does, as "0 bytes, 4 refs".
+- `init_radar_square` (0x41c5a0), CONFIRMED by the full check: the corners are copied before the middle is worked out, and the product in the middle's
+  sum stands in brackets, `((b - a) * 0.5f) + a`. Without the brackets the compiler turns it into a subtraction with -0.5.
+- STRONGLY SUPPORTED by `drive_player_2`, `in_reach` and the smoke functions: a value that the game multiplies with `fmul st(n)` and drops later with
+  `fstp st(0)` had a name in the source; `fmulp` right away means that it had none, or that it was used for the last time.
+- A way to find wrong structure: compare the set of float constants our code uses with the game's. A constant with another sign or value shows
+  a sum that is put together differently, also where the count of differing rows is small.
