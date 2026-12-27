@@ -208,6 +208,9 @@ extern int against;
 // GLOBAL: SPEL 0x484ac0
 extern float lowest_speed;
 
+// The engine's revolutions at a speed: 9.55 is 60 / (2 * 3.14).
+inline double axle_revs(float speed, float final_ratio, float ratio, float radius) { return (double)speed * final_ratio * ratio * 9.554140127388534 / radius; }
+
 // The engine's revolutions per minute, for the gear and the speed.
 inline float engine_revs(float speed, float throttle, int turned, float final_ratio, float radius, float idle, float first_speed, float first_revs)
 {
@@ -222,7 +225,7 @@ inline float engine_revs(float speed, float throttle, int turned, float final_ra
         if (player_gear == 1 && fabs(speed) <= first_speed)
             revs = first_revs;
         else {
-            revs = fabs(speed * final_ratio * ratio * 9.554140127388534 / radius);
+            revs = fabs(((double)speed * final_ratio) * ratio * 9.554140127388534 / radius);
             if (revs < 800.0f)
                 revs = 800.0f;
         }
@@ -231,20 +234,20 @@ inline float engine_revs(float speed, float throttle, int turned, float final_ra
 }
 
 // The automatic gearbox: another gear when the engine turns too slowly or too fast.
-// Not matching yet.
 // FUNCTION: SPEL 0x40e190
 void change_gear(int object, float throttle, int coasting, int turned)
 {
     D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
     float final_ratio = tuning(33);
     float radius = tuning(21);
-    float per_metre = fabs(tuning(27) * final_ratio * 9.554140127388534 / radius);
     float up = tuning(34);
     float down = tuning(35);
     float max_revs = tuning(24);
-    float first_revs = ((down - 0.05f) * max_revs);
+    float first_revs = down - 0.05f;
+    float &most = first_revs;
+    most *= max_revs;
     float idle = tuning(22);
-    float first_speed = first_revs / per_metre;
+    float first_speed = most / fabs(axle_revs(1.0f, final_ratio, tuning(27), radius));
     float revs = engine_revs(v.z, throttle, turned, final_ratio, radius, idle, first_speed, first_revs);
     if (revs < max_revs * down) {
         if (player_gear != 0) {

@@ -9592,3 +9592,12 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - Method: rank forms by the sequence of opcodes as well as by rows. Rows count every other register, so a form with the right structure can
   look worse than one without.
 - Tried without success in this session: `tumble_object` (0x429020) before it matched, some 10,000 forms that all lacked the check of the number.
+- CONFIRMED (0x40e190, byte-identical): `change_gear` changes `first_revs` through a reference, which makes the compiler store it after each step
+  (`fst` twice in one slot, the first never read). The speed of first gear is divided by the expression itself; as a variable it gets a store
+  of its own. The first product of the revolutions is a `double`.
+- STRONGLY SUPPORTED: `fst` in a variable's slot that nothing reads means that the variable was changed through a reference or pointer, or that a
+  `double` was made a `float` there. The size of the constant tells which: `fsub dword` for the reference, `fsub qword` for the `double`.
+- `drive_player_2` (0x40cfd0), not matching yet, 16 rows to 11 (10 at best): both formulas are now the game's, the drag as
+  `(double)shape * air * v.z * surface * v.z`. What is left is the order of a few stores that do not depend on each other. It changes with the
+  number of names before the function (10 to 37 rows); 128 counts and 427 orders of the locals give nothing below 10.
+  LIKELY `<ctype.h>` is not the game's reason: it only gives a better count of names.

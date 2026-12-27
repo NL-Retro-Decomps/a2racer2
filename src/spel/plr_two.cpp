@@ -2,6 +2,7 @@
 // forces of its wheels. The file's name and the functions' names are ours.
 #include <math.h>
 #include "spel.h"
+#include <ctype.h>
 
 // GLOBAL: SPEL 0x4a63dc
 extern int skid;
@@ -79,9 +80,9 @@ void drive_player_2(int object, float steer, float gas)
     float surface = tuning(7);
     float air = tuning(8);
     if (v.z > 0.0f)
-        drag.z = (shape * air) * (surface * v.z) * v.z * -0.5;
+        drag.z = (double)shape * air * v.z * surface * v.z * -0.5;
     else
-        drag.z = (shape * air) * (surface * v.z) * v.z * 0.5;
+        drag.z = (double)shape * air * v.z * surface * v.z * 0.5;
     roll_resistance(object, &front_weight, &rear_weight, &front_roll, &rear_roll);
     drive_forces(object, gas, &front_weight, &rear_weight, &front_drive, &rear_drive);
     if (gear_button == 1)
@@ -92,9 +93,9 @@ void drive_player_2(int object, float steer, float gas)
     float lean = tuning(9);
     D3DVECTOR now = *(D3DVECTOR *)&vehicles[object].lateral;
     float pull = vehicles[object].yaw_rate * now.z;
-    if (fabs(pull) > 30.0f)
-        pull = direction(pull) * 30.0f;
-    d3d_objects[vehicles[object].d3d].roll = pull * (1.0f / 30.0f) * lean * 11.377778f;
+    if (fabs(pull) > 30.0)
+        pull = (direction(pull) * 30.0f);
+    d3d_objects[vehicles[object].d3d].roll = lean * (pull / 30.0f) * 11.377778f;
     ((c_obj_body *)&vehicles[object])->add_force(front_force, front_at);
     ((c_obj_body *)&vehicles[object])->add_force(rear_force, rear_at);
     ((c_obj_body *)&vehicles[object])->add_force(drag, middle);
