@@ -9578,3 +9578,5 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - STRONGLY SUPPORTED: where the game reads a number and only much later turns it into an address, the source tested that number (`== -1`)
   or changed it in steps. A number that is used once is folded into the address by the compiler. To find the helper that belongs to such code,
   look for the same instructions in the other callers of the same function: that is how `road_under` turned up here.
+- CONFIRMED (0x41d460, byte-identical): `draw_shadow` works out the height under the car twice in the same way: first the chunk's number (with the
+  check), then a reference to the shadow's object, then the height, whose value stands in brackets.
