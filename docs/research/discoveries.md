@@ -9539,3 +9539,24 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - `follow_with_path_camera` (0x415b20): the active camera's number is in a local, and the zeros are set field by field.
 - `spark_at_hit` (0x4281f0): `at` itself becomes the direction. It needs 7 to 15 names more before it; `com.h` gives that.
   SPECULATIVE: which header the game had.
+
+## Session 85: helpers by reference, and the code before a function
+
+- CONFIRMED (0x428de0, byte-identical): `clear_triggers` works out the chunk's address again for every use because the index is another
+  value each time: once a local, once inside a helper with `const int &` parameters that gives a `const int &`. With parameters by value the
+  compiler keeps the address. `i` is declared before `chunk`, which decides the order of their sum. The helper's name is ours.
+- CONFIRMED (0x45d910, byte-identical): `view_matrix` was right already; what was missing is code before it. Declarations alone never bring it
+  under 17 rows (sessions 76 and 77), a compiled function that uses the vector helpers does. Ours is a triangle's normal, with `<ctype.h>`.
+  SPECULATIVE: which function the original had there; others work too (ten times one `Normalize`). The linker leaves out a function
+  that nothing calls, so nothing of it can be seen in the game.
+- `flight_tick` (0x416e00), from 41 rows to 5: the constructor is called, not inline, when the division stands exactly seven inline functions deep.
+  What is left is the stack: the game has one slot for the camera's place and the result, ours two. Not in the source yet, because
+  seven empty functions are no likely original.
+- Method: copy a near miss 20 to 130 times into its own file and compare every copy. It shows in seconds whether a function depends on what
+  stands before it. Of the 33 near misses only `view_matrix` came close that way; `curve_point` (0x434030) went from 26 rows to 19 and
+  `in_reach` (0x446a10) from 114 to 106.
+- A helper of ours needs a name that no function of the game has: `progress.py` goes by name and counted `triangle_normal` (0x446800) as lost
+  while `tools/check.sh` was right.
+- Tried without success in this session: about 1,200 forms of `game_over_tick` (0x4162e0, stays at 20 rows), 320 of `move_bus` (0x434df0, 38 to
+  36), 72 of `tumble_object` (0x429020, 40) and 1,800 of `curve_point` (0x434030, not under 19), and 23 sets of compiler options for
+  `clear_triggers` and `tumble_object`.
