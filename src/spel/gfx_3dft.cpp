@@ -188,13 +188,31 @@ void exit_text3d()
 }
 
 #define D3DEV_INL "n:\\libraries\\a2racerii\\win3ddp\\versie_1\\include\\d3dev.inl"
-struct IDevice_;
-struct IDeviceVtbl_ {
-    void *before[23];
-    long (__stdcall *SetRenderState)(IDevice_ *, int state, unsigned long value);   // +0x5c
-};
 struct IDevice_ {
-    IDeviceVtbl_ *lpVtbl;
+    virtual void __stdcall m00() = 0;
+    virtual void __stdcall m04() = 0;
+    virtual void __stdcall m08() = 0;
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual void __stdcall m18() = 0;
+    virtual void __stdcall m1c() = 0;
+    virtual void __stdcall m20() = 0;
+    virtual void __stdcall m24() = 0;
+    virtual void __stdcall m28() = 0;
+    virtual void __stdcall m2c() = 0;
+    virtual void __stdcall m30() = 0;
+    virtual void __stdcall m34() = 0;
+    virtual void __stdcall m38() = 0;
+    virtual void __stdcall m3c() = 0;
+    virtual void __stdcall m40() = 0;
+    virtual void __stdcall m44() = 0;
+    virtual void __stdcall m48() = 0;
+    virtual void __stdcall m4c() = 0;
+    virtual void __stdcall m50() = 0;
+    virtual void __stdcall m54() = 0;
+    virtual void __stdcall m58() = 0;
+    virtual long __stdcall SetRenderState(int state, unsigned long value) = 0;   // +0x5c
 };
 // GLOBAL: SPEL 0x4ea7fc
 extern IDevice_ *d3_device_interface;
@@ -207,7 +225,7 @@ inline void set_zbuffer(int on)
 {
     if (zbuffer_on != on) {
         zbuffer_on = on;
-        long result = d3_device_interface->lpVtbl->SetRenderState(d3_device_interface, 7, on);
+        long result = d3_device_interface->SetRenderState(7, on);
         if (result)
             fatal_error(" %s(%d) : *ZBUFFER* error setting render state <%s>\n", D3DEV_INL, 336, d3d_error(result));
     }

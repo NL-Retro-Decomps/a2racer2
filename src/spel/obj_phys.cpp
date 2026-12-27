@@ -192,21 +192,22 @@ void Vehicle::draw()
 {
     int mesh = -1;
     if (damage_mesh != -1 && damage != -1) {
-        switch (d3d_objects[d3d].type) {
-        case 2:
-            break;
+        int type = d3d_objects[d3d].type;
+        switch (type) {
         case 1:
             mesh = d3d_objects[d3d].mesh;
+            d3d_objects[d3d].mesh = damage_mesh;
+            d3d_objects[d3d].draw();
+            d3d_objects[d3d].mesh = mesh;
             break;
-        default:
-            goto draw_sub_objects;
+        case 2:
+            d3d_objects[d3d].mesh = damage_mesh;
+            d3d_objects[d3d].draw();
+            d3d_objects[d3d].mesh = mesh;
+            break;
         }
-        d3d_objects[d3d].mesh = damage_mesh;
-        d3d_objects[d3d].draw();
-        d3d_objects[d3d].mesh = mesh;
     } else
         d3d_objects[d3d].draw();
-draw_sub_objects:
     for (int i = 0; i < sub_object_count; i++) {
         int sub = sub_objects[i];
         d3d_objects[sub].update_lod();
@@ -234,6 +235,9 @@ void Vehicle::init_physics(D3DVECTOR velocity, float yaw_rate_, float mass, floa
     (D3DVECTOR &)lateral = velocity;
     yaw_rate = yaw_rate_;
 }
+
+// FUNCTION: SPEL 0x442390
+void set_on_slope(int object);
 
 inline float round4(float f) { return (int)(f * 10000.0f) * 0.0001f; }
 
@@ -295,8 +299,6 @@ void update_objects(int chunk, int n, int player)
 }
 
 int bounce(int object, float dt, D3DVECTOR *v, float t, int *hit);
-// FUNCTION: SPEL 0x442390
-void set_on_slope(int object);
 
 #define STEP() \
             rceng_remove_object_in_waypoint_obstacle_list(object); \
