@@ -9570,3 +9570,6 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   `integrate` is not quite the original's source yet, although its bytes are right.
 - Tried without success: 1,008 forms of the two error exits of `init_race_3d` (0x4234e0): inline functions for either check or both, helpers
   that set the flag, other orders of the branches. The compiler always makes one exit of them.
+- CONFIRMED (0x434df0, byte-identical): `move_bus` declares its vectors for the direction at the top, next to `pos` and `next`, takes the
+  object's number before it works out the direction, and gets the third axis from `CrossProduct` into a vector declared inside the block.
+  All of it shows in the stack: that vector shares its slot with the temporaries, the other two do not.

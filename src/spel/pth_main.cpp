@@ -510,12 +510,12 @@ inline void set_anim(int object, int anim)
 }
 
 // A bus or the like: it also slopes with its path. At the end another one starts, when p->f1c says so.
-// Not matching yet.
 // FUNCTION: SPEL 0x434df0
 int move_bus(PathObject *p)
 {
     int object = p->object;
     D3DVECTOR pos, next;
+    D3DVECTOR right, d;
     sndfx_play_object_sample(object, 1);
     if (p->step < p->steps - 2) {
         pos = path_point(p->path, p->steps, p->step, p->t, p->closed);
@@ -530,17 +530,14 @@ int move_bus(PathObject *p)
             p->step = 0;
         }
     } else {
-        D3DVECTOR d;
+        int id = vehicles[object].d3d;
         d = next - pos;
         d = Normalize(d);
-        int id = vehicles[object].d3d;
-        D3DVECTOR right, up;
         right.x = d.z;
         right.y = 0.0f;
         right.z = -d.x;
-        up.x = d.y * right.z;
-        up.y = d.z * right.x - d.x * right.z;
-        up.z = -d.y * right.x;
+        D3DVECTOR up;
+        up = CrossProduct(d, right);
         set_matrix_row0(d3d_objects[id].matrix, right);
         set_matrix_row1(d3d_objects[id].matrix, up);
         set_matrix_row2(d3d_objects[id].matrix, d);
