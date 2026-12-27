@@ -166,8 +166,8 @@ float curve_point(const float *v, int step, int steps)
     float t = (float)step / steps;
     float h0 = power(t, 3) * 2.0f - power(t, 2) * 3.0f - -1.0f;
     float h1 = power(t, 3) * -2.0f + power(t, 2) * 3.0f;
-    float h2 = power(t, 3) - power(t, 2) * 2.0f + t;
-    float h3 = power(t, 3) - power(t, 2);
+    float h2 = (power(t, 3)) - power(t, 2) * 2.0f + t;
+    float h3 = (power(t, 3)) - (power(t, 2));
     return h0 * v[0] + h1 * v[1] + h2 * v[2] + h3 * v[3];
 }
 

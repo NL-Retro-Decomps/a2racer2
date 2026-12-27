@@ -210,6 +210,11 @@ inline D3DVECTOR &operator-=(D3DVECTOR &v1, const D3DVECTOR &v2)
 // A vehicle's velocity in its own frame, and its heading.
 #define velocity_of(object) (*(D3DVECTOR *)&vehicles[object].lateral)
 #define body_of(object) d3d_objects[vehicles[object].d3d]
+// The brackets matter: without them the compiler puts the calculations in another order.
+#define inverse_mass_of(object) (vehicles[object].inverse_mass)
+#define inverse_inertia_of(object) (vehicles[object].inverse_inertia)
+#define restitution_of(object) (vehicles[object].restitution)
+#define yaw_rate_of(object) (vehicles[object].yaw_rate)
 
 inline D3DVECTOR &operator*=(D3DVECTOR &v, float s)
 {
@@ -242,23 +247,24 @@ void handle_car_contact(Contact *c)
     across_b.x = -rb.z;
     across_b.y = 0.0f;
     across_b.z = rb.x;
-    ua = va + across_a * vehicles[a].yaw_rate;
-    vb = vb + across_b * vehicles[b].yaw_rate;
-    float arm_a = across_a.x * n.x + across_a.y * n.y + across_a.z * n.z;
-    float arm_b = across_b.x * n.x + across_b.y * n.y + across_b.z * n.z;
-    rb = vb - ua;
-    float into = DotProduct(rb, n);
-    float bounce = (vehicles[a].restitution + vehicles[b].restitution) * 0.5f;
-    float mass = vehicles[a].inverse_mass + vehicles[b].inverse_mass;
-    float j = -(into * (bounce - -1.0));
+    ua = va + across_a * yaw_rate_of(a);
+    vb = vb + across_b * yaw_rate_of(b);
+    float arm_a = n.x * across_a.x + n.z * across_a.z + n.y * across_a.y;
+    float arm_b = n.x * across_b.x + n.z * across_b.z + n.y * across_b.y;
+    va = vb - ua;
+    float into = DotProduct(va, n);
+    float bounce = ((restitution_of(b) + restitution_of(a)) * 0.5f);
+    float mass = inverse_mass_of(a) + inverse_mass_of(b);
+    float j = -((bounce - -1.0) * into);
     if (mass != 0.0f)
         j /= mass;
     impact = j;
-    float spin_a = vehicles[a].inverse_inertia * j * arm_a * 0.34f;
-    float spin_b = vehicles[b].inverse_inertia * j * arm_b * 0.34f;
-    D3DVECTOR push_a, push_b;
-    push_a = n * (vehicles[a].inverse_mass * j);
-    push_b = n * (vehicles[b].inverse_mass * j);
+    float spin_a = 0.34f * inverse_inertia_of(a) * j * arm_a;
+    float spin_b = 0.34f * inverse_inertia_of(b) * j * arm_b;
+    float by_a = inverse_mass_of(a) * j; D3DVECTOR push_a, push_b;
+    push_a = n * by_a;
+    float by_b = inverse_mass_of(b) * j;
+    push_b = n * by_b;
     if (spin_a > 6.0f)
         spin_a = 6.0f;
     if (spin_a < -6.0f)
@@ -273,13 +279,13 @@ void handle_car_contact(Contact *c)
     velocity_of(b) -= push_b;
     vehicles[a].yaw_rate += spin_a;
     vehicles[b].yaw_rate -= spin_b;
-    vehicles[a].pitch_w -= vehicles[a].inverse_mass * c->normal.z * j * -16.0f;
-    vehicles[a].roll_w -= vehicles[a].inverse_mass * j * c->normal.x * 16.0f;
+    vehicles[a].pitch_w -= inverse_mass_of(a) * c->normal.z * j * -16.0f;
+    vehicles[a].roll_w -= inverse_mass_of(a) * j * c->normal.x * 16.0f;
     D3DVECTOR nb = rotate_around_y(n, -heading_b);
-    vehicles[b].pitch_w -= vehicles[b].inverse_mass * nb.z * j * 16.0f;
-    vehicles[b].roll_w -= vehicles[b].inverse_mass * nb.x * j * -16.0f;
-    vehicles[a].f70 = vehicles[b].inverse_mass * j * 1.5f;
-    vehicles[b].f70 = vehicles[b].inverse_mass * j * 1.5f;
+    vehicles[b].pitch_w -= inverse_mass_of(b) * nb.z * j * 16.0f;
+    vehicles[b].roll_w -= inverse_mass_of(b) * nb.x * j * -16.0f;
+    vehicles[a].f70 = (inverse_mass_of(b) * j * 1.5f);
+    vehicles[b].f70 = (inverse_mass_of(b) * j * 1.5f);
 }
 
 // Throws a vehicle back from a barrier: an impulse along the normal, at the point where it hit.
@@ -291,28 +297,26 @@ void handle_wall_contact(Contact *c)
     D3DVECTOR n = c->normal;
     D3DVECTOR r = c->point * 0.1f;
     D3DVECTOR across(-r.z, 0.0f, r.x);
-    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral + across * vehicles[object].yaw_rate;
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral + across * yaw_rate_of(object);
     float into = v.x * n.x + v.z * n.z + 0.0f;
-    float arm = r.x * n.z + across.x * n.x + 0.0f;
+    float arm = (r.x * n.z + across.x * n.x) + 0.0f;
     float j = -(into * (1.0 + vehicles[object].restitution));
-    if (vehicles[object].inverse_mass != 0.0f || vehicles[object].inverse_inertia != 0.0f) {
-        if (vehicles[object].inverse_mass != 0.0f)
-            j /= vehicles[object].inverse_mass;
+    if (inverse_mass_of(object) != 0.0f || inverse_inertia_of(object) != 0.0f) {
+        if (inverse_mass_of(object) != 0.0f)
+            j /= inverse_mass_of(object);
         impact = j;
-        float spin = vehicles[object].inverse_inertia * j * arm * 0.34f;
-        float push = vehicles[object].inverse_mass * j;
-        n.x *= push;
-        n.y *= push;
-        n.z *= push;
+        float spin = inverse_inertia_of(object) * j * arm * 0.34f;
+        float push = inverse_mass_of(object) * j;
+        n = n * push;
         if (spin > 6.0f)
             spin = 6.0f;
         if (spin < -6.0f)
             spin = -6.0f;
         *(D3DVECTOR *)&vehicles[object].lateral += n;
         vehicles[object].yaw_rate += spin;
-        vehicles[object].pitch_w -= vehicles[object].inverse_mass * c->normal.z * j * -16.0f;
-        vehicles[object].roll_w -= vehicles[object].inverse_mass * j * c->normal.x * 16.0f;
-        vehicles[object].f70 = vehicles[object].inverse_mass * j * 1.5f;
+        vehicles[object].pitch_w -= inverse_mass_of(object) * c->normal.z * j * -16.0f;
+        vehicles[object].roll_w -= inverse_mass_of(object) * j * c->normal.x * 16.0f;
+        vehicles[object].f70 = inverse_mass_of(object) * j * 1.5f;
     }
 }
 // FUNCTION: SPEL 0x4497f0

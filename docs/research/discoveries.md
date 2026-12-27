@@ -9616,3 +9616,14 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   names before it. That form is not in the source: it breaks `engine_forces`, `change_gear` and `drive_along` after it. With 14 unused
   declarations before it none of them breaks and 14 rows are left, so the original file probably declares more names there (LIKELY).
   What is left is how `max_revs` is stored and read back before it is squared. About 14,000 forms were tried, squaring helpers included.
+- CONFIRMED (0x40f3c0, experiment): brackets round a call change the order of the instructions after it. `(game_timer.get_dt())` in
+  `drive_sideways` puts both the store of the time step and the load of `vehicles` where the game has them (6 to 2 rows). `Camera::update`
+  has the same brackets, so LIKELY the original uses a macro for the time step.
+- STRONGLY SUPPORTED (0x448eb0, 0x449570): the two contact functions read a car's inverse mass, inverse inertia, restitution and turning rate
+  through macros with brackets. With all of them `handle_car_contact` goes from 187 to 39 differing rows and `handle_wall_contact` from 65
+  to 24. The macros' names are ours.
+- STRONGLY SUPPORTED: `random_part()` in `add_particle` (0x432150, 37 to 9 rows) has a second pair of brackets round it. In `curve_point`
+  (0x434030, 26 to 5 rows) three of the calls of `power` have brackets.
+- Tried without success: random brackets round the calls, members and right-hand sides of `draw_text`, `rotate_around_y`, `fade_skid`,
+  `load_anim_config`, `init_race_3d`, `backtrack_speed_trigger`, `calc_speed`, `alloc_mem_image`, `load_tga` and `is_behind`
+  (180 to 1,400 forms each). For the last 2 rows of `drive_sideways` about 7,800 more forms of the product.

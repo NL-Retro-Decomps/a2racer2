@@ -59,7 +59,7 @@ inline int centred_rand()
     r -= 16383;
     return r;
 }
-#define random_part() (centred_rand() / 16383.0f)
+#define random_part() ((centred_rand() / 16383.0f))
 
 // GLOBAL: SPEL 0x4e057c
 extern Particle *free_particles;
@@ -137,8 +137,8 @@ int add_particle(Emitter *e)
         free_particles = p->next;
         if (e->first)
             e->first->prev = p;
-        p->prev = 0;
         p->next = e->first;
+        p->prev = 0;
         e->first = p;
         p->pos.x = 0.0f;
         p->pos.y = 0.0f;
