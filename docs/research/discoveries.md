@@ -9514,3 +9514,7 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
   `fstp st(0)` had a name in the source; `fmulp` right away means that it had none, or that it was used for the last time.
 - A way to find wrong structure: compare the set of float constants our code uses with the game's. A constant with another sign or value shows
   a sum that is put together differently, also where the count of differing rows is small.
+- `init_flag` (0x41ad40), from 82 rows to 33 with plain code. LIKELY: the heights and texture coordinates of a row are locals of the outer loop, x
+  and u locals of the inner one, with the products in brackets. The game's frame is 12 bytes larger (one vector); a vector assigned to `pos`
+  did not give that (4 forms).
+- `drive_player_2` (0x40cfd0), 10 rows: another order of the locals at the top gives nothing better.
