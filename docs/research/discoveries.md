@@ -9582,3 +9582,13 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   check), then a reference to the shadow's object, then the height, whose value stands in brackets.
 - CONFIRMED (0x4162e0, byte-identical): `game_over_tick` puts the camera's number in a local first, and sets x, z and then y of the offset. The
   1,200 forms tried earlier in this session had one of the two, never both.
+- `in_reach` (0x446a10), not matching yet, from 114 rows to 14 in its file (12 in the best search form). STRONGLY SUPPORTED by the listing, which is
+  the game's up to the distance: the place after half a second is one vector sum, `velocity * 0.5f + pos`, and a reference to the second
+  vehicle is taken first but used only for the sum of its two speeds; with references everywhere the copy of the first position disappears.
+  The total is `radius - ((other * -1.25f) + (speeds * -0.5f))` with both products in brackets. Open: the game keeps the first radius on the
+  float stack, ours stores it. About 20,000 forms tried, 4,000 of them for that radius; the place in the file makes no difference (170 places).
+- `is_behind` (0x408780), not matching yet, 11 rows: a `double` inline function for the two lengths. About 5,000 forms with shared variables,
+  casts and `float` helpers are no better.
+- Method: rank forms by the sequence of opcodes as well as by rows. Rows count every other register, so a form with the right structure can
+  look worse than one without.
+- Tried without success in this session: `tumble_object` (0x429020) before it matched, some 10,000 forms that all lacked the check of the number.
