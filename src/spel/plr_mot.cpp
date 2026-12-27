@@ -488,37 +488,45 @@ float last_front_force;
 float last_rear_force;
 #pragma intrinsic(sin, atan)
 
+inline int turns_less(float yaw_rate, float most) { return fabs(yaw_rate) < most; }
+
 // The sideways forces of the wheels from their slip: grip * D * sin(C * atan(B * slip)), Pacejka's
 // formula without its last term. Below 7 m/s the car follows the steering instead.
-// Not matching yet.
 // FUNCTION: SPEL 0x40e530
 void tyre_forces(int object, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, float steer, float front_slip, float rear_slip, float *front, float *rear)
 {
-    float front_b = tuning(14);
-    float front_c = tuning(15);
-    float front_d = tuning(16);
     float rear_b = tuning(17);
     float rear_c = tuning(18);
     float rear_d = tuning(19);
     float grip = tuning(53);
-    *front = -front_weight->y * front_d * grip * sin(front_c * atan(front_b * front_slip));
-    *rear = -rear_weight->y * grip * rear_d * sin(rear_c * atan(rear_b * rear_slip));
+    *front = (-front_weight->y) * tuning(16) * grip * sin(tuning(15) * atan(tuning(14) * front_slip));
+    *rear = (-rear_weight->y) * rear_d * grip * sin(rear_c * atan(rear_b * rear_slip));
     if (easy && !gear_button) {
         steer_help = 7.0f;
         vehicles[object].lateral = 0.0f;
     }
-    float most = fabs(vehicles[object].speed * 0.14285715f) * 3.0;
+    float most = fabs(vehicles[object].speed / 7.0f) * 3.0;
     if (fabs(vehicles[object].speed) < 7.0) {
         *front = 0.0f;
         *rear = 0.0f;
         if (steer == 0.0f)
             vehicles[object].yaw_rate *= 0.5;
         else {
-            if (fabs(vehicles[object].yaw_rate) < most) {
-                float sign = (vehicles[object].speed > 0.0f ? steer : against ? -steer : steer) < 0.0f ? -1.0f : 1.0f;
-                vehicles[object].yaw_rate -= vehicles[object].speed * 0.14285715f * sign * 0.3f;
+            if (turns_less(vehicles[object].yaw_rate, most)) {
+                float speed = vehicles[object].speed;
+                float side;
+                if (speed > 0.0f)
+                    side = steer;
+                else {
+                    if (!against)
+                        side = steer;
+                    else
+                        side = -steer;
+                }
+                float sign = direction(side);
+                vehicles[object].yaw_rate -= (vehicles[object].speed / 7.0f) * sign * 0.3f;
             } else
-                vehicles[object].yaw_rate -= (vehicles[object].yaw_rate < 0.0f ? -1.0f : 1.0f) * 0.1f;
+                vehicles[object].yaw_rate -= direction(vehicles[object].yaw_rate) * 0.1f;
             skid = 0;
         }
         vehicles[object].lateral -= vehicles[object].lateral;

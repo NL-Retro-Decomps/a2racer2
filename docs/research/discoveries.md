@@ -9601,3 +9601,9 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   `(double)shape * air * v.z * surface * v.z`. What is left is the order of a few stores that do not depend on each other. It changes with the
   number of names before the function (10 to 37 rows); 128 counts and 427 orders of the locals give nothing below 10.
   LIKELY `<ctype.h>` is not the game's reason: it only gives a better count of names.
+- CONFIRMED (0x40e530, byte-identical): `tyre_forces` keeps only the rear tyres' values and the grip in locals and reads the front ones in the
+  formula. The limit of the turning is compared in an inline function with `float` parameters, which puts it in memory. The way of steering is
+  chosen with nested `if`s, not with `?:`, and the speed it tests is a local; brackets round it do the same.
+- STRONGLY SUPPORTED: a dead `fst` of a tuning value shows that it is a local variable. Trying every choice of locals (2 to the power of 7) with
+  the product orders took under a minute and solved the first half of `tyre_forces`.
+- `drive_along` (0x40f0d0) depends on the number of names before it in `plr_mot.cpp`: check it after every change there.
