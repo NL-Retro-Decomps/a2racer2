@@ -9549,9 +9549,11 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   under 17 rows (sessions 76 and 77), a compiled function that uses the vector helpers does. Ours is a triangle's normal, with `<ctype.h>`.
   SPECULATIVE: which function the original had there; others work too (ten times one `Normalize`). The linker leaves out a function
   that nothing calls, so nothing of it can be seen in the game.
-- `flight_tick` (0x416e00), from 41 rows to 5: the constructor is called, not inline, when the division stands exactly seven inline functions deep.
-  What is left is the stack: the game has one slot for the camera's place and the result, ours two. Not in the source yet, because
-  seven empty functions are no likely original.
+- CONFIRMED (0x416e00, byte-identical): `flight_tick` calls `D3DVECTOR`'s constructor for the last division because the compiler puts only so much
+  inline in one function. CONFIRMED by experiment: what counts is the total of the parameters and locals of the functions put inline before
+  that place (empty functions do not count), and separately the depth (seven levels). This also explains `swap_contact` (0x427730).
+  The step is worked out in a helper that gets the camera and the target, with the difference in a local: only then do the camera's
+  place and the result share one stack slot. SPECULATIVE: what used up the rest of the budget; ours is an unused first calculation of the path.
 - Method: copy a near miss 20 to 130 times into its own file and compare every copy. It shows in seconds whether a function depends on what
   stands before it. Of the 33 near misses only `view_matrix` came close that way; `curve_point` (0x434030) went from 26 rows to 19 and
   `in_reach` (0x446a10) from 114 to 106.

@@ -3,7 +3,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 1630 of 1662 functions (98.1%) of the race program | [Play in the browser](https://a2racer2.beroports.nl/) | [All functions](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) |
+| 1631 of 1662 functions (98.1%) of the race program | [Play in the browser](https://a2racer2.beroports.nl/) | [All functions](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) |
 <!-- /status -->
 
 **The game is not included.** You need your own copy of A2 Racer II. Nothing here changes or redistributes the original files.
