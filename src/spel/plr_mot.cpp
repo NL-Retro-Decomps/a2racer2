@@ -327,20 +327,21 @@ void brake_forces(int object, float throttle, D3DVECTOR *front_weight, D3DVECTOR
 }
 
 // The engine's force on the wheels. More than the tyres can hold makes them spin.
-// Not matching yet.
 // FUNCTION: SPEL 0x40da90
 void engine_forces(int object, float throttle, float torque, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, D3DVECTOR *front, D3DVECTOR *rear)
 {
     float ratio = tuning(26 + player_gear);
-    float efficiency = tuning(36);
-    float final_ratio = tuning(33);
     float radius = tuning(21);
-    float force = efficiency * final_ratio * ratio * torque / radius;
+    float final_ratio = tuning(33);
+    float efficiency = tuning(36);
+    float force = efficiency * ratio * final_ratio * torque / radius;
     float hold = tuning(50);
     float share = tuning(37);
     float grip = tuning(51);
-    front->z = share * hold * force;
-    rear->z = ((1.0 - share) * hold) * force;
+    double front_part = share * hold * force;
+    double rear_part = (1.0 - (double)share) * hold * force;
+    front->z = front_part;
+    rear->z = rear_part;
     double most;
     most = fabs(most_grip(grip) * front_weight->y);
     if (fabs(front->z) > most) {

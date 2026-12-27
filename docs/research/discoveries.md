@@ -9607,3 +9607,6 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - STRONGLY SUPPORTED: a dead `fst` of a tuning value shows that it is a local variable. Trying every choice of locals (2 to the power of 7) with
   the product orders took under a minute and solved the first half of `tyre_forces`.
 - `drive_along` (0x40f0d0) depends on the number of names before it in `plr_mot.cpp`: check it after every change there.
+- CONFIRMED (0x40da90, byte-identical): `engine_forces` works out both driving forces as `double` before it stores either of them. The order of
+  the locals (gear ratio, radius, final ratio, efficiency) and of the factors decides which tuning value is loaded where. `fndiff.py` leaves
+  addresses out, so it showed 0 differing rows while two values were still swapped: only `src/check.sh -v` shows that.
