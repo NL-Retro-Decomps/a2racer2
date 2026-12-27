@@ -9646,3 +9646,5 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   `is_sample_playing` 0x467050 has the same test with two `return`s.
 - The other near misses of `winlib` (`draw_text`, `load_font`, `load_tga`, `alloc_mem_image`) do not match with a service pack as they
   are written now, so the cause session 52 supposed for `draw_text` is not the compiler alone.
+- Tried without success with Service Pack 1: about 6,400 forms of `draw_text` (0x46a180): the order of the cases, `if` chains, where `text++` stands,
+  how the width and the new line are added, how the glyph is read. The tab's case keeps loading `font_f88` in eax where the game takes ecx.
