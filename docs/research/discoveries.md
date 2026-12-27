@@ -9610,3 +9610,9 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - CONFIRMED (0x40da90, byte-identical): `engine_forces` works out both driving forces as `double` before it stores either of them. The order of
   the locals (gear ratio, radius, final ratio, efficiency) and of the factors decides which tuning value is loaded where. `fndiff.py` leaves
   addresses out, so it showed 0 differing rows while two values were still swapped: only `src/check.sh -v` shows that.
+- STRONGLY SUPPORTED (0x40ce10, not matching yet): `calc_top_speed` went from 88 to 37 differing rows. Its `k` is 9.554140127388534 / 3.6, the
+  factor of `axle_revs` for km/h, and the torque terms are products of their own, in brackets, before the efficiency and the ratios.
+  With `double root = sqrt(d)` and `k = final_ratio * (double)ratio * 2.653927813163482 / radius` only 12 to 20 rows differ, depending on the
+  names before it. That form is not in the source: it breaks `engine_forces`, `change_gear` and `drive_along` after it. With 14 unused
+  declarations before it none of them breaks and 14 rows are left, so the original file probably declares more names there (LIKELY).
+  What is left is how `max_revs` is stored and read back before it is squared. About 14,000 forms were tried, squaring helpers included.

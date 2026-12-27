@@ -181,24 +181,25 @@ float calc_top_speed(int object)
     float air = tuning(8);
     float ratio;
     for (float i = 1.0f; i < 8.0f; i -= -1.0f)
-        if (car_table[player_car].field[26 + (int)i] != -1.0f)
-            ratio = car_table[player_car].field[26 + (int)i];
+        if (tuning(26 + (int)i) != -1.0f)
+            ratio = tuning(26 + (int)i);
     float final_ratio = tuning(33);
-    float radius = tuning(21);
-    float max_revs = tuning(24);
-    float torque = tuning(23);
     float efficiency = tuning(36);
-    float k = ratio * final_ratio * 2.653927813163482 / radius;
-    float square = torque / (max_revs * max_revs) * k * k * efficiency * final_ratio * ratio / radius;
-    float b = torque / max_revs * k * 2.0f * efficiency * final_ratio * ratio / radius;
-    float a = -(square - front * air * drag * -0.5);
+    float radius = tuning(21);
+    float torque = tuning(23);
+    float k = 2.653927813163482 * ratio * final_ratio / radius;
+    float max_revs = tuning(24);
+    float b = (torque / max_revs * k * 2.0f) * efficiency * final_ratio * ratio / radius;
+    float square = (torque / (max_revs * max_revs)) * k * k * efficiency * final_ratio * ratio / radius;
+    float a = -(square + 0.5 * front * air * drag);
     float d = b * b - a * -1200.0f;
-    if (d < 0.0f)
-        return 0.0f;
-    d = sqrt(d);
-    float x1 = (d - b) / (a + a);
-    float x2 = (-b - d) / (a + a);
-    return x1 > x2 ? x1 : x2;
+    if (d >= 0.0f) {
+        d = sqrt(d);
+        float x1 = (d - b) / (a + a);
+        float x2 = (-b - d) / (a + a);
+        return x1 > x2 ? x1 : x2;
+    }
+    return 0.0f;
 }
 
 // GLOBAL: SPEL 0x4a63d4
