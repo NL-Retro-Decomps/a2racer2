@@ -152,6 +152,10 @@ The other tools:
 - `tools/msvc/variants.py spel FILE.cpp NAME VARIANTS.txt`: compile several spellings of one
   piece of the file and count the differing rows of each (blocks separated by `====` lines;
   the first is the text to replace).
+- `tools/msvc/permute.py 0xADDR [--minutes N]`: tries thousands of small rewrites of one function and keeps those that bring it
+  closer; the results go to `.work/permute/`, never into `src/`. Its suggestions are leads: many are not what somebody would write, and
+  some change the meaning. `--sweep` shows whether the number of names declared before the function matters; if it does, look at the
+  file's headers and at the order of its functions (the line numbers in the game's messages show the original order).
 - `tools/msvc/optvar.sh spel FILE.cpp "/Ox" "/O2" ...`: the check under other options.
 - `src/check.sh` also warns when an object defines functions in another order than the game
   has them: within one file the linker keeps the source order.

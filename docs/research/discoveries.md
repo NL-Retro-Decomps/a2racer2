@@ -9648,3 +9648,14 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   are written now, so the cause session 52 supposed for `draw_text` is not the compiler alone.
 - Tried without success with Service Pack 1: about 6,400 forms of `draw_text` (0x46a180): the order of the cases, `if` chains, where `text++` stands,
   how the width and the new line are added, how the glyph is read. The tab's case keeps loading `font_f88` in eax where the game takes ecx.
+- CONFIRMED (0x434030, byte-identical): `curve_point`. Its products stand in brackets, `h1 = (power(t, 3) * -2.0f) + (power(t, 2) * 3.0f)`.
+  It also needs the right number of names before it, and matches at 3 numbers of every 8. STRONGLY SUPPORTED: `active_path` stood below it, since
+  its message gives line 551 and `curve_point`'s line 178. With it moved there the file declares too few names: `<memory.h>` gives the right number,
+  and so do `<windows.h>` with `<assert.h>`. Which headers the original had is not known.
+- CONFIRMED: the preprocessor's output can give other code than the file itself, since the macros no longer count as names.
+- The number of names before it makes no difference (0 to 63 more, `permute.py --sweep`) for `is_behind`, `add_particle`, `in_reach`, `load_tga`, `fade_skid`,
+  `drive_sideways`, `draw_text`, `load_anim_config` and `load_font`. It does for `rotate_around_y` (0x448e30: 3 or 14 rows) and `drive_player_2`
+  (0x40cfd0: 10 to 37), but neither matches at any number as written now.
+- Open (0x4234e0): `init_race_3d` differs only in its two identical endings (`trace`, `f_4d9b18 = 0`, `return`): the game has both, our compiler joins
+  them. Tried: `else` chains, the conditions turned round, the store in an inline function or through casts, ten sets of options.
+- `tools/msvc/permute.py` is adapted from the Grachten Racer decompilation. It finds the match of 0x46c6b0 from the earlier source in 8 seconds.
