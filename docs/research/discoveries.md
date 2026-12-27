@@ -9492,3 +9492,19 @@ Nothing was solved here; this is so that nobody tries it again. All rows are cou
   match as well. No number of names (0 to 127) in `array.hpp` alone keeps every file.
 - STRONGLY SUPPORTED: `obj_phys.cpp` saw the complete classes `MeshDamage` and `c_damage` of `obj_dmg.cpp`, with their constructors, `read` and
   `load`. With them (and `<stdio.h>`, `<assert.h>`) all 16 functions match; no other set of up to three headers tried did that.
+
+## Session 83: the two smoke functions
+
+- `add_particle` (0x432150), 1 row: 392 more forms of the line for `life` (inline functions, casts, a local for the part or the spread) all keep
+  the `fxch`; 84 of them are otherwise the same.
+- `in_reach` (0x446a10), 12 rows. LIKELY from the listing: 1.25 times the radius of the first object stays in a variable of its own to the end
+  of the function, and the total is that variable less a negative amount (the constants are -1.25 and -0.5). The total is stored as a float and
+  squared, as an inline square with a `float` parameter would do.
+- Pointers to one element of an array in place of the index (27 functions, at most 200 forms each): no match.
+- `smoke_from_car` (0x4159a0), CONFIRMED by the full check: it turns its direction with the same inline `turned` as `smoke_from_tyres`, although
+  the direction is zero, and works out z, then y, then x before the call. Zero factors that fold away still count for the compiler
+  (Grachten Racer's `docs/COMPILER.md` describes the same).
+- `smoke_from_tyres` (0x425a90), CONFIRMED by the full check. A local for the length of the car and `vehicles[player_object]` written out twice,
+  without a pointer to the vehicle, give the game's registers. In the first cloud x is worked out in the call itself, y and z before it.
+- Our `smoke_from_tyres` had the two sides the wrong way round: the game's first cloud is at 9, the second at -9. The count of differing rows does
+  not show this (addresses of constants are masked); `objmatch.py` does, as "0 bytes, 4 refs".
