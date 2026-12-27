@@ -9562,3 +9562,11 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - Tried without success in this session: about 1,200 forms of `game_over_tick` (0x4162e0, stays at 20 rows), 320 of `move_bus` (0x434df0, 38 to
   36), 72 of `tumble_object` (0x429020, 40) and 1,800 of `curve_point` (0x434030, not under 19), and 23 sets of compiler options for
   `clear_triggers` and `tumble_object`.
+- CONFIRMED (0x4407e0, byte-identical): `add_force` takes two vectors (session 72 was right), adds the force as a vector, and works out the
+  torque from two named halves, `t = force.x * (-at.z); u = force.z * at.x; torque += t + u;`. The brackets round `-at.z` keep the change of
+  sign in front of the multiplication.
+- Open: `add_force` stands in a file of its own (`obj_frce.cpp`). CONFIRMED by experiment: any function added anywhere to `obj_phys.cpp`, also at
+  its end, costs the match of `Vehicle::integrate` (29 to 35 rows), whatever the number of names (0 to 127) or functions (0 to 59). LIKELY
+  `integrate` is not quite the original's source yet, although its bytes are right.
+- Tried without success: 1,008 forms of the two error exits of `init_race_3d` (0x4234e0): inline functions for either check or both, helpers
+  that set the flag, other orders of the branches. The compiler always makes one exit of them.
