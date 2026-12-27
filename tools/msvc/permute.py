@@ -1759,8 +1759,12 @@ class Job:
             return [self.whole(b)[0] for b in bodies]
         before, sig, tail = self.pre
         if self.batch == 1:
+            hung = 0
             for i, b in enumerate(bodies):
-                obj, _, _ = self.cl('one', before + sig + b + tail)
+                obj, log, _ = self.cl('one', before + sig + b + tail)
+                hung += log == HUNG
+                if hung == 2:
+                    break
                 if obj:
                     out[i] = self.best_of(coff.Obj(obj.read_bytes()), self.name)
             return out
@@ -2024,6 +2028,8 @@ def search(a, pool, base_ok, out):
                 ranked = sorted(kept.items(), key=lambda kv: kv[1])
                 current, cur_score = rng.choices(ranked, [1 / (i + 1) for i in range(len(ranked))])[0]
         if time.time() > status:
+            if not tried:
+                print('nothing compiled yet: Wine is slow or hangs (another run in the same prefix?)')
             print(f'{time.time() - t0:.0f} s: {tried} versions, {failed} did not compile, best {best_score}', flush=True)
             status = time.time() + 15
     for f in running:
@@ -2083,7 +2089,10 @@ def main():
         print('stopped')
     finally:
         if pool:
-            pool.shutdown(wait=True, cancel_futures=True)
+            workers = list((pool._processes or {}).values())
+            pool.shutdown(wait=False, cancel_futures=True)
+            for w in workers:           # one may be waiting for a compiler that hangs
+                w.terminate()
         shutil.rmtree(tmp, ignore_errors=True)
 
 
