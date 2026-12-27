@@ -31,13 +31,27 @@ extern T_ARRAY<AnimT> anims3d_ptr;
 // GLOBAL: SPEL 0x4ea420
 extern T_ARRAY<FrameT> frame3d_ptr;
 
-inline int chunk_of(int object) { return chunk_list[vehicles[object].chunk]; }
-inline float road_height(int chunk, float x, float z) { return chunks[chunk].height(x, z); }
-inline float fall(int object) { return *(float *)vehicles[object].pad30; }
-inline MeshT &mesh_of(int d3d)
+inline float object_x(int d3d) { return d3d_objects[d3d].pos.x; }
+inline float object_z(int d3d) { return d3d_objects[d3d].pos.z; }
+
+// The road's height under an object, as in car_whl.cpp: LIKELY with a check of the number that leaves no code.
+inline float road_under(int object)
 {
-    return d3d_meshes[frame3d_ptr[anims3d_ptr[d3d_objects[d3d].anim].frames[d3d_objects[d3d].f08]].mesh];
+    int chunk = chunk_list[vehicles[object].chunk];
+    if (chunk == -1)
+        chunk = chunk;
+    return chunks[chunk].height(object_x(vehicles[object].d3d), object_z(vehicles[object].d3d));
 }
+inline float fall(int object) { return *(float *)vehicles[object].pad30; }
+// The mesh that an object shows now, with the same kind of check.
+inline int mesh_index(int d3d)
+{
+    int mesh = frame3d_ptr[anims3d_ptr[d3d_objects[d3d].anim].frames[d3d_objects[d3d].f08]].mesh;
+    if (mesh == -1)
+        mesh = mesh;
+    return mesh;
+}
+inline float mesh_radius(int mesh) { return d3d_meshes[mesh].radius; }
 
 inline void add_vector(D3DVECTOR &a, const D3DVECTOR &b)
 {
@@ -57,10 +71,10 @@ int tumble_object(int object, int angle, float height)
     vehicles[object].f70 -= fall(object);
     add_vector(d3d_objects[vehicles[object].d3d].pos, *(D3DVECTOR *)&vehicles[object].lateral);
     rceng_update_object_chunk(object);
-    float road = road_height(chunk_of(object), d3d_objects[vehicles[object].d3d].pos.x, d3d_objects[vehicles[object].d3d].pos.z);
-    const float &radius = mesh_of(vehicles[object].d3d).radius;
+    float road = (road_under(object));
+    int mesh = mesh_index(vehicles[object].d3d);
     float above = d3d_objects[vehicles[object].d3d].pos.y - road;
-    if (above * above < radius * radius) {
+    if (above * above < (mesh_radius(mesh)) * (mesh_radius(mesh))) {
         vehicles[object].f70 *= -0.6f;
         d3d_objects[vehicles[object].d3d].pos.y = road - -1.0;
         if (vehicles[object].f70 < 2.0) {

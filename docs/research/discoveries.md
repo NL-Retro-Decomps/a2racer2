@@ -9573,3 +9573,8 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - CONFIRMED (0x434df0, byte-identical): `move_bus` declares its vectors for the direction at the top, next to `pos` and `next`, takes the
   object's number before it works out the direction, and gets the third axis from `CrossProduct` into a vector declared inside the block.
   All of it shows in the stack: that vector shares its slot with the temporaries, the other two do not.
+- CONFIRMED (0x429020, byte-identical): `tumble_object` gets the road's height from the same inline helper as `move_wheels` and `keep_above_road`
+  (`road_under`), and the number of its mesh from one with the same kind of check. The two factors of the radius stand in brackets.
+- STRONGLY SUPPORTED: where the game reads a number and only much later turns it into an address, the source tested that number (`== -1`)
+  or changed it in steps. A number that is used once is folded into the address by the compiler. To find the helper that belongs to such code,
+  look for the same instructions in the other callers of the same function: that is how `road_under` turned up here.
