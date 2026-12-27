@@ -73,28 +73,30 @@ extern const float flag_height;
 void init_flag()
 {
     for (int r = 0; r < 10; r++) {
-        LVertex *p = flag_anim.strips[r].vertices;
-        float v0 = flag_v - (flag_height * r) / 10.0f;
-        float y0 = r * 15.0f - 75.0f;
-        float v1 = flag_v - (flag_height * (r + 1)) / 10.0f;
-        float y1 = (r + 1) * 15.0f - 75.0f;
+        float y0 = (r * 15.0f) - 75.0f;
+        float v0 = flag_v - ((flag_height * r) / 10.0f);
+        float y1 = ((r + 1) * 15.0f) - 75.0f;
+        float v1 = flag_v - ((flag_height * (r + 1)) / 10.0f);
         for (int c = 0; c < 17; c++) {
-            float x = (c * 12.5f) - 100.0f;
+            int n = c * 2;
+            D3DVECTOR at;       // only its x is used
+            at.x = (c * 12.5f) - 100.0f;
             float u = flag_u + ((flag_width * c) / 16.0f);
-            p[c * 2].pos.x = x;
-            p[c * 2].pos.y = y0;
-            p[c * 2].pos.z = 100.0f;
-            p[c * 2].color = 0xffffffff;
-            p[c * 2].specular = 0;
-            p[c * 2].tu = u;
-            p[c * 2].tv = v0;
-            p[c * 2 + 1].pos.x = x;
-            p[c * 2 + 1].pos.y = y1;
-            p[c * 2 + 1].pos.z = 100.0f;
-            p[c * 2 + 1].color = 0xffffffff;
-            p[c * 2 + 1].specular = 0;
-            p[c * 2 + 1].tu = u;
-            p[c * 2 + 1].tv = v1;
+            flag_anim.strips[r].vertices[n].pos.x = at.x;
+            flag_anim.strips[r].vertices[n].pos.y = y0;
+            flag_anim.strips[r].vertices[n].pos.z = 100.0f;
+            flag_anim.strips[r].vertices[n].color = 0xffffffff;
+            flag_anim.strips[r].vertices[n].specular = 0;
+            flag_anim.strips[r].vertices[n].tu = u;
+            flag_anim.strips[r].vertices[n].tv = v0;
+            n++;
+            flag_anim.strips[r].vertices[n].pos.x = at.x;
+            flag_anim.strips[r].vertices[n].pos.y = y1;
+            flag_anim.strips[r].vertices[n].pos.z = 100.0f;
+            flag_anim.strips[r].vertices[n].color = 0xffffffff;
+            flag_anim.strips[r].vertices[n].specular = 0;
+            flag_anim.strips[r].vertices[n].tu = u;
+            flag_anim.strips[r].vertices[n].tv = v1;
         }
     }
 }

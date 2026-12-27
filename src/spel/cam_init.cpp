@@ -359,17 +359,23 @@ int get_view()
 // FUNCTION: SPEL 0x415b20
 void follow_with_path_camera()
 {
-    c_camera &from = cameras[game_cameras.active];
+    int active = game_cameras.active;
     int camera = game_cameras.ids[6];
     D3DVECTOR position, target;
-    if (from.position_locked)
-        position = from.get_position_offset();
-    else
-        position = D3DVECTOR(0.0f, 0.0f, 0.0f);
-    if (cameras[game_cameras.active].target_locked)
-        target = cameras[game_cameras.active].get_target_offset();
-    else
-        target = D3DVECTOR(0.0f, 0.0f, 0.0f);
+    if (cameras[active].position_locked)
+        position = cameras[active].get_position_offset();
+    else {
+        position.x = 0.0f;
+        position.y = 0.0f;
+        position.z = 0.0f;
+    }
+    if (cameras[active].target_locked)
+        target = cameras[active].get_target_offset();
+    else {
+        target.x = 0.0f;
+        target.y = 0.0f;
+        target.z = 0.0f;
+    }
     int d3d = vehicles[player_object].d3d;
     cameras[camera].lock_position(d3d, position);
     cameras[camera].lock_target(d3d, target);
