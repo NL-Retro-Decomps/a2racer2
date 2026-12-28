@@ -520,10 +520,11 @@ void init_anim_text(const char *str, int x, int y, int f14, int f18, AnimText *a
 // FUNCTION: MENU 0x40bd90
 void create_sine_table(int *table, int count, int max_val)
 {
+    double a;
     int i = 0;
     trace("Entry create_sine_table\n");
     double step = 1.57 / count;
-    double a = 0.0;
+    a = 0.0;
     double max_d = max_val;
     while (a < 1.57) {
         if (i >= count)
