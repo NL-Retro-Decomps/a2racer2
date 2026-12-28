@@ -7,6 +7,8 @@ void trace(const char *fmt, ...);
 // FUNCTION: MENU 0x40d650
 void fatal_error(const char *fmt, ...);
 
+int alloc_anim_table(void *table);
+int load_anim_data(const char *img, int flags);
 void release_anims(void *table);
 void reset_sprites();
 void set_sprite_tables(void *a, void *b);
@@ -20,6 +22,7 @@ void set_sound_volume(int buf, int vol);
 int get_sound_volume(int buf);
 
 extern int anims_init;
+extern int track_count;
 extern char menu_anim_table[];
 extern char sprite_table_a[];
 extern char sprite_table_b[];
@@ -37,6 +40,18 @@ struct Options {
 };
 #pragma pack(pop)
 extern Options options;
+
+// FUNCTION: MENU 0x409e10
+int init_anims(int flags)
+{
+    if (alloc_anim_table(sprite_table_a))
+        fatal_error("not enough memory for animations");
+    if (load_anim_data(find_file_path(path_buf_img, "menurc.img"), flags))
+        fatal_error("not enough memory for animation data", track_count);
+    reset_sprites();
+    anims_init = 1;
+    return 0;
+}
 
 // FUNCTION: MENU 0x409e80
 int load_menu_anims()
