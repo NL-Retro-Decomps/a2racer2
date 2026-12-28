@@ -401,17 +401,13 @@ struct SpecialAnim {
 void handle_special_animation(SpecialAnim *a)
 {
     trace("Entry handle_special_animation\n");
-    int x = a->x;
-    int y = a->y;
-    int xlen = a->xlen;
-    int ylen = a->ylen;
-    int midx = x + xlen / 2;
-    int midy = y + ylen / 2;
-    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, xlen, ylen, midx, midy);
+    int midx = a->x + a->xlen / 2;
+    int midy = a->y + a->ylen / 2;
+    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", a->x, a->y, a->xlen, a->ylen, midx, midy);
     int now = timeGetTime();
     if (now - a->last_time > 33) {
         int bg = get_anim_image(__FILE__, 339, a->bg_anim, 0);
-        clip_blit_centered(1, bg, x, y, 2);
+        clip_blit_centered(1, bg, a->x, a->y, 2);
         a->frame++;
         if (a->frame >= a->count)
             a->frame = 0;
@@ -763,9 +759,8 @@ void show_part_of_property_bar(int focus, int x, int y, int bar, int pct, int de
         fatal_error(" %s(%d) : error width != BAR_WIDTH (%d!=%d)", __FILE__, 1322, 18, track_data[img].height);
     int img_w = track_data[img].width;
     int img_h = track_data[img].height;
-    int bar_w = bars[bar].right - bars[bar].left;
-    int x0 = (pct * bar_w) / 100;
-    int x1 = (end_pct * bar_w) / 100;
+    int x0 = (bars[bar].right - bars[bar].left) * pct / 100;
+    int x1 = (bars[bar].right - bars[bar].left) * end_pct / 100;
     if (x0 < 0)
         x0 = 0;
     if (x0 >= img_w)

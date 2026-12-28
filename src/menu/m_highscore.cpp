@@ -212,39 +212,36 @@ void draw_highscore_table(int focus, int selected)
             set_font_color(116);
         }
         clip_blit_centered(focus, img, tabs[i].x, tabs[i].y, 2);
+        Rect r;
         if (i == 0) {
-            Rect r;
             r.left = 182;
             r.top = 59;
-            r.right = 285;
             r.bottom = 109;
+            r.right = 285;
             print_centered_text(focus, r, font_stdfont, "TOTAAL");
         } else {
             read_track_info(i - 1, &type, name, 64);
             char *dash = strchr(name, '-');
             if (!dash) {
-                Rect r;
                 r.left = 182;
                 r.top = tabs[i].y;
-                r.right = 285;
                 r.bottom = tabs[i].y + 50;
+                r.right = 285;
                 print_centered_text(focus, r, font_stdfont, name);
             } else {
                 int len = dash - name;
                 strncpy(part1, name, len);
                 part1[len] = 0;
-                Rect r1;
-                r1.left = 182;
-                r1.top = tabs[i].y + 7;
-                r1.right = 285;
-                r1.bottom = tabs[i].y + 25;
-                print_centered_text(focus, r1, font_stdfont, part1);
-                Rect r2;
-                r2.left = 182;
-                r2.top = tabs[i].y + 25;
-                r2.right = 285;
-                r2.bottom = tabs[i].y + 36;
-                print_centered_text(focus, r2, font_stdfont, dash);
+                r.left = 182;
+                r.top = tabs[i].y + 7;
+                r.bottom = tabs[i].y + 25;
+                r.right = 285;
+                print_centered_text(focus, r, font_stdfont, part1);
+                r.left = 182;
+                r.top = tabs[i].y + 25;
+                r.bottom = tabs[i].y + 36;
+                r.right = 285;
+                print_centered_text(focus, r, font_stdfont, dash);
             }
         }
         set_font_color(old_color);
