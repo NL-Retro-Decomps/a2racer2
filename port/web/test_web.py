@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Drive the web build in headless Chromium: serve port/web/out, give the
 page the game folder through its folder picker, press Play, then follow a
 script of waits, clicks and keys, screenshotting the canvas as it goes and

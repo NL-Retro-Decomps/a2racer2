@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The racers, on the shipped game's AI (Game.ini ai_model = 0): the records
  * 0-2 of the table at 0x4a55a0, run by the transition table at 0x4a5410 and
  * HandleAIObject (0x408a50).  See racers.h and docs/research/discoveries.md, "The

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The menu's shared state and screen framework.
  *
  * Each screen is a background, a header (anim 3), a form (menu.dat's own
@@ -154,6 +158,9 @@ struct menu {
     m_atext atext[2];
     int help_step;      /* -1, or the step of the HELP tour being played */
     uint32_t help_until;
+    int about_open;     /* port addition: About / Licence overlay on SCR_MAIN */
+    int about_hover;
+    int about_close_hover;
 };
 
 extern const m_screen m_screens[SCR_COUNT];

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: what the drive function 0x40f0d0 does with
 # the brake held at a standstill.  Logs, for the player's object ([0x4d9e28]),
 # the arguments at entry (obj, throttle, brake), its forward speed

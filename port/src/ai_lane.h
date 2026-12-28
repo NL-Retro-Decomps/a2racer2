@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* What every AI driver sees of its lanes: the original's ai_lane.cpp
  * (change_lane 0x403660).  Each tick, per lane of the driver's chunk, the
  * nearest vehicle on the first waypoint ahead holding one, scanning up to 10

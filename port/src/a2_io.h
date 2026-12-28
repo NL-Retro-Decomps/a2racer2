@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Byte-level readers for the original game's little-endian data files.
  *
  * Everything the game ships is little-endian x86 struct dumps, so the parsers

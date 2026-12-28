@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Run spel.dat's mesh bounding-box routine 0x455f20 under Unicorn on a few
 known vertices and print the corner layout and radius.
 

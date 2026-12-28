@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: log the player's brake-light inputs and the
 # object-light table each time the brake-light check 0x425f0b runs.
 # Run like gdb_sample.py (runtime-wine.md section F) with PORT, OUT, SECS.

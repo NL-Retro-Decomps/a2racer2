@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: dump the accelerated sky's two screen quads.
 # A breakpoint on the per-frame draw 0x4190d0 waits FRAMES hits, then writes
 # the eight D3DTLVERTEX at 0x4a7c68 (sx sy sz rhw colour specular tu tv), the

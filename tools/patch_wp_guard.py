@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Write a copy of spel.dat that does not read waypoint -1 in 0x40b650.
 
   patch_wp_guard.py <original spel.dat> <output>

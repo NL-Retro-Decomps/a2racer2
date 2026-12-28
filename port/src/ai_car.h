@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The new AI model's vehicle (Game.ini ai_model = 0, the shipped setting):
  * how a racer or a chasing cop drives its car.
  *

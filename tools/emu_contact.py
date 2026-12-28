@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Run spel.dat's collision contact code concretely under Unicorn.
 
 The 76-byte collision entry (0x449a30 fills them at 0x4e6790): four corners,

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 cmake_minimum_required(VERSION 3.16)
 project(a2racer2 C)
 
@@ -9,6 +12,11 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 add_compile_options(-Wall -Wextra -Wno-unused-parameter)
+
+# Include the license and attribution files in every desktop build directory.
+configure_file(${CMAKE_SOURCE_DIR}/../LICENSE ${CMAKE_BINARY_DIR}/LICENSE COPYONLY)
+configure_file(${CMAKE_SOURCE_DIR}/../NOTICE.md ${CMAKE_BINARY_DIR}/NOTICE.md COPYONLY)
+configure_file(${CMAKE_SOURCE_DIR}/../LICENSES/MIT.txt ${CMAKE_BINARY_DIR}/LICENSES/MIT.txt COPYONLY)
 
 # Format/asset core: no SDL, no GL, so it can be tested headless.
 add_library(a2core STATIC

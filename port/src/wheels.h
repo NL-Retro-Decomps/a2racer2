@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The racing cars' wheels, after car_whl.cpp.
  *
  * The seven player-car meshes (r_*.d3d, CARS.DAT slots 0-6) have no wheels:

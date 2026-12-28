@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The player list (m_nspeler.cpp, req_nsp.cpp).
  *
  * - Nine rows (form 0x430080 areas, 218,104 + 36k, 393x27), one per

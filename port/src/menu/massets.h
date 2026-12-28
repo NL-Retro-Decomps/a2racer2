@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* menu.dat's art: Mrcs.img (named: backgrounds, fonts, sounds) and
  * MENURC.IMG (binary: 482 sprites), all in one 256-colour palette.
  *

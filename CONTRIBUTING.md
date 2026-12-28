@@ -35,7 +35,8 @@ LIKELY or SPECULATIVE) and the address or experiment it rests on.
 ## Pull requests
 
 Fork the repository, make a branch from `main` and open a pull request. CI builds the port for Linux and the web and runs
-`tools/lint.sh`. By opening it you agree to publish your contribution under the [MIT license](LICENSE).
+`tools/lint.sh`. By opening it you agree to publish your contribution under the [GNU General Public License, version 3 or later](LICENSE)
+with the section 7(b) attribution term in [NOTICE.md](NOTICE.md).
 
 We encourage using AI, and you stay responsible for the result: see
 [Using AI](https://github.com/NL-Retro-Decomps/.github/blob/main/CONTRIBUTING.md#using-ai). [AGENTS.md](AGENTS.md) has the instructions for

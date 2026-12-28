@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Find call sites in a PE (spel.dat / menu.dat) and show their pushed arguments.
 
   pecalls.py imports <exe> <ImportName>...      call sites of imported functions

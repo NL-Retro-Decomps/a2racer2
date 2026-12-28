@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Concrete runs of the accelerated sky's per-frame tint 0x418f00.
 
 0x418f00 reads the player's chunk [0x4d9e44], the start chunk [0x4a7c58],

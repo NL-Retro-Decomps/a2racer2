@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Linear disassembly of spel.dat from an address up to the first `ret` (or a
 byte count), with every absolute memory operand annotated by the float/double
 (and dword) stored there.  Useful for x87-heavy code.

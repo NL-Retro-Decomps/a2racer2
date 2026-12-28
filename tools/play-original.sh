@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Play the original game under Wine on your own display, the way it starts on
 # Windows: a2_II.exe (the shell) runs menu.dat, START makes the menu exit with
 # 40, the shell runs spel.dat, and the menu comes back after the race.

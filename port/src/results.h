@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* What the race hands back to the menu through Game.ini, after spel.dat.
  *
  * spel.dat and menu.dat are separate programs that the shell a2_II.exe runs in

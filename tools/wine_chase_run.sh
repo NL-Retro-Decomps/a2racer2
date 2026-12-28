@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Original under Wine: gas past the cops at etappe1 chunk 440,
 # brake to a stop, and sample the AI records with gdb_sample.py.
 #   wine_chase_run.sh <outdir>

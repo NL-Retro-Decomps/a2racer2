@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The game's bitmap fonts (`.FNT` in RCS.IMG), as used by the in-race HUD.
  *
  * Format, from `Load_new_ascii_set` (fcn.0046A2D0, `gfx_asci.cpp`), which does

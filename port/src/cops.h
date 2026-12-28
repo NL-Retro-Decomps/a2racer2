@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The police, on the shipped game's AI (Game.ini ai_model = 0).
  *
  * HANDLE_COP_AI's state machine (lookout, pursuit, "the catch is a block one

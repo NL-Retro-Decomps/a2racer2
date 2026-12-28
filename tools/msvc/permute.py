@@ -28,7 +28,7 @@ steps up to 15,360 (move_emitter changes every 8,192 names). A match found so st
 At the end the changes that the score does not need are taken back (--no-cleanup keeps them).
 
 The rewrites, the search and the clean-up come from tools/permute.py of the Grachten Racer decompilation,
-Copyright (c) 2026 The Grachten Racer decomp contributors, MIT License (the text is this repository's LICENSE).
+Copyright (c) 2026 The Grachten Racer decomp contributors, MIT License (the text is in LICENSES/MIT.txt).
 """
 import argparse
 import difflib

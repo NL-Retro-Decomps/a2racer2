@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Annotated call tree for key architecture functions.
 Usage: calltree.py <root_addr> [depth]
 Prints each callee with size, source files, and distinguishing strings."""

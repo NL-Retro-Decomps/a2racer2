@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Feeds port/src/contact.c the cases fit_contact.py writes (one per line:
  * ax0 az0 ax1 az1 ax az ah  bx0 bz0 bx1 bz1 bx bz bh  mx mz) and prints
  * "hit t corner side" for each.  Build:

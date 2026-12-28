@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Run the hires HUD layout filler 0x41b860 under Unicorn at a given screen
 size and print the {anim, x, y} entries of the hires half of the element
 table 0x488510 (element e at 0x488510 + (e + 84) * 12).

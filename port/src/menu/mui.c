@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 #include "menu.h"
 
 #include <ctype.h>
@@ -435,6 +439,12 @@ void m_ui_mouse_move(menu *m, int x, int y)
         m->hover = -1;
         return;
     }
+    if (m->about_open) {
+        m->hover = -1;
+        if (m_screens[m->screen].hover)
+            m_screens[m->screen].hover(m, x, y);
+        return;
+    }
     m->hover = hit(m, x, y);
     if (m_screens[m->screen].hover)
         m_screens[m->screen].hover(m, x, y);
@@ -465,6 +475,11 @@ void m_ui_mouse_button(menu *m, int down)
             m_sfx(m, "klik.wav");
             req_answer(m, b == 0);
         }
+        return;
+    }
+    if (m->about_open) {
+        if (m_screens[m->screen].click && m_screens[m->screen].click(m, m->mouse_x, m->mouse_y))
+            m_sfx(m, "klik.wav");
         return;
     }
     int i = hit(m, m->mouse_x, m->mouse_y);

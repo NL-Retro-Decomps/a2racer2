@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Play the port the way the original runs: intro video, menu, races, back to
 # the menu, the ending after the last stage.
 #
@@ -14,7 +17,7 @@
 #   --fresh        throw the saved state away and copy it again
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
-[ $# -ge 1 ] || { sed -n 2,16p "$0"; exit 1; }
+[ $# -ge 1 ] || { sed -n 5,19p "$0"; exit 1; }
 data=$(cd "$1" && pwd)
 shift
 fresh=0

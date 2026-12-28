@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Compile src/PROG/FILE.cpp with each set of options given and print the check for each:
 # which options a set of matched functions can and cannot tell apart (open question 62).
 #   tools/msvc/optvar.sh spel unplaced.cpp "/O2" "/Ox" "/O2 /G5" ...

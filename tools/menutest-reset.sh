@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Put .work/menutest back to the state the reference captures were taken in
 # (a finished etappe1 race with 7% damage, fresh SLOTS.RAS): the menu writes
 # Game.ini and SLOTS.RAS, so any interactive run of the original or the port

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The screens.  Slide-in delays are the add_animated_button arguments of each
  * screen's builder (main 0x4071be..0x4072d6: 0 2 2 4 6 8 10; controls
  * 0x40322e/0x403256; garage 0x403b3e..0x403b8e; standings 0x40551e; showroom
@@ -10,6 +14,27 @@
 #include <string.h>
 
 /* ---- main (m_main.cpp) ---------------------------------------------------- */
+
+/* Port addition: "Over / Licentie" button below the Besturing panel on
+ * SCR_MAIN, opening an in-game legal & attribution overlay (GPL-3.0-or-later
+ * with section 7(b) attribution). */
+#define ABOUT_BTN_X 450
+#define ABOUT_BTN_Y 442
+#define ABOUT_BTN_W 164
+#define ABOUT_BTN_H 23
+#define ABOUT_PX1   40
+#define ABOUT_PY1   68
+#define ABOUT_PX2   600
+#define ABOUT_PY2   424
+#define ABOUT_CLS_X 238
+#define ABOUT_CLS_Y 376
+#define ABOUT_CLS_W 164
+#define ABOUT_CLS_H 23
+
+static int in_rect(int x, int y, int rx, int ry, int rw, int rh)
+{
+    return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+}
 
 static void main_draw(menu *m, m_canvas *c)
 {
@@ -61,6 +86,11 @@ static void main_draw(menu *m, m_canvas *c)
     /* control device, anim 21, by the slot's device byte */
     m_draw_sprite(m, c, m_anim_frame(m, 21, m->career.slot[m->career.active][M_SLOT_DEVICE]), 506,
                   333);
+
+    /* port addition: About / Licence button (plates 151 / lit 152) */
+    m_draw_sprite(m, c, m->about_hover ? 152 : 151, ABOUT_BTN_X, ABOUT_BTN_Y);
+    m_text_centred(c, &m->a.font[M_FONT_SMALLBT], ABOUT_BTN_X, ABOUT_BTN_X + ABOUT_BTN_W,
+                   ABOUT_BTN_Y + 3, "Over / Licentie");
 }
 
 static void new_player_yes(menu *m, int yes)
@@ -91,6 +121,7 @@ static void restart_career(menu *m)
 
 static void main_enter(menu *m)
 {
+    m->about_open = m->about_hover = m->about_close_hover = 0;
     /* 0x4076ea: Ctrl + Space + M held as the main menu opens sets the budget
      * to 700000 */
     const Uint8 *k = SDL_GetKeyboardState(NULL);
@@ -98,6 +129,81 @@ static void main_enter(menu *m)
         k[SDL_SCANCODE_M])
         m_slot_set_int(&m->career, M_SLOT_MONEY, 700000);
     m_music_update(m);
+}
+
+static void main_hover(menu *m, int x, int y)
+{
+    if (m->about_open) {
+        m->about_hover = 0;
+        m->about_close_hover = in_rect(x, y, ABOUT_CLS_X, ABOUT_CLS_Y, ABOUT_CLS_W, ABOUT_CLS_H);
+        return;
+    }
+    m->about_close_hover = 0;
+    m->about_hover = in_rect(x, y, ABOUT_BTN_X, ABOUT_BTN_Y, ABOUT_BTN_W, ABOUT_BTN_H);
+}
+
+static int main_click(menu *m, int x, int y)
+{
+    if (m->about_open) {
+        if (in_rect(x, y, ABOUT_CLS_X, ABOUT_CLS_Y, ABOUT_CLS_W, ABOUT_CLS_H) ||
+            !in_rect(x, y, ABOUT_PX1, ABOUT_PY1, ABOUT_PX2 - ABOUT_PX1, ABOUT_PY2 - ABOUT_PY1)) {
+            m->about_open = 0;
+            m->about_close_hover = 0;
+            return 1;
+        }
+        return 0;
+    }
+    if (in_rect(x, y, ABOUT_BTN_X, ABOUT_BTN_Y, ABOUT_BTN_W, ABOUT_BTN_H)) {
+        m->about_open = 1;
+        m->about_hover = 0;
+        return 1;
+    }
+    return 0;
+}
+
+static int main_key(menu *m, int sym)
+{
+    if (m->about_open) {
+        if (sym == SDLK_ESCAPE || sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_l) {
+            m->about_open = 0;
+            m->about_close_hover = 0;
+            m_sfx(m, "klik.wav");
+        }
+        return 1;
+    }
+    if (sym == SDLK_l) {
+        m->about_open = 1;
+        m->about_hover = 0;
+        m_sfx(m, "klik.wav");
+        return 1;
+    }
+    return 0;
+}
+
+static void main_overlay(menu *m, m_canvas *c)
+{
+    if (!m->about_open)
+        return;
+    for (int y = 0; y < M_H; y++)
+        for (int x = (y & 1) ^ 1; x < M_W; x += 2)
+            c->px[y * M_W + x] = 0;
+    m_sprite p;
+    if (m_sprite_get(&m->a, m_anim_frame(m, 56, 0), &p) == 0)
+        m_blit_stretch(c, &p, ABOUT_PX1, ABOUT_PY1, ABOUT_PX2, ABOUT_PY2);
+    const m_font *std = &m->a.font[M_FONT_STD];
+    m_text_centred(c, std, ABOUT_PX1, ABOUT_PX2, ABOUT_PY1 + 18, "Over / Licentie");
+    m_text_ink(c, std, 0x3a, 64, 122, "Based on the A2 Racer II decompilation by NL Retro Decomps");
+    m_text_ink(c, std, 0x3a, 64, 141, "https://github.com/NL-Retro-Decomps/a2racer2");
+    m_text_ink(c, std, 31, 64, 170, "Copyright (C) 2026 The a2racer2 contributors");
+    m_text_ink(c, std, 31, 64, 189, "Licentie: GNU GPL v3 of later (GPL-3.0-or-later)");
+    m_text_ink(c, std, 31, 64, 208, "Naamsvermelding onder GPL 7(b): zie NOTICE.md");
+    m_text_ink(c, std, 31, 64, 227, "Zonder enige garantie (WITHOUT ANY WARRANTY).");
+    m_text_ink(c, std, 31, 64, 256, "Broncode: https://github.com/NL-Retro-Decomps/a2racer2");
+    m_text_ink(c, std, 31, 64, 275, "Licentie: LICENSE, NOTICE.md, LICENSES/MIT.txt");
+    m_text_ink(c, std, 31, 64, 304, "Originele speldata: eigendom van de rechthebbenden.");
+    m_draw_sprite(m, c, m->about_close_hover ? 152 : 151, ABOUT_CLS_X, ABOUT_CLS_Y);
+    m_text_centred(c, &m->a.font[M_FONT_SMALLBT], ABOUT_CLS_X, ABOUT_CLS_X + ABOUT_CLS_W,
+                   ABOUT_CLS_Y + 3, "SLUITEN");
 }
 
 static void main_action(menu *m, int id)
@@ -160,7 +266,8 @@ static const m_help help_newplayer[] = {{13, "help_01.wav"}, {13, "help_02.wav"}
 
 const m_screen m_screens[SCR_COUNT] = {
     [SCR_MAIN] = {"main", M_FORM_MAIN, "hoofd.PCX", 1, {0, 2, 2, 4, 6, 8, 10}, main_enter,
-                  main_draw, main_action, NULL, NULL, NULL, NULL, help_main},
+                  main_draw, main_action, main_hover, main_click, main_key, main_overlay,
+                  help_main},
     [SCR_GARAGE] = {"garage", M_FORM_GARAGE, "garage.PCX", 2, {0, 2, 4}, m_garage_enter,
                     m_garage_draw, m_garage_action, m_garage_hover, m_garage_click, NULL, NULL,
                     help_garage},

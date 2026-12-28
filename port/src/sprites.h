@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* 2D sprite overlay from RC.IMG (the in-game HUD art).
  *
  * RC.IMG uses the binary IND (u16 count + count x u32 offsets) and each entry is

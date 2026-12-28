@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* a2menu: the A2 Racer II front end (menu.dat), rebuilt.
  *
  *   a2menu <datadir> [--race <a2view>] [--no-intro]

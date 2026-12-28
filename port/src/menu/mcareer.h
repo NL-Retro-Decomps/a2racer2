@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* menu.dat's career state: SLOTS.RAS (slotio.cpp), menu.ini and the Game.ini
  * handoff with the race.
  *

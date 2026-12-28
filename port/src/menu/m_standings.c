@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The standings (m_highscore.cpp).
  *
  * - Eight plates down the left at (177, 59 + 45k), 108x50: TOTAAL and the
