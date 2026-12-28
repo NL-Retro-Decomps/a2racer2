@@ -51,8 +51,15 @@ struct Font {
 };
 extern Font *current_font;
 extern int font_set;
+extern int font_cur_x;
+extern int font_cur_y;
 extern int font_f8c;
 extern int font_f88;
+extern int display_width;
+extern int display_height;
+extern int bpp_mode;
+void blit_glyph(int surface, int c, int x, int y, int flags);
+int convert_color(int color, int bpp);
 
 // FUNCTION: MENU 0x40f580
 void draw_text(int surface, int x, int y, const char *text);
@@ -157,6 +164,44 @@ void set_font_color3(int color)
     }
 }
 
+// FUNCTION: MENU 0x40f580
+void draw_text(int surface, int x, int y, const char *text)
+{
+    font_cur_y = y;
+    font_cur_x = x;
+    while (*text) {
+        int c = (unsigned char)*text;
+        if (c < current_font->count) {
+            int h = current_font->glyphs[c].image->height;
+            int w = current_font->glyphs[c].image->width;
+            switch (c) {
+            case '\t':
+                font_cur_x += w + font_f88;
+                text++;
+                break;
+            case '\n':
+                text++;
+                if (font_cur_y + h + font_f8c >= display_height)
+                    return;
+                font_cur_y += h + font_f8c;
+                font_cur_x = 0;
+                break;
+            default:
+                if (current_font->glyphs[c].kind == 1) {
+                    text++;
+                    blit_glyph(surface, c, font_cur_x, font_cur_y, 0);
+                } else
+                    text++;
+                font_cur_x += w + font_f88;
+                break;
+            }
+            if (font_cur_x > display_width)
+                return;
+        } else
+            text++;
+    }
+}
+
 // FUNCTION: MENU 0x40f670
 int print_text(int surface, int x, int y, const char *fmt, ...)
 {
@@ -167,6 +212,46 @@ int print_text(int surface, int x, int y, const char *fmt, ...)
     va_end(args);
     draw_text(surface, x, y, text);
     return n;
+}
+
+// FUNCTION: MENU 0x40f6d0
+void __stdcall recolor_font(int from, int to)
+{
+    get_font();
+    for (int c = 0; c < 256; c++) {
+        if (current_font->glyphs[c].kind) {
+            long pitch;
+            unsigned char *buf = (unsigned char *)lock_glyph(c, &pitch);
+            switch (bpp_mode) {
+            case 0:
+                {
+                    for (int y = 0; y < current_font->glyphs[c].image->height; y++) {
+                        for (int x = 0; x < current_font->glyphs[c].image->width; x++) {
+                            if (buf[x] == (unsigned char)from)
+                                buf[x] = (unsigned char)to;
+                        }
+                        buf += pitch;
+                    }
+                }
+                break;
+            case 1:
+                {
+                    unsigned short from16 = (unsigned short)convert_color(from, 8);
+                    unsigned short to16 = (unsigned short)convert_color(to, 8);
+                    for (int y = 0; y < current_font->glyphs[c].image->height; y++) {
+                        unsigned short *p = (unsigned short *)buf;
+                        for (int x = 0; x < current_font->glyphs[c].image->width; x++) {
+                            if (p[x] == from16)
+                                p[x] = to16;
+                        }
+                        buf += pitch;
+                    }
+                }
+                break;
+            }
+            unlock_glyph(c, buf);
+        }
+    }
 }
 
 // FUNCTION: MENU 0x40f830

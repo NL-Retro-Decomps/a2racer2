@@ -6,11 +6,11 @@
 # Runs in the current directory. Set-up: docs/COMPILER.md.
 set -eu
 top=$(cd "$(dirname "$0")/.." && pwd)
-tc=$top/.work/toolchains
+tc=${MSVC5_ROOT:-$top/.work/toolchains}
 [ -x "$(command -v wine)" ] || { echo "msvc5.sh: wine not found" >&2; exit 1; }
 [ -f "$tc/vc50/bin/CL.EXE" ] || { echo "msvc5.sh: no $tc/vc50 (see docs/COMPILER.md)" >&2; exit 1; }
 tool=$(echo "$1" | tr a-z A-Z); shift
-export WINEPREFIX=$tc/wineprefix-vc50 WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+export WINEPREFIX=${WINEPREFIX:-$tc/wineprefix-vc50} WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
 v=${MSVC5_WIN:-$(winepath -w "$tc/vc50")}   # check.sh looks it up once for all its files
 bin=$tc/vc50/bin/$tool.EXE
 if [ "${MSVC5:-vc50}" != vc50 ]; then

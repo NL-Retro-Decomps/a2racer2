@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """permute.py: try small rewrites of one function's source and keep those that bring it closer to the game.
 
-usage: .work/venv/bin/python -I tools/msvc/permute.py ADDR [--minutes N] [--jobs N] [--batch N] [--seed N]
-       [--names N] [--same-names] [--score] [--sweep]
+usage: .work/venv/bin/python -I tools/msvc/permute.py ADDR [--target spel|menu] [--minutes N] [--jobs N] [--batch N]
+       [--seed N] [--names N] [--same-names] [--score] [--sweep]
 
-ADDR is the address in a `// FUNCTION: SPEL` annotation of a definition in src/spel. Run src/check.sh once
+ADDR is the address in a `// FUNCTION: SPEL` (or `MENU` with `--target menu`) annotation of a definition
+in src/spel (or src/menu). Run src/check.sh (or src/menu/check.sh) once
 before (the 3D library's headers come from its copy). Nothing in src/ changes: every improvement is
 written to .work/permute/ADDR/ as a diff and as the whole file, and printed.
 
@@ -53,16 +54,20 @@ import objmatch as M              # noqa: E402
 from pe import Image              # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / 'src' / 'spel'
 ENCODING = 'latin-1'
-ANNOTATION_RE = re.compile(r'//\s*FUNCTION:\s*SPEL\s+0x0*([0-9a-fA-F]+)')
+TARGETS = {
+    'spel': (ROOT / 'src' / 'spel', 'SPEL', ROOT / 'src' / 'check.sh', 'C:\\work\\A2racII\\Game\\'),
+    'menu': (ROOT / 'src' / 'menu', 'MENU', ROOT / 'src' / 'menu' / 'check.sh', 'C:\\work\\A2racII\\menu\\Ned\\prog\\'),
+}
 
 
-def find_function(addr):
+def find_function(addr, target='spel'):
     """(path, text, start of the definition, start of the body, its end, name)"""
-    for path in sorted(SRC.glob('*.cpp')):
+    src, tag, _, _ = TARGETS[target]
+    ann_re = re.compile(r'//\s*FUNCTION:\s*' + tag + r'\s+0x0*([0-9a-fA-F]+)')
+    for path in sorted(src.glob('*.cpp')):
         text = path.read_text(encoding=ENCODING)
-        for m in ANNOTATION_RE.finditer(text):
+        for m in ann_re.finditer(text):
             if int(m.group(1), 16) != addr:
                 continue
             pos = m.end()
@@ -88,7 +93,7 @@ def find_function(addr):
                 depth += (tok == '{') - (tok == '}')
                 if depth == 0:
                     return path, text, pos, start, start + off, re.sub(r'\s', '', m.group(1))
-    sys.exit(f'no definition with the annotation 0x{addr:x} in src/spel')
+    sys.exit(f'no definition with the annotation 0x{addr:x} in {src.relative_to(ROOT)}')
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1629,7 +1634,10 @@ def mutate(src, rng, depth=3):
 # ---------------------------------------------------------------------------------------------
 # Compiling and scoring
 
-FLAGS = re.search(r'CFLAGS="([^"]*)"', (ROOT / 'src' / 'check.sh').read_text()).group(1).replace('\\\\', '\\')
+def flags_for(check_sh):
+    return re.search(r'CFLAGS="([^"]*)"', check_sh.read_text()).group(1).replace('\\\\', '\\')
+
+
 MARKS = ['__permute_%d__' % i for i in range(4)]
 OUT = ROOT / '.work' / 'permute'
 HUNG = 'the compiler hung'
@@ -1644,9 +1652,10 @@ def line_of(text, key, default):
 class Job:
     """One function: how to compile versions of its body and what they score."""
 
-    def __init__(self, addr, tmp, names=0):
-        self.addr, self.tmp = addr, Path(tmp)
-        self.path, self.text, self.d0, self.b0, self.b1, self.name = find_function(addr)
+    def __init__(self, addr, tmp, names=0, target='spel'):
+        self.addr, self.tmp, self.target = addr, Path(tmp), target
+        self.src, _, check_sh, default_as = TARGETS[target]
+        self.path, self.text, self.d0, self.b0, self.b1, self.name = find_function(addr, target)
         if names:
             extra = '\n' + pad(names)
             self.text = self.text[:self.d0] + extra + self.text[self.d0:]
@@ -1655,20 +1664,20 @@ class Job:
         self.short = self.name.split('::')[-1]
         self.batch = 1
         self.pre = None
-        self.img = Image('spel')
-        self.glen = F.game_len('spel', addr)
-        self.where, self.defs = M.annotations(str(SRC), 'spel')
+        self.img = Image(target)
+        self.glen = F.game_len(target, addr)
+        self.where, self.defs = M.annotations(str(self.src), target)
         self.name = self.defs[addr][1]
-        for k, v in M.libnames('spel').items():
+        for k, v in M.libnames(target).items():
             self.where.setdefault(k, v)
-        self.flags = FLAGS.replace('/O2 /Ob2', line_of(self.text, 'COMPILED WITH', '/O2 /Ob2')).split()
-        as_path = line_of(self.text, 'COMPILED AS', 'C:\\work\\A2racII\\Game\\' + self.path.name)
+        self.flags = flags_for(check_sh).replace('/O2 /Ob2', line_of(self.text, 'COMPILED WITH', '/O2 /Ob2')).split()
+        as_path = line_of(self.text, 'COMPILED AS', default_as + self.path.name)
         self.line1 = '#line 1 "%s"\n' % as_path.replace('\\', '\\\\')      # what __FILE__ gives
-        tc = ROOT / '.work' / 'toolchains'
-        prefix = dict(os.environ, WINEPREFIX=str(tc / 'wineprefix-vc50'), WINEDEBUG='-all')
-        win = subprocess.run(['winepath', '-w', str(tc / 'vc50'), str(SRC)], env=prefix, capture_output=True,
+        self.tc = Path(os.environ.get('MSVC5_ROOT') or (ROOT / '.work' / 'toolchains'))
+        prefix = dict(os.environ, WINEPREFIX=os.environ.get('WINEPREFIX') or str(self.tc / 'wineprefix-vc50'), WINEDEBUG='-all')
+        win = subprocess.run(['winepath', '-w', str(self.tc / 'vc50'), str(self.src)], env=prefix, capture_output=True,
                              text=True).stdout.split('\n')
-        self.env = dict(prefix, MSVC5_WIN=win[0].strip(), MSVC5=line_of(self.text, 'COMPILED BY', 'vc50'))
+        self.env = dict(prefix, MSVC5_ROOT=str(self.tc), MSVC5_WIN=win[0].strip(), MSVC5=line_of(self.text, 'COMPILED BY', 'vc50'))
         self.src_dir = win[1].strip()
 
     def cl(self, stem, text, *args):
@@ -1735,8 +1744,10 @@ class Job:
         if len(parts) != 4:
             return 'compiling the whole file for each version: the preprocessor failed'
         before, sig, expanded, after = parts
-        defines, why = macro_defines(self.body0, expanded, t[:self.b0], [SRC, ROOT / 'src' / 'win3ddp' / 'include',
-                                                                       ROOT / '.work' / 'toolchains' / 'vc50' / 'include'])
+        inc = [self.src, self.tc / 'vc50' / 'include']
+        if self.target == 'spel':
+            inc.insert(1, ROOT / 'src' / 'win3ddp' / 'include')
+        defines, why = macro_defines(self.body0, expanded, t[:self.b0], inc)
         if defines is None:
             return f'compiling the whole file for each version: {why}'
         before += '\n' + ''.join(defines)
@@ -2060,6 +2071,7 @@ def main():
     global JOB
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('addr', type=lambda s: int(s, 16))
+    ap.add_argument('--target', choices=tuple(TARGETS), default='spel', help='binary target (default: spel)')
     ap.add_argument('--minutes', type=float, default=5)
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2), help='default: half the processors')
     ap.add_argument('--batch', type=int, default=24, help='versions in one compile (1: each alone)')
@@ -2070,13 +2082,13 @@ def main():
     ap.add_argument('--score', action='store_true', help='only print the score of the source as it is')
     ap.add_argument('--sweep', action='store_true', help='only print the rows with 0 to 63 and with up to 15,360 more names before the function')
     a = ap.parse_args()
-    out = OUT / f'{a.addr:x}'
+    out = OUT / (f'{a.target}-{a.addr:x}' if a.target != 'spel' else f'{a.addr:x}')
     OUT.mkdir(parents=True, exist_ok=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     tmp = tempfile.mkdtemp(prefix='tmp-', dir=OUT)
     pool = None
     try:
-        JOB = Job(a.addr, tmp, a.names)
+        JOB = Job(a.addr, tmp, a.names, a.target)
         if a.same_names:
             REWRITES[:] = [(f, w) for f, w in REWRITES if f not in NEW_NAMES]
         JOB.base, base_ok = JOB.whole(JOB.body0)

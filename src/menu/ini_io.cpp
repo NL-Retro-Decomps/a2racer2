@@ -16,10 +16,27 @@ void write_ini_value_setting(const char *section, const char *key, int value);
 int read_ini_value_setting(const char *section, const char *key);
 // FUNCTION: MENU 0x410b80
 int read_ini_string_setting(const char *section, const char *key, char *out, int size);
+// FUNCTION: MENU 0x410bd0
+int get_ini_arguments_online(char *line, int flag);
+// FUNCTION: MENU 0x410d30
+int get_ini_argument_value(int idx);
+// FUNCTION: MENU 0x403a30
+int check_item(const char *file, int line, int index);
+// FUNCTION: MENU 0x403a60
+int check_car(const char *file, int line, int index);
+// FUNCTION: MENU 0x40b060
+unsigned char check_highscore_etappe(unsigned char i, const char *file, int line);
+// FUNCTION: MENU 0x40b090
+unsigned char check_highscore_place(unsigned char i, const char *file, int line);
 int check_slot(const char *file, int line, int slot);
 int check_key(const char *file, int line, int key);
 
 #pragma pack(push, 1)
+struct HighscoreEntry {
+    unsigned char car;       // +0x00 (0x43ec80)
+    char name[9];            // +0x01 (0x43ec81)
+    int time;                // +0x0a (0x43ec8a)
+};
 struct SaveSlot {
     int f00;                 // +0x00 (0x43ec28)
     int order;               // +0x04 (0x43ec2c)
@@ -32,7 +49,8 @@ struct SaveSlot {
     int upgrades[6];         // +0x23 (0x43ec4b; upgrades[2] is damage at +0x2b)
     int keys[6];             // +0x3b (0x43ec63)
     int sensitivity;         // +0x53 (0x43ec7b)
-    char pad57[0x218 - 0x57];
+    unsigned char max_etappe; // +0x57 (0x43ec7f)
+    HighscoreEntry highscores[8][4]; // +0x58 (0x43ec80)
 };
 struct Options {
     int sfx_on;              // +0x00 (0x43e7d8)
@@ -66,12 +84,87 @@ void write_input_ini();
 // FUNCTION: MENU 0x402330
 void read_version();
 
+extern "C" __declspec(dllimport) int __cdecl wsprintfA(char *out, const char *fmt, ...);
+
+struct CarBaseStats {
+    int stats[4];            // +0x00 (0x42df6c)
+    int price;               // +0x10 (0x42df7c)
+    char pad14[0x30 - 0x14];
+};
+extern CarBaseStats car_base_stats[];
+
 // FUNCTION: MENU 0x401480
 void read_movie_settings()
 {
     set_ini_filename("raser.ini");
     movies_size = read_ini_value_setting("movies", "size");
     movies_on = read_ini_value_setting("movies", "on");
+}
+
+// FUNCTION: MENU 0x4014c0
+void load_garage_ini()
+{
+    char key[20];
+    float ranges[4][2] = { { 100.0f, 300.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f } };
+    set_ini_filename("garage.ini");
+    for (int car = 0; car < 7; car++) {
+        wsprintfA(key, "car%d", car + 1);
+        car_base_stats[car].price = read_ini_value_setting("prices", key);
+        for (int j = 0; j < 4; j++) {
+            wsprintfA(key, "car%d_perc%d", car + 1, j + 1);
+            int val = read_ini_value_setting("percents", key);
+            float span = ranges[j][1] - ranges[j][0];
+            float rel = val - ranges[j][0];
+            if (rel < 0.0f)
+                rel = 0.0f;
+            if (rel > span)
+                rel = span;
+            car_base_stats[car].stats[j] = (int)((rel / span) * 100.0f);
+            if (car_base_stats[car].stats[j] < 1)
+                car_base_stats[car].stats[j] = 1;
+            if (car_base_stats[car].stats[j] > 100)
+                car_base_stats[car].stats[j] = 100;
+        }
+    }
+}
+
+struct GarageItem {
+    char pad00[0x4c];
+    int prices[7];           // +0x4c (0x42b904 - 0x42b8b8)
+    int deltas[4];           // +0x68 (0x42b920 - 0x42b8b8), total 0x78 bytes
+};
+extern GarageItem garage_items[6];
+
+// FUNCTION: MENU 0x401610
+void load_garage_items_ini()
+{
+    char key[20];
+    float ranges[4][2] = { { 100.0f, 300.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f } };
+    set_ini_filename("garage.ini");
+    for (int item = 0; item < 6; item++) {
+        for (int car = 0; car < 7; car++) {
+            wsprintfA(key, "item%d_car%d", item + 1, car + 1);
+            int price = read_ini_value_setting("prices", key);
+            garage_items[check_item(__FILE__, 144, item)].prices[check_car(__FILE__, 144, car)] = price;
+            if (!garage_items[check_item(__FILE__, 146, item)].prices[check_car(__FILE__, 146, car)])
+                fatal_error("%s (%d) Incorrect price for item %d, car %d.\n String was:%s", __FILE__, 148, item, car, key);
+        }
+        for (int j = 0; j < 4; j++) {
+            wsprintfA(key, "item%d_perc%d", item + 1, j + 1);
+            int val = read_ini_value_setting("percents", key);
+            float span = ranges[j][1] - ranges[j][0];
+            float rel = (float)val;
+            if (rel < 0.0f)
+                rel = 0.0f;
+            if (rel > span)
+                rel = span;
+            garage_items[item].deltas[j] = (int)((rel / span) * 100.0f);
+            if (garage_items[item].deltas[j] < 0)
+                garage_items[item].deltas[j] = 0;
+            if (garage_items[item].deltas[j] > 100)
+                garage_items[item].deltas[j] = 100;
+        }
+    }
 }
 
 // FUNCTION: MENU 0x401820
@@ -171,6 +264,43 @@ void read_player_damage()
     set_ini_filename("game.ini");
     int dmg = read_ini_value_setting("PLAYER", "damage");
     save_slots[check_slot(__FILE__, 478, active_slot)].upgrades[2] = dmg;
+}
+
+// FUNCTION: MENU 0x401d30
+void read_racers_ini()
+{
+    char key[4];
+    char line[200];
+    int etappe = save_slots[check_slot(__FILE__, 498, active_slot)].etappe + 1;
+    set_ini_filename("game.ini");
+    int count = read_ini_value_setting("racers", "COUNT");
+    if (count != 3)
+        fatal_error("%s (%d) Number of racers changed! \nRacers stored: %d, racers expected:%d", __FILE__, 507, count, 3);
+    for (int i = 0; i < 3; i++) {
+        wsprintfA(key, "%d", i);
+        read_ini_string_setting("racers", key, line, 199);
+        if (!strlen(line))
+            fatal_error("%s (%d) No valid ini settings for racer %d", __FILE__, 520, i);
+        int nargs = get_ini_arguments_online(line, 0);
+        if (nargs != 3)
+            fatal_error("%s (%d) Invalid number of arguments for racer %d\nnr_args=%d, INI ARGS=%d", __FILE__, 528, i, nargs, 3);
+        int car = get_ini_argument_value(0);
+        int place = get_ini_argument_value(1);
+        int time_ms = get_ini_argument_value(2);
+        save_slots[check_slot(__FILE__, 537, active_slot)]
+            .highscores[check_highscore_etappe(etappe, __FILE__, 537)]
+                       [check_highscore_place(place, __FILE__, 537)]
+            .car = (unsigned char)car;
+        wsprintfA(save_slots[check_slot(__FILE__, 538, active_slot)]
+                      .highscores[check_highscore_etappe(etappe, __FILE__, 538)]
+                                 [check_highscore_place(place, __FILE__, 538)]
+                      .name,
+                  "racer %d", i + 1);
+        save_slots[check_slot(__FILE__, 539, active_slot)]
+            .highscores[check_highscore_etappe(etappe, __FILE__, 539)]
+                       [check_highscore_place(place, __FILE__, 539)]
+            .time = time_ms / 1000;
+    }
 }
 
 // FUNCTION: MENU 0x402330
