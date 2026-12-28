@@ -30,10 +30,16 @@ struct SaveSlot {
     int f00;                 // +0x00 (0x43ec28)
     int order;               // +0x04 (0x43ec2c)
     char name[10];           // +0x08 (0x43ec30)
-    char pad12[0x04];
+    int car;                 // +0x12 (0x43ec3a)
     int etappe;              // +0x16 (0x43ec3e)
-    char pad1a[0x3e];        // +0x1a..+0x57
-    RacerScore highscores[8][4]; // +0x58 (0x43ec80: flag at +0x58, name at +0x59=0x43ec81, time at +0x62=0x43ec8a)
+    int f1a;                 // +0x1a (0x43ec42)
+    int money;               // +0x1e (0x43ec46)
+    unsigned char device;    // +0x22 (0x43ec4a)
+    int upgrades[6];         // +0x23 (0x43ec4b)
+    int keys[6];             // +0x3b (0x43ec63)
+    int sensitivity;         // +0x53 (0x43ec7b)
+    unsigned char max_etappe; // +0x57 (0x43ec7f)
+    RacerScore highscores[8][4]; // +0x58 (0x43ec80)
 };
 #pragma pack(pop)
 
@@ -82,6 +88,63 @@ void calc_racer_total(int slot, char *name, int *total_time, int *car_out)
                            .flag;
         }
     }
+}
+
+// FUNCTION: MENU 0x40a970
+void insert_highscore_entry(RacerScore *scores, int idx)
+{
+    int pos = -1;
+    if (idx < 0 || idx >= 4)
+        fatal_error("%s (%d) Illegal index for highscore index! \nIndex was: %d", __FILE__, 127, idx);
+    for (int i = 0; i < 4; i++) {
+        int t = save_slots[check_slot(__FILE__, 134, active_slot)]
+                    .highscores[check_highscore_etappe(0, __FILE__, 134)]
+                               [check_highscore_place(i, __FILE__, 134)]
+                    .time;
+        if (scores[idx].time < t) {
+            pos = i;
+            break;
+        }
+    }
+    if (pos == -1)
+        return;
+    for (int j = 3; j > pos; j--) {
+        save_slots[check_slot(__FILE__, 156, active_slot)]
+            .highscores[check_highscore_etappe(0, __FILE__, 156)]
+                       [check_highscore_place(j, __FILE__, 156)]
+            .flag = save_slots[check_slot(__FILE__, 156, active_slot)]
+                        .highscores[check_highscore_etappe(0, __FILE__, 156)]
+                                   [check_highscore_place(j - 1, __FILE__, 156)]
+                        .flag;
+        strcpy(save_slots[check_slot(__FILE__, 157, active_slot)]
+                   .highscores[check_highscore_etappe(0, __FILE__, 157)]
+                              [check_highscore_place(j, __FILE__, 157)]
+                   .name,
+               save_slots[check_slot(__FILE__, 157, active_slot)]
+                   .highscores[check_highscore_etappe(0, __FILE__, 157)]
+                              [check_highscore_place(j - 1, __FILE__, 157)]
+                   .name);
+        save_slots[check_slot(__FILE__, 158, active_slot)]
+            .highscores[check_highscore_etappe(0, __FILE__, 158)]
+                       [check_highscore_place(j, __FILE__, 158)]
+            .time = save_slots[check_slot(__FILE__, 158, active_slot)]
+                        .highscores[check_highscore_etappe(0, __FILE__, 158)]
+                                   [check_highscore_place(j - 1, __FILE__, 158)]
+                        .time;
+    }
+    save_slots[check_slot(__FILE__, 163, active_slot)]
+        .highscores[check_highscore_etappe(0, __FILE__, 163)]
+                   [check_highscore_place(pos, __FILE__, 163)]
+        .flag = scores[idx].flag;
+    strcpy(save_slots[check_slot(__FILE__, 164, active_slot)]
+               .highscores[check_highscore_etappe(0, __FILE__, 164)]
+                          [check_highscore_place(pos, __FILE__, 164)]
+               .name,
+           scores[idx].name);
+    save_slots[check_slot(__FILE__, 165, active_slot)]
+        .highscores[check_highscore_etappe(0, __FILE__, 165)]
+                   [check_highscore_place(pos, __FILE__, 165)]
+        .time = scores[idx].time;
 }
 
 // FUNCTION: MENU 0x40aeb0
@@ -172,6 +235,54 @@ void load_slot()
         fatal_error("%s(%d): load_slot():\n File %s does not exist.\n", __FILE__, 413, "SLOTS.RAS");
     if (read_file(save_slots, sizeof(save_slots), "SLOTS.RAS"))
         fatal_error("%s(%d): load_slot():\n Error reading save games.\n", __FILE__, 419);
+}
+
+extern int start_budget;
+
+// FUNCTION: MENU 0x40b1f0
+void reset_slot(int slot)
+{
+    check_slot(__FILE__, 438, slot);
+    if (start_budget == -1)
+        fatal_error("%s (%d) Start budget not initted yet!", __FILE__, 443);
+    save_slots[check_slot(__FILE__, 446, slot)].f00 = 0;
+    save_slots[check_slot(__FILE__, 447, slot)].car = 0;
+    save_slots[check_slot(__FILE__, 448, slot)].etappe = 0;
+    save_slots[check_slot(__FILE__, 449, slot)].f1a = 0;
+    save_slots[check_slot(__FILE__, 450, slot)].name[0] = 0;
+    save_slots[check_slot(__FILE__, 451, slot)].order = 0;
+    save_slots[check_slot(__FILE__, 452, slot)].money = start_budget;
+    save_slots[check_slot(__FILE__, 453, slot)].device = 0;
+    save_slots[check_slot(__FILE__, 454, slot)].upgrades[0] = 0;
+    save_slots[check_slot(__FILE__, 455, slot)].upgrades[1] = 0;
+    save_slots[check_slot(__FILE__, 456, slot)].upgrades[2] = 0;
+    save_slots[check_slot(__FILE__, 457, slot)].upgrades[3] = 0;
+    save_slots[check_slot(__FILE__, 458, slot)].upgrades[4] = 0;
+    save_slots[check_slot(__FILE__, 459, slot)].upgrades[5] = 0;
+    save_slots[check_slot(__FILE__, 462, slot)].keys[0] = 0x25;
+    save_slots[check_slot(__FILE__, 463, slot)].keys[1] = 0x27;
+    save_slots[check_slot(__FILE__, 464, slot)].keys[2] = 0x26;
+    save_slots[check_slot(__FILE__, 465, slot)].keys[3] = 0x28;
+    save_slots[check_slot(__FILE__, 466, slot)].keys[4] = 0x11;
+    save_slots[check_slot(__FILE__, 467, slot)].keys[5] = 0x12;
+    save_slots[check_slot(__FILE__, 469, slot)].sensitivity = 50;
+    save_slots[check_slot(__FILE__, 472, slot)].max_etappe = 0;
+    for (int e = 0; e < 8; e++) {
+        for (int p = 0; p < 4; p++) {
+            save_slots[check_slot(__FILE__, 478, slot)]
+                .highscores[check_highscore_etappe(e, __FILE__, 478)]
+                           [check_highscore_place(p, __FILE__, 478)]
+                .flag = 0;
+            save_slots[check_slot(__FILE__, 479, slot)]
+                .highscores[check_highscore_etappe(e, __FILE__, 479)]
+                           [check_highscore_place(p, __FILE__, 479)]
+                .name[0] = 0;
+            save_slots[check_slot(__FILE__, 480, slot)]
+                .highscores[check_highscore_etappe(e, __FILE__, 480)]
+                           [check_highscore_place(p, __FILE__, 480)]
+                .time = 0;
+        }
+    }
 }
 
 // FUNCTION: MENU 0x40b6c0

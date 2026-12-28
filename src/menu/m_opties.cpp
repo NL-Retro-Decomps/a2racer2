@@ -5,6 +5,18 @@
 void trace(const char *fmt, ...);
 // FUNCTION: MENU 0x40d650
 void fatal_error(const char *fmt, ...);
+// FUNCTION: MENU 0x40d6f0
+void flip();
+// FUNCTION: MENU 0x40ecb0
+int get_font_color();
+// FUNCTION: MENU 0x40ecf0
+void set_font(void *font);
+// FUNCTION: MENU 0x40f4f0
+void set_font_color(int color);
+// FUNCTION: MENU 0x40f670
+int print_text(int surface, int x, int y, const char *fmt, ...);
+// FUNCTION: MENU 0x40c320
+void init_animated_header(void *h, int frame);
 // FUNCTION: MENU 0x4012d0
 int file_exists(const char *name);
 // FUNCTION: MENU 0x401320
@@ -61,7 +73,28 @@ struct ButtonDef {
 };
 #pragma pack(pop)
 
+struct SliderDef {
+    char raw[17];
+};
+struct SliderCtrl {
+    int f[7];
+};
+struct Rect {
+    long left, top, right, bottom;
+};
+// FUNCTION: MENU 0x40b880
+void draw_slider(int focus, SliderDef def, SliderCtrl ctrl, int pct);
+// FUNCTION: MENU 0x40cfc0
+void print_centered_text(int focus, Rect r, void *font, const char *text);
+void load_pcx(int focus, const char *name, int flags);
+
 extern Options options;
+extern float program_version;
+extern char font_stdfont[];
+extern SliderDef sfx_slider_def;
+extern SliderDef music_slider_def;
+extern SliderCtrl sfx_slider_ctrl;
+extern SliderCtrl music_slider_ctrl;
 extern ButtonDef opties_btns[];
 extern Control opties_form[];
 
@@ -154,6 +187,44 @@ void draw_opties_toggle(int focus, int ctrl, int frame)
     int img = m_af_image(__FILE__, 256, 46, frame);
     clip_blit_centered(focus, img, opties_form[ctrl].x, opties_form[ctrl].y, 2);
     mouse_show();
+}
+
+// FUNCTION: MENU 0x408e50
+void mo_open_screen(void *hdr, void *ab, Options *opt)
+{
+    trace("Entry mo_open_screen()\n");
+    load_pcx(1, "opties.pcx", 31);
+    set_font(font_stdfont);
+    int old_color = get_font_color();
+    set_font_color(31);
+    set_font(font_stdfont);
+    print_text(1, 254, 112, "Geluidseffecten");
+    print_text(1, 254, 183, "Muziek");
+    print_text(1, 452, 329, "3D Kaart");
+    print_text(1, 287, 312, "320 x 200");
+    print_text(1, 287, 340, "640 x 480");
+    print_text(1, 295, 434, "Makkelijk");
+    print_text(1, 452, 434, "Moeilijk");
+    Rect r1 = { 233, 74, 563, 99 };
+    Rect r2 = { 234, 270, 564, 295 };
+    Rect r3 = { 233, 393, 563, 418 };
+    set_font_color(63);
+    print_centered_text(1, r1, font_stdfont, "GELUID");
+    print_centered_text(1, r2, font_stdfont, "GRAPHICS");
+    print_centered_text(1, r3, font_stdfont, "Moeilijkheidsgraad");
+    print_text(1, 600, 460, "v%0.2f", program_version);
+    set_font_color(old_color);
+    draw_slider(1, sfx_slider_def, sfx_slider_ctrl, opt->sfx_vol);
+    draw_slider(1, music_slider_def, music_slider_ctrl, opt->music_vol);
+    draw_opties_toggle(1, 5, opt->sfx_on);
+    draw_opties_toggle(1, 6, opt->music_on);
+    draw_opties_gfx_radio(1, 7, 8, 9, options.resolution);
+    draw_opties_radio(1, 10, 11, options.difficulty);
+    mouse_hide();
+    flip();
+    mouse_show();
+    init_opties_anim_buttons(ab);
+    init_animated_header(hdr, 5);
 }
 
 // FUNCTION: MENU 0x409160

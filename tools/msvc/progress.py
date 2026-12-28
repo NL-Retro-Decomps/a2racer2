@@ -54,10 +54,10 @@ def module_label(mods, a):
     return m if how else UNPLACED
 
 
-def align_all(img, near, sizes):
+def align_all(img, objdir, near, sizes):
     """{address: {'d': rows that differ, 'i': rows, 'r': similarity, 'h': hunks}} for the near misses."""
     import glob
-    objs = [coff.Obj(open(p, 'rb').read()) for p in sorted(glob.glob(os.path.join(OBJDIR, '*.obj')))]
+    objs = [coff.Obj(open(p, 'rb').read()) for p in sorted(glob.glob(os.path.join(objdir, '*.obj')))]
     out = {}
     for addr, name in near.items():
         for ob in objs:
@@ -88,7 +88,7 @@ def logo_png(width, square=False):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def write_html(path, allf, order, al, head):
+def write_html(path, prog, allf, order, al, head):
     fs = []
     for a, n, s, sub in allf:
         f = {'a': a, 'n': n, 's': s, 'sub': sub}
@@ -97,12 +97,13 @@ def write_html(path, allf, order, al, head):
         fs.append(f)
     data = json.dumps({'commit': head, 'subsystems': order, 'functions': fs}, separators=(',', ':'))
     t = open(os.path.join(HERE, 'progress.html')).read()
+    t = t.replace('spel.dat', '%s.dat' % prog).replace('src/spel', 'src/%s' % prog)
     t = t.replace('/*ICON*/', logo_png(64, True)).replace('/*LOGO*/', logo_png(240)).replace('/*DATA*/', data.replace('</', '<\\/'))
     open(path, 'w').write(t)
 
 
-def write_svg(path, done, total):
-    """The README badge: the Trabant, spel.dat, and a bar filled to the byte-identical share."""
+def write_svg(path, label, done, total):
+    """A README badge: the Trabant, the program name, and a bar filled to the byte-identical share."""
     pct = 100.0 * done / total
     w = 290 * pct / 100
     svg = (
@@ -111,7 +112,7 @@ def write_svg(path, done, total):
         '<rect width="320" height="240" rx="8" fill="#160809"/>\n'
         '<image x="55" y="10" width="210" height="140" xlink:href="data:image/png;base64,%s"/>\n'
         '<text x="160" y="176" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="22" '
-        'fill="#eef0f4">spel.dat</text>\n'
+        'fill="#eef0f4">%s</text>\n'
         '<clipPath id="fill"><rect x="15" y="196" width="%.2f" height="24"/></clipPath>\n'
         '<rect x="15" y="196" width="290" height="24" fill="#000" stroke="#eef0f4" stroke-width="1.5"/>\n'
         '<text x="160" y="213" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" '
@@ -119,45 +120,43 @@ def write_svg(path, done, total):
         '<g clip-path="url(#fill)"><rect x="15" y="196" width="290" height="24" fill="#3d6ee0"/>\n'
         '<text x="160" y="213" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" '
         'fill="#ffffff">%.1f%%</text></g>\n'
-        '</svg>\n') % (logo_png(420), w, pct, pct)
+        '</svg>\n') % (logo_png(420), label, w, pct, pct)
     open(path, 'w').write(svg)
 
 
-
-def write_readme(path, done, total):
-    """The count in the README's status block."""
+def write_readme(path, spel_done, spel_total, menu_done, menu_total):
+    """The counts in the README's status block."""
     t = open(path).read()
-    t, n = re.subn(r'(<!-- status -->.*?)\d+ of \d+ functions \([\d.]+%\)',
-                   lambda m: '%s%d of %d functions (%.1f%%)' % (m.group(1), done, total, 100.0 * done / total), t, flags=re.S)
+    t, n = re.subn(
+        r'(<!-- status -->.*?)\d+ of \d+ functions \([\d.]+%\) of `spel\.dat`, \d+ of \d+ \([\d.]+%\) of `menu\.dat`',
+        lambda m: '%s%d of %d functions (%.1f%%) of `spel.dat`, %d of %d (%.1f%%) of `menu.dat`' % (
+            m.group(1), spel_done, spel_total, 100.0 * spel_done / spel_total,
+            menu_done, menu_total, 100.0 * menu_done / menu_total),
+        t, flags=re.S)
     if n != 1:
         sys.exit('progress.py: no count in the status block of README.md')
     open(path, 'w').write(t)
 
 
-def main():
-    out = os.path.join(ROOT, 'docs', 'progress', 'PROGRESS.md')
-    if '--out' in sys.argv:
-        out = sys.argv[sys.argv.index('--out') + 1]
-
-    chk = run(['src/check.sh'], timeout=3600)
+def measure(prog, check_cmd):
+    src = os.path.join(ROOT, 'src', prog)
+    objdir = os.path.join(ROOT, '.work', 'src', prog)
+    chk = run([check_cmd], timeout=3600)
     done_map = {}                                   # address -> (name, size, matched)
     for name, size, kind, addr in re.findall(
             r'^(\S+)\s+(\d+) bytes  (MATCH at|differs from) (0x[0-9a-f]+)', chk, re.M):
         done_map[int(addr, 16)] = (name, int(size), kind == 'MATCH at')
     if not done_map:
-        sys.exit('src/check.sh printed no comparisons:\n' + chk[-2000:])
+        sys.exit('%s printed no comparisons:\n%s' % (check_cmd, chk[-2000:]))
 
-    img = Image(PROG)
-    fl = F.load(PROG)
+    img = Image(prog)
+    fl = F.load(prog)
     sizes = {a: n for a, n, _ in fl}
-    mods = MOD.load(PROG)
-    where, defs = M.annotations(SRC, PROG)
+    mods = MOD.load(prog)
+    where, defs = M.annotations(src, prog)
     written_in = {a: fn for a, (fn, _) in defs.items() if fn.lower().endswith('.cpp')
                   and fn.lower() != 'unplaced.cpp'}
     named = {v: k for k, v in where.items()}
-    code_start, lib_start = fl[0][0], fl[-1][0] + fl[-1][1]
-    tva, text = img.text
-    code_end = tva + len(text.rstrip(b'\0'))
 
     allf = []
     for a, n, _ in fl:
@@ -169,10 +168,30 @@ def main():
             allf.append((a, named.get(a, 'fn_%06x' % a), 'none', sub))
     extra = [a for a in done_map if a not in sizes]
     if extra:
-        print('progress.py: annotated functions that are not starts in spel_funcs.tsv: '
+        print('progress.py: annotated functions that are not starts in %s_funcs.tsv: ' % prog
               + ' '.join('0x%x' % a for a in extra))
 
-    al = align_all(img, {a: n for a, (n, _, ok) in done_map.items() if not ok and a in sizes}, sizes)
+    al = align_all(img, objdir, {a: n for a, (n, _, ok) in done_map.items() if not ok and a in sizes}, sizes)
+    order = []
+    for _, _, _, sub in allf:
+        if sub not in order and sub != UNPLACED:
+            order.append(sub)
+    if any(f[3] == UNPLACED for f in allf):
+        order.append(UNPLACED)
+    return img, fl, done_map, allf, order, al
+
+
+def main():
+    out = os.path.join(ROOT, 'docs', 'progress', 'PROGRESS.md')
+    if '--out' in sys.argv:
+        out = sys.argv[sys.argv.index('--out') + 1]
+
+    img, fl, done_map, allf, order, al = measure('spel', 'src/check.sh')
+    _, _, _, menu_allf, menu_order, menu_al = measure('menu', 'src/menu/check.sh')
+
+    code_start, lib_start = fl[0][0], fl[-1][0] + fl[-1][1]
+    tva, text = img.text
+    code_end = tva + len(text.rstrip(b'\0'))
     lib = libmatch.match(PROG, LIBC)
     lib_bytes = sum(f[1] for f in lib)
     lib_end = lib[-1][0] + lib[-1][1] if lib else lib_start
@@ -182,6 +201,11 @@ def main():
     near = sum(1 for f in allf if f[2] == 'near')
     unwritten = total - done - near
     c_bytes = sum(done_map[a][1] for a, _, s, _ in allf if s == 'match')
+
+    menu_total = len(menu_allf)
+    menu_done = sum(1 for f in menu_allf if f[2] == 'match')
+    menu_near = sum(1 for f in menu_allf if f[2] == 'near')
+    menu_unwritten = menu_total - menu_done - menu_near
     head = run(['git', 'rev-parse', '--short', 'HEAD']).strip()
 
     def pct(a, b):
@@ -189,13 +213,6 @@ def main():
 
     def num(x):
         return '{:,}'.format(x)
-
-    order = []
-    for _, _, _, sub in allf:
-        if sub not in order and sub != UNPLACED:
-            order.append(sub)
-    if any(f[3] == UNPLACED for f in allf):
-        order.append(UNPLACED)
 
     L = []
     w = L.append
@@ -227,7 +244,8 @@ def main():
     w('| Program | Status |')
     w('|---|---|')
     w('| `spel.dat`, the race | %d of %d functions byte-identical (%s) |' % (done, total, pct(done, total)))
-    w('| `menu.dat`, the menus | not started; shares `C:\\work\\winlib\\` with spel.dat |')
+    w('| `menu.dat`, the menus | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
+      % (menu_done, menu_total, pct(menu_done, menu_total), menu_near, menu_unwritten))
     w('')
     w('## spel.dat part by part')
     w('')
@@ -272,11 +290,15 @@ def main():
     w('')
     open(out, 'w').write('\n'.join(L))
     os.makedirs(os.path.join(ROOT, 'docs', 'progress'), exist_ok=True)
-    write_html(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.HTML'), allf, order, al, head)
-    write_svg(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.SVG'), done, total)
-    write_readme(os.path.join(ROOT, 'README.md'), done, total)
-    print('%s: %d of %d byte-identical (%s), %d near misses, %d not written'
-          % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, unwritten))
+    write_html(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.HTML'), 'spel', allf, order, al, head)
+    write_svg(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.SVG'), 'spel.dat', done, total)
+    write_html(os.path.join(ROOT, 'docs', 'progress', 'MENUPROGRESS.HTML'), 'menu', menu_allf, menu_order, menu_al, head)
+    write_svg(os.path.join(ROOT, 'docs', 'progress', 'MENUPROGRESS.SVG'), 'menu.dat', menu_done, menu_total)
+    write_readme(os.path.join(ROOT, 'README.md'), done, total, menu_done, menu_total)
+    print('%s: spel %d of %d byte-identical (%s), %d near misses, %d not written; '
+          'menu %d of %d byte-identical (%s), %d near misses, %d not written'
+          % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, unwritten,
+             menu_done, menu_total, pct(menu_done, menu_total), menu_near, menu_unwritten))
 
 
 if __name__ == '__main__':

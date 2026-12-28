@@ -3,7 +3,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 1643 of 1662 functions (98.9%) of the race program | [Play in the browser](https://a2racer2.beroports.nl/) | [All functions](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) |
+| 1643 of 1662 functions (98.9%) of `spel.dat`, 278 of 307 (90.6%) of `menu.dat` | [Play in the browser](https://a2racer2.beroports.nl/) | [`spel.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) · [`menu.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/MENUPROGRESS.HTML) |
 <!-- /status -->
 
 **The game is not included.** You need your own copy of A2 Racer II. Nothing here changes or redistributes the original files.
@@ -59,12 +59,16 @@ in the browser's storage.
 
 ## Matching decompilation
 
-<a href="https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML"><img src="docs/progress/SPELPROGRESS.SVG" width="40%" alt="spel.dat: the share of the game's own functions that compile to the original's bytes"></a>
+<p>
+  <a href="https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML"><img src="docs/progress/SPELPROGRESS.SVG" width="40%" alt="spel.dat: the share of the race program's own functions that compile to the original's bytes"></a>
+  <a href="https://nl-retro-decomps.github.io/a2racer2/progress/MENUPROGRESS.HTML"><img src="docs/progress/MENUPROGRESS.SVG" width="40%" alt="menu.dat: the share of the menu program's own functions that compile to the original's bytes"></a>
+</p>
 
 The original's C++ is rebuilt function by function until it compiles to the same bytes with the game's own compiler: Visual C++ 5.0,
-`cl /GX /O2 /Ob2 /ML`, under Wine. The work is on `spel.dat`, the race; `menu.dat`, the menus, comes after it.
+`cl /GX /O2 /Ob2 /ML`, under Wine. Both `spel.dat` (the race) and `menu.dat` (the menus) are being rebuilt.
 
-The [progress page](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) lists every function: search it, filter it by
+The progress pages ([`spel.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) and
+[`menu.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/MENUPROGRESS.HTML)) list every function: search them, filter by
 source file, and click a near miss to see its instruction diff against the game. [`PROGRESS.md`](docs/progress/PROGRESS.md) has the same
 numbers as tables. [`docs/MATCHING.md`](docs/MATCHING.md) describes the workflow and [`docs/COMPILER.md`](docs/COMPILER.md) the compiler.
 
@@ -96,6 +100,7 @@ see [`docs/reference/runtime-wine.md`](docs/reference/runtime-wine.md).
 | Path | Contents |
 |---|---|
 | `src/spel/` | The matching decompilation of `spel.dat`, one file per original source file |
+| `src/menu/` | The matching decompilation of `menu.dat`, one file per original source file |
 | `src/win3ddp/` | A header of the 3D library, which the game compiled from its own directory |
 | `port/` | The C port; [`port/README.md`](port/README.md) is its detailed manual |
 | `port/web/` | The WebAssembly build |

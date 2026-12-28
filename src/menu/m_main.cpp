@@ -412,3 +412,15 @@ void check_won_game()
         start_menu_music_buf();
     }
 }
+
+extern char ja_btn_data_main[];
+extern char nee_btn_data_main[];
+// SYNTHETIC: MENU 0x407b90
+// $E2
+// SYNTHETIC: MENU 0x407ba0
+// $E1
+Control ja_nee_form_main[3] = {
+    { (display_width - 401) / 2 + 26,  (display_height - 222) / 2 + 184, 1, ja_btn_data_main,  1 },
+    { (display_width - 401) / 2 + 216, (display_height - 222) / 2 + 184, 1, nee_btn_data_main, 3 },
+    { -1, -1, -1, 0, -1 },
+};

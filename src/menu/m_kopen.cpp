@@ -265,3 +265,15 @@ void mk_create_form()
 {
     create_form(kopen_form);
 }
+
+extern char ja_btn_data_kopen[];
+extern char nee_btn_data_kopen[];
+// SYNTHETIC: MENU 0x406840
+// $E2
+// SYNTHETIC: MENU 0x406850
+// $E1
+Control ja_nee_form_kopen[3] = {
+    { (display_width - 401) / 2 + 26,  (display_height - 222) / 2 + 184, 1, ja_btn_data_kopen,  1 },
+    { (display_width - 401) / 2 + 216, (display_height - 222) / 2 + 184, 1, nee_btn_data_kopen, 3 },
+    { -1, -1, -1, 0, -1 },
+};

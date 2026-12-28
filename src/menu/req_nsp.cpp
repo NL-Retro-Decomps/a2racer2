@@ -59,7 +59,16 @@ extern char font_midfont[];
 extern char font_stdfont[];
 extern int display_width;
 extern int display_height;
-extern char nsp_req_form[];
+struct Control {
+    int x, y;
+    int type;
+    void *data;
+    int state;
+    int old_state;
+    void *window;
+};
+// GLOBAL: MENU 0x43ebb8
+extern Control nsp_req_form[4];
 extern char nsp_edit_ctrl[];
 
 // FUNCTION: MENU 0x40a280
@@ -74,9 +83,11 @@ void nsp_req_open_screen(const char *title)
     clip_blit_centered(1, bg, display_width / 2, display_height / 2, 0);
     set_font(font_midfont);
     draw_wrapped_text(1, 170, 170, 330, "Vul je naam in en wordt lid van de A2 racing club");
-    int y0 = (display_height - 222) / 2;
-    int x0 = (display_width - 401) / 2;
-    Rect r = { x0 + 10, y0 + 8, x0 + 390, y0 + 33 };
+    Rect r;
+    r.left = (display_width - 401) / 2 + 10;
+    r.top = (display_height - 222) / 2 + 8;
+    r.right = (display_width - 401) / 2 + 390;
+    r.bottom = (display_height - 222) / 2 + 33;
     print_centered_text(1, r, font_stdfont, title);
     show_mouse(1);
     flip();
@@ -142,3 +153,17 @@ int run_nsp_req(char *out, int max_len, const char *title)
     nsp_req_close_screen();
     return cancelled;
 }
+
+extern char ok_btn_data[];
+extern char cancel_btn_data[];
+extern char edit_box_data[];
+// SYNTHETIC: MENU 0x40a590
+// $E2
+// SYNTHETIC: MENU 0x40a5a0
+// $E1
+Control nsp_req_form[4] = {
+    { (display_width - 401) / 2 + 24,  (display_height - 222) / 2 + 183, 1, ok_btn_data,     1 },
+    { (display_width - 401) / 2 + 214, (display_height - 222) / 2 + 183, 1, cancel_btn_data, 3 },
+    { 280, 255, 7, edit_box_data, 1 },
+    { -1, -1, -1, 0, -1 },
+};
