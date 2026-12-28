@@ -9677,3 +9677,15 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   stood there is not shown, only that a layout like it fits. The guess above about `engine_forces` was wrong: its code was right, only its place was not.
 - `objmatch.py` compares only 4 bytes of a constant that is read as a float. It took the 0.5 at 0x47f358 for wrong, since the game has another constant (the unused 0.125)
   after it where our object has padding.
+- CONFIRMED (the constants at 0x47f378 and 0x47f404 to 0x47f414, and the shared double at 0x47f388): the springs 0x40ebd0 and 0x40ece0, 0x40fba0, `rel_angle` 0x40fe90 and
+  0x40ff90 are from the same source file as `plr_mot.cpp`: their constants stand inside its table, in the order of the addresses. They moved there from `unplaced.cpp` and
+  `ai_car.cpp`, which was a file of our own and is gone. The file now has 25 functions, 0x40ce10 to 0x410280, in address order.
+- CONFIRMED (experiment): a division by a constant gets an entry of its own in the table, also when the same number is there already; a multiplication shares it. The game
+  has -0.05 twice (0x47f374, 0x47f3dc) and 0.1 twice (0x47f2ac, 0x47f3f8). STRONGLY SUPPORTED: `drive_sideways` divides by -20 (`speed / -20.0f`; other spellings with a
+  division give the same entry). In the same way
+  `skid` is `gas / 10.0f` there. Both are in `src/` now.
+- `calc_top_speed` 33 to 12 rows: `a` before `b`, the root in a `double` of its own, and `4.0f * a * -300.0f`, which gives the game's -1200 (0x47f274); `300.0f` gave 1200.
+  What is left is one place: the game multiplies by 2.65 (0x47f260) after it has stored the product of the two ratios, ours before. All 2,160 orders of the locals tried stay at 12 or more.
+- `drive_sideways` stays at 2 rows: `slide_time` is loaded before the parameter `steering`, ours the other way round. Not the number of names (0 to 63 tried) and not
+  one of 35 spellings of that line.
+- Unused constants in the table that our source does not explain: 0.125 at 0x47f35c.
