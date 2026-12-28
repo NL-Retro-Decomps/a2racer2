@@ -6,7 +6,7 @@ Where the project stands and what is next. History is in git.
 
 - **`spel.dat`, the race:** almost all functions are byte-identical; [progress/PROGRESS.md](progress/PROGRESS.md) has the count. What is
   left are near misses, and `DirectInputCreateA` (0x43e1c0), which is not in `src/spel` yet.
-- **`menu.dat`, the menus:** not started. It has the same structure and shares `C:\work\winlib\` with `spel.dat`. Its function lists are in
+- **`menu.dat`, the menus:** started in `src/menu/` (`src/menu/check.sh`). It has the same structure and shares `C:\work\winlib\` with `spel.dat`. Its function lists are in
   `data/menu_*.tsv`.
 - **The port** plays the whole game, on Linux and in the browser. It is an engine of its own, written from the research, and does not use
   `src/`.
@@ -33,9 +33,9 @@ Where the project stands and what is next. History is in git.
 
 Not started. The [grind machine](https://grindmachine.retrodecomps.nl/) can run `tools/msvc/permute.py` for hours, as it does for Grachten Racer.
 
-- Needed: a `grind.toml` (Grachten Racer's is the example), the status lines its page reads (`iteration N, E errors, score = S`), and on
-  the server Wine with both compilers ([COMPILER.md](COMPILER.md)).
+- Needed: a `grind.toml` (Grachten Racer's is the example), and on
+  the server Wine with both compilers ([COMPILER.md](COMPILER.md)). `tools/msvc/permute.py` already prints the status lines its page reads (`iteration N, E errors, score = S`).
 - To decide first: a job needs `spel.dat`, and this project does not upload the game's files. `grind run` on one's own computer
   does not need that. Keep volunteers off.
-- Worth the hours: `drive_player_2`, `in_reach`, `add_particle`, and the two contact functions (`handle_wall_contact`, `handle_car_contact`).
+- Worth the hours: `drive_player_2`, `in_reach`, and the two contact functions (`handle_wall_contact`, `handle_car_contact`).
 - Not worth them: `drive_sideways` and `draw_text` (thousands of forms tried), `init_race_3d` (needs another idea, not more tries).

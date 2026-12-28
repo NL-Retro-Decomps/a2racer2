@@ -2038,7 +2038,7 @@ def search(a, pool, base_ok, out):
         if time.time() > status:
             if not tried:
                 print('nothing compiled yet: Wine is slow or hangs (another run in the same prefix?)')
-            print(f'{time.time() - t0:.0f} s: {tried} versions, {failed} did not compile, best {best_score}', flush=True)
+            print(f'iteration {tried}, {failed} errors, score = {best_score} ({time.time() - t0:.0f} s)', flush=True)
             status = time.time() + 15
     for f in running:
         f.cancel()
@@ -2049,6 +2049,7 @@ def search(a, pool, base_ok, out):
             if score is not None and score <= best_score and not base_ok - ok:
                 best_score = score
                 save(out, clean, score, ', cleaned up')
+    print(f'iteration {tried}, {failed} errors, score = {best_score} ({time.time() - t0:.0f} s)', flush=True)
     print(f'done: {tried} versions in {time.time() - t0:.0f} s, {failed} did not compile; from {JOB.base} rows to {best_score}')
     if best_score == 0:
         print('0 rows: a match. Read the change, copy it into src/ and run tools/check.sh.'

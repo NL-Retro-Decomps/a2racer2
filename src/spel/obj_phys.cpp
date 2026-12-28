@@ -88,7 +88,7 @@ void handle_car_contact(Contact *c)
     float arm_b = n.x * across_b.x + n.z * across_b.z + n.y * across_b.y;
     va = vb - ua;
     float into = DotProduct(va, n);
-    float bounce = ((restitution_of(b) + restitution_of(a)) * 0.5f);
+    float bounce = (((restitution_of(b)) + restitution_of(a)) * 0.5f);
     float mass = inverse_mass_of(a) + inverse_mass_of(b);
     float j = -((bounce - -1.0) * into);
     if (mass != 0.0f)
@@ -114,7 +114,7 @@ void handle_car_contact(Contact *c)
     velocity_of(b) -= push_b;
     vehicles[a].yaw_rate += spin_a;
     vehicles[b].yaw_rate -= spin_b;
-    vehicles[a].pitch_w -= inverse_mass_of(a) * c->normal.z * j * -16.0f;
+    vehicles[a].pitch_w = vehicles[a].pitch_w - inverse_mass_of(a) * c->normal.z * j * -16.0f;
     vehicles[a].roll_w -= inverse_mass_of(a) * j * c->normal.x * 16.0f;
     D3DVECTOR nb = rotate_around_y(n, -heading_b);
     vehicles[b].pitch_w -= inverse_mass_of(b) * nb.z * j * 16.0f;
