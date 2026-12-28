@@ -29,6 +29,7 @@ if [ "${1:-}" != --port ]; then
     for f in bin/CL.EXE bin/MSPDB50.DLL include/WINDOWS.H lib/LIBC.LIB; do
         file ".work/toolchains/vc50/$f" "Visual C++ 5.0 (docs/COMPILER.md)"
     done
+    file .work/toolchains/vc50sp1/bin/c2.exe "Visual C++ 5.0 Service Pack 1, for two functions (docs/COMPILER.md)"
     echo "The game (data/original.sha256):"
     while read -r sum name; do
         if [ ! -f "$name" ]; then miss "$name" "copy the CD's data folder to .work/game"

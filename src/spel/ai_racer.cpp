@@ -9,70 +9,10 @@ extern int nr_laps;
 void move_racer_wheels(int object);
 // FUNCTION: SPEL 0x40af90
 void check_racer_trigger(int object, int chunk);
-// FUNCTION: SPEL 0x406bf0
-void ai_reset_triggers(int object, int lane);
-// FUNCTION: SPEL 0x4083d0
-void ai_collision(int object);
 // FUNCTION: SPEL 0x411650
 void racer_finished(int object);
 // FUNCTION: SPEL 0x42ae20
 void car_at_zero(int object);
-
-inline void finish_collision(int object)
-{
-    trace("FRAME: %06d.\n", frame);
-    trace("Finishing collision for object %d.\n");
-    vehicles[object].lateral = 0;
-    vehicles[object].f70 = 0;
-    vehicles[object].speed = 0;
-    vehicles[object].yaw_rate = 0;
-    int side, lane;
-    waypoint_side(vehicles[object].chunk, vehicles[object].waypoint, &side, &lane);
-    ai_reset_triggers(object, lane);
-}
-
-// A car that hit something slows down, and is put back on its lane after half a second. When that
-// goes on more than five times it drives back first.
-// FUNCTION: SPEL 0x4084b0
-void check_collision(int object)
-{
-    int ai = vehicles[object].ai;
-    trace("FRAME: %06d.\n", frame);
-    trace("Checking collisions for object %d.\n", object);
-    if (ai_instances[ai].f2c == 1) {
-        trace("AI Collision (object %d) is true.\n", object);
-        trace("Ontrack = %d.\n", vehicles[object].f38);
-        if (ai_instances[ai].collisions == -1) {
-            double stuck = ai_instances[ai].stuck_time + game_timer.get_dt();
-            ai_instances[ai].stuck_time = stuck;
-            if (ai_instances[ai].stuck_time > 5.0f) {
-                ai_instances[ai].collisions = 0;
-                finish_collision(object);
-            }
-        } else if (vehicles[object].f3c == 0) {
-            trace("Object collision is false.\n");
-            ai_instances[ai].f30 += game_timer.get_dt();
-            trace("New timer value = %f.\n", ai_instances[ai].f30);
-            ai_collision(object);
-            if (ai_instances[ai].f30 > 0.5f) {
-                vehicles[object].f38 = 1;
-                ai_instances[ai].f2c = 0;
-                ai_instances[ai].f30 = 0;
-                finish_collision(object);
-            }
-            ai_instances[ai].collisions = 0;
-        } else {
-            trace("Object %d collision is true. Resetting timer.\n", object);
-            ai_instances[ai].f30 = 0;
-            ai_instances[ai].collisions++;
-            if (ai_instances[ai].collisions > 5) {
-                vehicles[object].f38 = 1;
-                vehicles[object].speed = -3.0f;
-                ai_instances[ai].collisions = -1;
-            }
-        }
-    }
-}
 
 inline float preferred_speed(int behaviour)
 {

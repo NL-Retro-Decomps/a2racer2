@@ -38,6 +38,22 @@ tools/msvc5.sh cl /nologo /c /O2 /ML FOO.CPP
 tools/msvc5.sh link /nologo /subsystem:windows FOO.OBJ user32.lib
 ```
 
+## The second compiler: Service Pack 1
+
+Two functions of `winlib`, Davilex's window library, only match with a service pack of Visual Studio 97: `ds_error` (0x4669f0) and
+0x46c6b0. Their files, `winsmall.cpp` and `sprite.cpp`, say so in a line `// COMPILED BY: vc50sp1`, and `src/check.sh` then takes
+the compiler in `.work/toolchains/vc50sp1/`. It needs only `cl.exe`, `c1.dll`, `c1xx.dll`, `c2.exe` and `mspdb50.dll` in `vc50sp1/bin/`
+(names in lower case); headers and libraries stay those of `vc50`. The copy used here came from
+https://github.com/archaic-msvc/msvc500sp1, an unofficial upload; the same people's copy of the release has the same files as the CD.
+
+| file | SHA-256 |
+|---|---|
+| `c2.exe` | `592c65eea2e159a8b7bf61fb20ed12fc0dfdb3c5b7179267d34634aa7a2dc6e4` |
+| `c1xx.dll` | `8b66d3f14035bfa228e79d45481318457594f65ed91f87319d23932372857d8b` |
+
+Without it these files are compiled with the release version, and `tools/check.sh` reports those two functions as lost.
+`cl.exe` is the same file in the release and the service packs, so its version, 11.00.7022, does not tell them apart.
+
 ## Traps
 
 - Without `MSVCP50.DLL` next to it, LINK.EXE exits silently: no message, no

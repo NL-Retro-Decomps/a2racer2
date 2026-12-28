@@ -32,6 +32,7 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
 ## 1. The toolchain
 
 - **Compiler: Visual C++ 5.0 as first released**, `cl` 11.00.7022 and `LINK` 5.00.7022.
+  Two files of `winlib` need the compiler of Service Pack 1 (`// COMPILED BY: vc50sp1`; docs/COMPILER.md).
   CONFIRMED: a program linked with this LINK has spel.dat's linker version (5.00), no Rich header
   and the same DOS stub; and `WinMainCRTStartup` from its LIBC.LIB equals spel.dat's entry in all
   111 instructions (discoveries "Build toolchain").
@@ -52,7 +53,8 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
   - `/Ob2` (inline any suitable function): STRONGLY SUPPORTED. `ai_drive` (0x4013c0) has
     `CalculateStearing` inlined, which other files call out of line (0x40a30a, 0x40a7cb,
     0x40abdb), so it is not an `inline` function; `/Ob1` does not inline it, `/Ob2` matches.
-    So a function is inlined into the ones after it in its file: keep the address order.
+    A function is inlined into the others of its file, also into
+    ones before it (`drive_by_joystick` 0x426f50 into `player_tick` 0x425e20), unless `#pragma auto_inline(off)`: keep the address order.
   - `/Gy` (a section per function): CONFIRMED by where the linker put the compiler's vector
     constructor iterator, between `ai_fsm.cpp`'s two initialisers (discoveries). It changes no
     function's bytes, only the layout, which the per-function check does not see.
@@ -151,6 +153,10 @@ The other tools:
 - `tools/msvc/variants.py spel FILE.cpp NAME VARIANTS.txt`: compile several spellings of one
   piece of the file and count the differing rows of each (blocks separated by `====` lines;
   the first is the text to replace).
+- `tools/msvc/permute.py 0xADDR [--minutes N]`: tries thousands of small rewrites of one function and keeps those that bring it
+  closer; the results go to `.work/permute/`, never into `src/`. Its suggestions are leads: many are not what somebody would write, and
+  some change the meaning. `--sweep` shows whether the number of names declared before the function matters; if it does, look at the
+  file's headers and at the order of its functions (the line numbers in the game's messages show the original order).
 - `tools/msvc/optvar.sh spel FILE.cpp "/Ox" "/O2" ...`: the check under other options.
 - `src/check.sh` also warns when an object defines functions in another order than the game
   has them: within one file the linker keeps the source order.

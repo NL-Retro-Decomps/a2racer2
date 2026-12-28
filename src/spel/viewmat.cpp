@@ -2,6 +2,7 @@
 // D3DUTILS.CPP, as the messages say; the functions' names are ours.
 // COMPILED WITH: /Ox /Ob2 /Gy
 #include <math.h>
+#include <ctype.h>
 #include "lib3d.h"
 
 #pragma auto_inline(off)
@@ -24,7 +25,15 @@ inline Matrix unit_matrix()
 // FUNCTION: SPEL 0x45e000
 Matrix rotate_z(float angle);
 
-// Not matching yet.
+// Not in the game: SPECULATIVE. What the compiler makes of view_matrix depends on the code before it, and
+// with this function and <ctype.h> it is the game's. A function that nothing calls is left out by the linker.
+D3DVECTOR face_normal(const D3DVECTOR &a, const D3DVECTOR &b, const D3DVECTOR &c)
+{
+    D3DVECTOR u = Normalize(b - a);
+    D3DVECTOR v = Normalize(c - a);
+    return Normalize(CrossProduct(u, v));
+}
+
 // FUNCTION: SPEL 0x45d910
 Matrix view_matrix(const D3DVECTOR &from, const D3DVECTOR &at, const D3DVECTOR &world_up, float roll)
 {

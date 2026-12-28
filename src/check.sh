@@ -10,6 +10,8 @@
 # "// COMPILED AS: <path>" (e.g. MESH.CPP for the 3D library, compiled from its own directory).
 # The files that keep every copy of their strings were built with /Ox /Ob2 /Gy instead of /O2 /Ob2;
 # they say so in a line "// COMPILED WITH: <options>" (docs/MATCHING.md, "Options").
+# Files of winlib that need the compiler of Visual Studio 97's Service Pack 1 say "// COMPILED BY: vc50sp1"
+# (docs/COMPILER.md). Without it they are compiled with the release version, and a few functions do not match.
 set -eu
 cd "$(dirname "$0")/.."
 # The 3D library's headers come from its directory on the original machine (array.hpp's
@@ -44,7 +46,9 @@ ls -S *.cpp | xargs -P 3 -n 1 sh -c '
     [ -n "$as" ] || as="C:\\work\\A2racII\\Game\\$f"
     with=$(sed -n "s/^\/\/ COMPILED WITH: *//p" "$f" | head -1 | tr -d "\r")
     [ -n "$with" ] || with="/O2 /Ob2"
-    "$top/tools/msvc5.sh" cl $(printf "%s\n" "$CFLAGS" | sed "s#/O2 /Ob2#$with#") /Fo$m.obj "$as" > $m.out 2>&1 < /dev/null || true
+    by=$(sed -n "s/^\/\/ COMPILED BY: *//p" "$f" | head -1 | tr -d "\r")
+    [ -n "$by" ] && [ -f "$top/.work/toolchains/$by/bin/c2.exe" ] || by=vc50
+    MSVC5=$by "$top/tools/msvc5.sh" cl $(printf "%s\n" "$CFLAGS" | sed "s#/O2 /Ob2#$with#") /Fo$m.obj "$as" > $m.out 2>&1 < /dev/null || true
 ' sh
 for f in *.cpp; do
     m=${f%.cpp}
@@ -52,4 +56,8 @@ for f in *.cpp; do
     [ -f $m.obj ] || { echo "src/check.sh: no object for src/spel/$f (see $w/$m.out)"; exit 1; }
 done
 cd "$top"
+for by in $(sed -n 's/^\/\/ COMPILED BY: *//p' src/spel/*.cpp | tr -d '\r' | sort -u); do
+    [ -f ".work/toolchains/$by/bin/c2.exe" ] ||
+        echo "src/check.sh: no .work/toolchains/$by: its files are compiled with vc50 and do not match completely (docs/COMPILER.md)"
+done
 .work/venv/bin/python -I tools/msvc/objmatch.py spel src/spel $w/*.obj "$@"

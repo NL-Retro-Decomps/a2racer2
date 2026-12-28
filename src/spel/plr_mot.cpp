@@ -1,20 +1,101 @@
 // plr_mot.cpp: the car's engine, the forces of the wheels and the step of the player's car in the shipped
 // driving model (discoveries, "stuur_model 0"). The file's name is not known; this one and the functions'
-// names are ours. That it is one file shows in the table of float constants (discoveries, session 50).
+// names are ours. That it is one file, in the order of the addresses, shows in the game's table of float
+// constants (discoveries). Where the declarations stand decides whether some functions match.
 #include <assert.h>
 #include "spel.h"
+
+#include <math.h>
+#include "rceng.h"
+#include "str.h"
 
 // The game calls the small functions of this file; as in the input library, no /Ob2.
 #pragma auto_inline(off)
 
 // GLOBAL: SPEL 0x4d9dfc
 extern int skidding;
-// GLOBAL: SPEL 0x4d9b20
-extern int f_4d9b20;
 // GLOBAL: SPEL 0x4a63d8
 extern float engine_volume;
+
+// GLOBAL: SPEL 0x4a63dc
+extern int skid;
+
+// GLOBAL: SPEL 0x4d9df8
+extern int gear_button;
+
+// GLOBAL: SPEL 0x4a63d4
+extern int player_gear;
+// GLOBAL: SPEL 0x4a63cc
+extern int against;
+// GLOBAL: SPEL 0x484ac0
+extern float lowest_speed;
+
+// GLOBAL: SPEL 0x484ab0
+extern float tyre_grip;
+// GLOBAL: SPEL 0x484ab4
+extern float skid_part;
+// GLOBAL: SPEL 0x484ab8
+extern int skid_steps;
+// GLOBAL: SPEL 0x484abc
+extern float skid_speed;
+// GLOBAL: SPEL 0x4a63c8
+extern int abs_on;
+// GLOBAL: SPEL 0x4d8e80
+extern int input_device;
+
+// GLOBAL: SPEL 0x4a63d0
+extern int easy;
+// GLOBAL: SPEL 0x4a5dc8
+float steer_help;
+// The sideways forces on the front and rear wheels of the last frame.
+// GLOBAL: SPEL 0x4a63c4
+float last_front_force;
+// GLOBAL: SPEL 0x4a5d4c
+float last_rear_force;
+// GLOBAL: SPEL 0x4d9cdc
+extern float throttle;
 // FUNCTION: SPEL 0x4014e0
 float ai_rubber_band(int ai);
+// FUNCTION: SPEL 0x40d5d0
+void divide_weight(int object, float slope, D3DVECTOR *front, D3DVECTOR *rear);
+// FUNCTION: SPEL 0x40d6e0
+void roll_resistance(int object, D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *front, D3DVECTOR *rear);
+// FUNCTION: SPEL 0x40e3d0
+void slip_angles(int object, float steering, float yaw_rate, float *front, float *rear, float *front_v, float *rear_v);
+// FUNCTION: SPEL 0x40e530
+void tyre_forces(int object, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, float steer, float front_slip, float rear_slip, D3DVECTOR *front, D3DVECTOR *rear);
+// FUNCTION: SPEL 0x40dd00
+void drive_forces(int object, float throttle, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, D3DVECTOR *front, D3DVECTOR *rear);
+// FUNCTION: SPEL 0x40e870
+void slide_forces(int object, float angle, D3DVECTOR *weight, D3DVECTOR *forward, D3DVECTOR *side, float side_speed);
+// FUNCTION: SPEL 0x40e7f0
+void add_wheel_forces(D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *c, D3DVECTOR *d, D3DVECTOR *e,
+    D3DVECTOR *f, D3DVECTOR *g, D3DVECTOR *h, D3DVECTOR *front, D3DVECTOR *rear);
+// FUNCTION: SPEL 0x40e9f0
+float player_acceleration(int object, int gear, float *part);
+// FUNCTION: SPEL 0x40ebd0
+void roll_spring(int object);
+// FUNCTION: SPEL 0x40ece0
+void pitch_spring(int object);
+// FUNCTION: SPEL 0x40f3c0
+void drive_sideways(int object, float steering, float gas);
+// FUNCTION: SPEL 0x412e90
+void tweak_car();
+// FUNCTION: SPEL 0x466910
+int is_key_down(int key);
+// FUNCTION: SPEL 0x40ce10
+float calc_top_speed(int object);
+// FUNCTION: SPEL 0x40d7d0
+void brake_forces(int object, float throttle, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, D3DVECTOR *front, D3DVECTOR *rear);
+// FUNCTION: SPEL 0x40da90
+void engine_forces(int object, float throttle, float torque, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, D3DVECTOR *front, D3DVECTOR *rear);
+// FUNCTION: SPEL 0x40e190
+void change_gear(int object, float throttle, int coasting, int turned);
+class c_obj_body {
+public:
+    // FUNCTION: SPEL 0x4407e0
+    void add_force(D3DVECTOR force, D3DVECTOR at);
+};
 
 inline float car_value(CarRecord &c, int i) { return c.field[i]; }
 inline float tuning(int i)
@@ -22,6 +103,206 @@ inline float tuning(int i)
     float value = car_value(car_table[player_car], i);
     return value;
 }
+
+inline float turning(int object) { return vehicles[object].yaw_rate; }
+inline float direction(float v) { return v < 0.0f ? -1.0f : 1.0f; }
+
+// The engine's revolutions at a speed: 9.55 is 60 / (2 * 3.14).
+inline double axle_revs(float speed, float final_ratio, float ratio, float radius) { return (double)speed * final_ratio * ratio * 9.554140127388534 / radius; }
+
+// The engine's revolutions per minute, for the gear and the speed.
+inline float engine_revs(float speed, float throttle, int turned, float final_ratio, float radius, float idle, float first_speed, float first_revs)
+{
+    float revs;
+    if (player_gear == 0) {
+        if (turned != 1 && throttle != 0.0f)
+            revs = fabs(idle * throttle);
+        else
+            revs = 800.0f;
+    } else {
+        float ratio = tuning(26 + player_gear);
+        if (player_gear == 1 && fabs(speed) <= first_speed)
+            revs = first_revs;
+        else {
+            revs = fabs(((double)speed * final_ratio) * ratio * 9.554140127388534 / radius);
+            if (revs < 800.0f)
+                revs = 800.0f;
+        }
+    }
+    return revs;
+}
+
+inline float most_grip(float grip)
+{
+    return grip * tyre_grip;
+}
+inline float brake_part(float brake, float throttle)
+{
+    return brake * throttle;
+}
+
+inline float limit_speed(float v)
+{
+    return v > skid_speed ? skid_speed : v;
+}
+
+inline int turns_less(float yaw_rate, float most) { return fabs(yaw_rate) < most; }
+
+inline float length(float x, float z) { return (float)sqrt(x * x + z * z); }
+
+// The speed at which the engine's force equals the resistance: the larger root of a quadratic.
+// Not matching yet.
+// FUNCTION: SPEL 0x40ce10
+float calc_top_speed(int object)
+{
+    float drag = tuning(12);
+    float front = tuning(7);
+    float air = tuning(8);
+    float ratio;
+    for (float i = 1.0f; i < 8.0f; i -= -1.0f)
+        if (tuning(26 + (int)i) != -1.0f)
+            ratio = tuning(26 + (int)i);
+    float final_ratio = tuning(33);
+    float efficiency = tuning(36);
+    float radius = tuning(21);
+    float k = 2.653927813163482 * ratio * final_ratio / radius;
+    float torque = tuning(23);
+    float max_revs = tuning(24);
+    float a = -((torque / (max_revs * max_revs)) * k * k * efficiency * final_ratio * ratio / radius + 0.5 * front * air * drag);
+    float b = (torque / max_revs * k * 2.0f) * efficiency * final_ratio * ratio / radius;
+    float d = b * b - 4.0f * a * -300.0f;
+    if (d >= 0.0f) {
+        double root = sqrt(d);
+        float x1 = (root - b) / (a + a);
+        float x2 = (-b - root) / (a + a);
+        return x1 > x2 ? x1 : x2;
+    }
+    return 0.0f;
+}
+
+// A step of the player's car in the other driving model (discoveries, "stuur_model"): the forces of its wheels.
+// Not matching yet.
+// FUNCTION: SPEL 0x40cfd0
+void drive_player_2(int object, float steer, float gas)
+{
+    D3DVECTOR front_weight(0.0f, 0.0f, 0.0f);
+    D3DVECTOR rear_weight(0.0f, 0.0f, 0.0f);
+    float front_length = tuning(4);
+    float rear_length = tuning(5);
+    D3DVECTOR front_roll(0.0f, 0.0f, 0.0f);
+    D3DVECTOR rear_roll(0.0f, 0.0f, 0.0f);
+    D3DVECTOR front_side(0.0f, 0.0f, 0.0f);
+    D3DVECTOR rear_side(0.0f, 0.0f, 0.0f);
+    D3DVECTOR front(0.0f, 0.0f, 0.0f);
+    D3DVECTOR rear(0.0f, 0.0f, 0.0f);
+    D3DVECTOR front_drive(0.0f, 0.0f, 0.0f);
+    D3DVECTOR rear_drive(0.0f, 0.0f, 0.0f);
+    float rear_slip = 0.0f;
+    float front_slip = 0.0f;
+    float length = rear_length + front_length;
+    float front_v = 0.0f;
+    float rear_v = 0.0f;
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
+    D3DVECTOR front_at(0.0f, 0.0f, (float)(length * 0.5));
+    D3DVECTOR rear_at(0.0f, 0.0f, (float)(length * -0.5));
+    D3DVECTOR drag(0.0f, 0.0f, 0.0f);
+    D3DVECTOR middle(0.0f, 0.0f, 0.0f);
+    float yaw_rate = vehicles[object].yaw_rate;
+    game_timer.get_dt();
+    skid = 0;
+    divide_weight(object, 0.0f, &front_weight, &rear_weight);
+    if (fabs(v.z) <= 0.05f && fabs(yaw_rate) <= 0.01f) {
+        if (!gear_button) {
+            vehicles[object].lateral -= vehicles[object].lateral;
+            vehicles[object].yaw_rate -= turning(object);
+            skid = 0;
+        }
+    } else {
+        slip_angles(object, steer, yaw_rate, &front_slip, &rear_slip, &front_v, &rear_v);
+        tyre_forces(object, &front_weight, &rear_weight, steer, front_slip, rear_slip, &front_side, &rear_side);
+    }
+    v = *(D3DVECTOR *)&vehicles[object].lateral;
+    float shape = tuning(12);
+    float surface = tuning(7);
+    float air = tuning(8);
+    if (v.z > 0.0f)
+        drag.z = (double)shape * air * v.z * surface * v.z * -0.5;
+    else
+        drag.z = (double)shape * air * v.z * surface * v.z * 0.5;
+    roll_resistance(object, &front_weight, &rear_weight, &front_roll, &rear_roll);
+    drive_forces(object, gas, &front_weight, &rear_weight, &front_drive, &rear_drive);
+    if (gear_button == 1)
+        slide_forces(object, rear_slip, &rear_weight, &rear_drive, &rear_side, rear_v);
+    add_wheel_forces(&front_weight, &rear_weight, &front_roll, &rear_roll, &front_side, &rear_side, &front_drive, &rear_drive, &front, &rear);
+    D3DVECTOR front_force = front;
+    D3DVECTOR rear_force = rear;
+    float lean = tuning(9);
+    D3DVECTOR now = *(D3DVECTOR *)&vehicles[object].lateral;
+    float pull = (vehicles[object].yaw_rate) * now.z;
+    if (fabs(pull) > 30.0)
+        pull = (direction(pull) * 30.0f);
+    d3d_objects[vehicles[object].d3d].roll = lean * (pull / 30.0f) * 11.377778f;
+    ((c_obj_body *)&vehicles[object])->add_force(front_force, front_at);
+    ((c_obj_body *)&vehicles[object])->add_force(rear_force, rear_at);
+    ((c_obj_body *)&vehicles[object])->add_force(drag, middle);
+}
+
+inline float &pitch_rate(int object) { return vehicles[object].pitch_w; }
+
+// GLOBAL: SPEL 0x4e5d2c
+extern int *chunk_map;
+inline float object_x(int d3d) { return d3d_objects[d3d].pos.x; }
+inline float object_z(int d3d) { return d3d_objects[d3d].pos.z; }
+
+// The road's height under an object. The game reads the chunk's number before the position, which this
+// compiler only does for a number that is used twice: LIKELY a check, of which nothing else is left.
+inline float road_under(int object)
+{
+    int chunk = chunk_map[vehicles[object].chunk];
+    if (chunk == -1)
+        chunk = chunk;
+    return chunks[chunk].height(object_x(vehicles[object].d3d), object_z(vehicles[object].d3d));
+}
+
+// GLOBAL: SPEL 0x4e5d28
+extern RoadEngine road_engine;
+// GLOBAL: SPEL 0x49b018
+extern int angle_mask;
+// GLOBAL: SPEL 0x4ea4b4
+extern float *cos_table;
+// GLOBAL: SPEL 0x4ea418
+extern float *sin_table;
+// GLOBAL: SPEL 0x4a63e0
+extern int current_gear;
+// Whether the brakes have stopped the car.
+// GLOBAL: SPEL 0x4a63e4
+char car_stopped;
+// GLOBAL: SPEL 0x4d9ecc
+extern int abs_upgrade;
+// How long the car slides, at most 1.
+// GLOBAL: SPEL 0x4a6480
+extern float slide_time;
+// How long the coupling is held with the gas down.
+// GLOBAL: SPEL 0x4a6484
+extern float rev_time;
+// GLOBAL: SPEL 0x4a6488
+extern float slide_speed;
+// GLOBAL: SPEL 0x4a648c
+extern float f_4a648c;
+// The heading at the start of a slide.
+// GLOBAL: SPEL 0x4a6490
+extern float slide_heading;
+// GLOBAL: SPEL 0x4a6494
+extern char sliding;
+
+// GLOBAL: SPEL 0x4d9ec4
+extern int tyre_upgrade;
+// GLOBAL: SPEL 0x484ad0
+extern float step_angle;
+// GLOBAL: SPEL 0x47fc6c
+extern const float pi;
+
+#define TWO_PI 6.2831853f
 
 // The weight on the front and the rear wheels on a slope.
 // FUNCTION: SPEL 0x40d5d0
@@ -63,231 +344,6 @@ void roll_resistance(int object, D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *front, D
         rear->z = -(b->y * f);
     }
 }
-
-// GLOBAL: SPEL 0x4a63dc
-extern int skid;
-
-// The angles at which the wheels slip.
-// FUNCTION: SPEL 0x40e3d0
-void slip_angles(int object, float steering, float yaw_rate, float *front, float *rear, float *front_v, float *rear_v)
-{
-    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
-    float turn = (car_table[player_car].field[4] + car_table[player_car].field[5]) * yaw_rate;
-    *front_v = v.x - turn * 0.5;
-    *rear_v = v.x - turn * -0.5;
-    if (fabs(v.z) != 0.0) {
-        *front = steering - atan(*front_v / v.z);
-        *rear = -atan(*rear_v / v.z);
-    } else {
-        *front = 0.0f;
-        *rear = 0.0f;
-    }
-    if (v.z < 0.0f) {
-        *front = -*front;
-        *rear = -*rear;
-    }
-    if (vehicles[object].speed > 0.2) {
-        float drift = -atan2(vehicles[object].lateral, vehicles[object].speed);
-        if (fabs(drift) >= 0.3f)
-            drift = 0.3f;
-        double part = fabs(drift) * (1.0f / 0.3f);
-        skid = (int)(part * 10.0);
-    } else
-        skid = 0;
-}
-
-// FUNCTION: SPEL 0x40e7f0
-void add_wheel_forces(D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *c, D3DVECTOR *d, D3DVECTOR *e,
-    D3DVECTOR *f, D3DVECTOR *g, D3DVECTOR *h, D3DVECTOR *front, D3DVECTOR *rear)
-{
-    front->x = e->x + g->x + a->x + c->x;
-    front->y = (g->y + e->y) + c->y + a->y;
-    front->z = (c->z + a->z) + g->z + e->z;
-    rear->x = (h->x + d->x) + f->x + b->x;
-    rear->y = ((f->y + d->y) + h->y) + b->y;
-    rear->z = (b->z + h->z) + f->z + d->z;
-}
-
-inline float &pitch_rate(int object) { return vehicles[object].pitch_w; }
-
-// FUNCTION: SPEL 0x40e9f0
-float player_acceleration(int object, int gear, float *part)
-{
-    float bonus = motor_upgrade ? 4.0f : 0.0f;
-    float v = vehicles[object].speed / (car_tweaks[player_car].field[12 + gearbox_upgrade * 6 + gear] + bonus);
-    *part = v;
-    float a = (1.0f - v) * car_tweaks[player_car].field[gearbox_upgrade * 6 + gear];
-    engine_volume = 800.0f + (float)fabs(v) * 8200.0f;
-    if (skidding) {
-        if (vehicles[object].speed > 0.0f)
-            pitch_rate(object) += game_timer.get_dt() * 500.0f;
-        return a + 0.05f;
-    }
-    return a;
-}
-
-// FUNCTION: SPEL 0x40eae0
-float ai_acceleration(int ai, float *part)
-{
-    float bonus = ai >= 3 && ai_records[ai].state == 3 ? 0.1f : 0.0f;
-    int gear = ai_records[ai].control.gear;
-    int object = ai_records[ai].object;
-    float band = ai_rubber_band(ai);
-    if (f_4d9b20 && band < 1.0f)
-        band = 1.0f;
-    float speed = vehicles[object].speed;
-    float v = speed / (car_tweaks[player_car].field[12 + gearbox_upgrade * 6 + gear] * band);
-    *part = v;
-    float a = (1.0f - v) * car_tweaks[player_car].field[gearbox_upgrade * 6 + gear] * band;
-    if (a < 0.0f)
-        a = 0.0f;
-    return a + bonus;
-}
-
-// GLOBAL: SPEL 0x4e5d2c
-extern int *chunk_map;
-inline float object_x(int d3d) { return d3d_objects[d3d].pos.x; }
-inline float object_z(int d3d) { return d3d_objects[d3d].pos.z; }
-
-// The road's height under an object. The game reads the chunk's number before the position, which this
-// compiler only does for a number that is used twice: LIKELY a check, of which nothing else is left.
-inline float road_under(int object)
-{
-    int chunk = chunk_map[vehicles[object].chunk];
-    if (chunk == -1)
-        chunk = chunk;
-    return chunks[chunk].height(object_x(vehicles[object].d3d), object_z(vehicles[object].d3d));
-}
-
-// Keeps a car above the road; the road's height.
-// FUNCTION: SPEL 0x40ede0
-float keep_above_road(int object)
-{
-    float height = (road_under(object));
-    if (height - 1.0f > d3d_objects[vehicles[object].d3d].pos.y) {
-        d3d_objects[vehicles[object].d3d].pos.y = height - 1.0f;
-        vehicles[object].f70 = -vehicles[object].f70;
-    }
-    return height;
-}
-
-// The speed at which the engine's force equals the resistance: the larger root of a quadratic.
-// Not matching yet.
-// FUNCTION: SPEL 0x40ce10
-float calc_top_speed(int object)
-{
-    float drag = tuning(12);
-    float front = tuning(7);
-    float air = tuning(8);
-    float ratio;
-    for (float i = 1.0f; i < 8.0f; i -= -1.0f)
-        if (car_table[player_car].field[26 + (int)i] != -1.0f)
-            ratio = car_table[player_car].field[26 + (int)i];
-    float final_ratio = tuning(33);
-    float radius = tuning(21);
-    float max_revs = tuning(24);
-    float torque = tuning(23);
-    float efficiency = tuning(36);
-    float k = ratio * final_ratio * 2.653927813163482 / radius;
-    float square = torque / (max_revs * max_revs) * k * k * efficiency * final_ratio * ratio / radius;
-    float b = torque / max_revs * k * 2.0f * efficiency * final_ratio * ratio / radius;
-    float a = -(square - front * air * drag * -0.5);
-    float d = b * b - a * -1200.0f;
-    if (d < 0.0f)
-        return 0.0f;
-    d = sqrt(d);
-    float x1 = (d - b) / (a + a);
-    float x2 = (-b - d) / (a + a);
-    return x1 > x2 ? x1 : x2;
-}
-
-// GLOBAL: SPEL 0x4a63d4
-extern int player_gear;
-// GLOBAL: SPEL 0x4a63cc
-extern int against;
-// GLOBAL: SPEL 0x484ac0
-extern float lowest_speed;
-
-// The engine's revolutions per minute, for the gear and the speed.
-inline float engine_revs(float speed, float throttle, int turned, float final_ratio, float radius, float idle, float first_speed, float first_revs)
-{
-    float revs;
-    if (player_gear == 0) {
-        if (turned != 1 && throttle != 0.0f)
-            revs = fabs(idle * throttle);
-        else
-            revs = 800.0f;
-    } else {
-        float ratio = tuning(26 + player_gear);
-        if (player_gear == 1 && fabs(speed) <= first_speed)
-            revs = first_revs;
-        else {
-            revs = fabs(speed * final_ratio * ratio * 9.554140127388534 / radius);
-            if (revs < 800.0f)
-                revs = 800.0f;
-        }
-    }
-    return revs;
-}
-
-// The automatic gearbox: another gear when the engine turns too slowly or too fast.
-// Not matching yet.
-// FUNCTION: SPEL 0x40e190
-void change_gear(int object, float throttle, int coasting, int turned)
-{
-    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
-    float final_ratio = tuning(33);
-    float radius = tuning(21);
-    float per_metre = fabs(tuning(27) * final_ratio * 9.554140127388534 / radius);
-    float up = tuning(34);
-    float down = tuning(35);
-    float max_revs = tuning(24);
-    float first_revs = ((down - 0.05f) * max_revs);
-    float idle = tuning(22);
-    float first_speed = first_revs / per_metre;
-    float revs = engine_revs(v.z, throttle, turned, final_ratio, radius, idle, first_speed, first_revs);
-    if (revs < max_revs * down) {
-        if (player_gear != 0) {
-            if (player_gear == 1 && coasting == 1)
-                player_gear = 0;
-            else if (player_gear != 1)
-                player_gear--;
-        }
-    } else if (revs > max_revs * up && player_gear != 6 && car_table[player_car].field[27 + player_gear] != -1.0)
-        player_gear++;
-    engine_volume = engine_revs(v.z, throttle, turned, final_ratio, radius, idle, first_speed, first_revs);
-}
-
-// GLOBAL: SPEL 0x484ab0
-extern float tyre_grip;
-// GLOBAL: SPEL 0x484ab4
-extern float skid_part;
-// GLOBAL: SPEL 0x484ab8
-extern int skid_steps;
-// GLOBAL: SPEL 0x484abc
-extern float skid_speed;
-// GLOBAL: SPEL 0x4a63c8
-extern int abs_on;
-// GLOBAL: SPEL 0x4d8e80
-extern int input_device;
-
-inline float most_grip(float grip)
-{
-    return grip * tyre_grip;
-}
-inline float direction(float v)
-{
-    return v < 0.0f ? -1.0f : 1.0f;
-}
-inline float brake_part(float brake, float throttle)
-{
-    return brake * throttle;
-}
-
-inline float limit_speed(float v)
-{
-    return v > skid_speed ? skid_speed : v;
-}
 // The brakes. A wheel that locks slides.
 // FUNCTION: SPEL 0x40d7d0
 void brake_forces(int object, float throttle, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, D3DVECTOR *front, D3DVECTOR *rear)
@@ -324,20 +380,21 @@ void brake_forces(int object, float throttle, D3DVECTOR *front_weight, D3DVECTOR
 }
 
 // The engine's force on the wheels. More than the tyres can hold makes them spin.
-// Not matching yet.
 // FUNCTION: SPEL 0x40da90
 void engine_forces(int object, float throttle, float torque, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, D3DVECTOR *front, D3DVECTOR *rear)
 {
     float ratio = tuning(26 + player_gear);
-    float efficiency = tuning(36);
-    float final_ratio = tuning(33);
     float radius = tuning(21);
-    float force = efficiency * final_ratio * ratio * torque / radius;
+    float final_ratio = tuning(33);
+    float efficiency = tuning(36);
+    float force = efficiency * ratio * final_ratio * torque / radius;
     float hold = tuning(50);
     float share = tuning(37);
     float grip = tuning(51);
-    front->z = share * hold * force;
-    rear->z = ((1.0 - share) * hold) * force;
+    double front_part = share * hold * force;
+    double rear_part = (1.0 - (double)share) * hold * force;
+    front->z = front_part;
+    rear->z = rear_part;
     double most;
     most = fabs(most_grip(grip) * front_weight->y);
     if (fabs(front->z) > most) {
@@ -376,6 +433,11 @@ void engine_forces(int object, float throttle, float torque, D3DVECTOR *front_we
         skid = (int)(part * 6.0f);
     }
 }
+
+// GLOBAL: SPEL 0x484ac4
+extern float side_grip;
+// GLOBAL: SPEL 0x484ac8
+extern float forward_grip;
 
 // What the engine or the brakes do to the front and the rear wheels.
 // FUNCTION: SPEL 0x40dd00
@@ -441,12 +503,130 @@ void drive_forces(int object, float throttle, D3DVECTOR *front_weight, D3DVECTOR
     }
 }
 
+// The automatic gearbox: another gear when the engine turns too slowly or too fast.
+// FUNCTION: SPEL 0x40e190
+void change_gear(int object, float throttle, int coasting, int turned)
+{
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
+    float final_ratio = tuning(33);
+    float radius = tuning(21);
+    float up = tuning(34);
+    float down = tuning(35);
+    float max_revs = tuning(24);
+    float first_revs = down - 0.05f;
+    float &most = first_revs;
+    most *= max_revs;
+    float idle = tuning(22);
+    float first_speed = most / fabs(axle_revs(1.0f, final_ratio, tuning(27), radius));
+    float revs = engine_revs(v.z, throttle, turned, final_ratio, radius, idle, first_speed, first_revs);
+    if (revs < max_revs * down) {
+        if (player_gear != 0) {
+            if (player_gear == 1 && coasting == 1)
+                player_gear = 0;
+            else if (player_gear != 1)
+                player_gear--;
+        }
+    } else if (revs > max_revs * up && player_gear != 6 && car_table[player_car].field[27 + player_gear] != -1.0)
+        player_gear++;
+    engine_volume = engine_revs(v.z, throttle, turned, final_ratio, radius, idle, first_speed, first_revs);
+}
+
+// The angles at which the wheels slip.
+// FUNCTION: SPEL 0x40e3d0
+void slip_angles(int object, float steering, float yaw_rate, float *front, float *rear, float *front_v, float *rear_v)
+{
+    D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
+    float turn = (car_table[player_car].field[4] + car_table[player_car].field[5]) * yaw_rate;
+    *front_v = v.x - turn * 0.5;
+    *rear_v = v.x - turn * -0.5;
+    if (fabs(v.z) != 0.0) {
+        *front = steering - atan(*front_v / v.z);
+        *rear = -atan(*rear_v / v.z);
+    } else {
+        *front = 0.0f;
+        *rear = 0.0f;
+    }
+    if (v.z < 0.0f) {
+        *front = -*front;
+        *rear = -*rear;
+    }
+    if (vehicles[object].speed > 0.2) {
+        float drift = -atan2(vehicles[object].lateral, vehicles[object].speed);
+        if (fabs(drift) >= 0.3f)
+            drift = 0.3f;
+        double part = fabs(drift) * (1.0f / 0.3f);
+        skid = (int)(part * 10.0);
+    } else
+        skid = 0;
+}
+
+#pragma intrinsic(sin, atan)
+
+// The sideways forces of the wheels from their slip: grip * D * sin(C * atan(B * slip)), Pacejka's
+// formula without its last term. Below 7 m/s the car follows the steering instead.
+// FUNCTION: SPEL 0x40e530
+void tyre_forces(int object, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, float steer, float front_slip, float rear_slip, float *front, float *rear)
+{
+    float rear_b = tuning(17);
+    float rear_c = tuning(18);
+    float rear_d = tuning(19);
+    float grip = tuning(53);
+    *front = (-front_weight->y) * tuning(16) * grip * sin(tuning(15) * atan(tuning(14) * front_slip));
+    *rear = (-rear_weight->y) * rear_d * grip * sin(rear_c * atan(rear_b * rear_slip));
+    if (easy && !gear_button) {
+        steer_help = 7.0f;
+        vehicles[object].lateral = 0.0f;
+    }
+    float most = fabs(vehicles[object].speed / 7.0f) * 3.0;
+    if (fabs(vehicles[object].speed) < 7.0) {
+        *front = 0.0f;
+        *rear = 0.0f;
+        if (steer == 0.0f)
+            vehicles[object].yaw_rate *= 0.5;
+        else {
+            if (turns_less(vehicles[object].yaw_rate, most)) {
+                float speed = vehicles[object].speed;
+                float side;
+                if (speed > 0.0f)
+                    side = steer;
+                else {
+                    if (!against)
+                        side = steer;
+                    else
+                        side = -steer;
+                }
+                float sign = direction(side);
+                vehicles[object].yaw_rate -= (vehicles[object].speed / 7.0f) * sign * 0.3f;
+            } else
+                vehicles[object].yaw_rate -= direction(vehicles[object].yaw_rate) * 0.1f;
+            skid = 0;
+        }
+        vehicles[object].lateral -= vehicles[object].lateral;
+    } else if ((*front / last_front_force < 0.0f && fabs(*front - last_front_force) > 2000.0)
+               || (*rear / last_rear_force < 0.0f && fabs(*rear - last_rear_force) > 2000.0)) {
+        vehicles[object].lateral -= vehicles[object].lateral;
+        skid = 0;
+    }
+    *front = (*front + last_front_force) * 0.5f;
+    *rear = (*rear + last_rear_force) * 0.5f;
+    last_front_force = *front;
+    last_rear_force = *rear;
+}
+
+// FUNCTION: SPEL 0x40e7f0
+void add_wheel_forces(D3DVECTOR *a, D3DVECTOR *b, D3DVECTOR *c, D3DVECTOR *d, D3DVECTOR *e,
+    D3DVECTOR *f, D3DVECTOR *g, D3DVECTOR *h, D3DVECTOR *front, D3DVECTOR *rear)
+{
+    front->x = e->x + g->x + a->x + c->x;
+    front->y = (g->y + e->y) + c->y + a->y;
+    front->z = (c->z + a->z) + g->z + e->z;
+    rear->x = (h->x + d->x) + f->x + b->x;
+    rear->y = ((f->y + d->y) + h->y) + b->y;
+    rear->z = (b->z + h->z) + f->z + d->z;
+}
+
 // GLOBAL: SPEL 0x4a5dc4
 extern float last_side_force;
-// GLOBAL: SPEL 0x484ac4
-extern float side_grip;
-// GLOBAL: SPEL 0x484ac8
-extern float forward_grip;
 
 // The forces of the wheels when they slide.
 // FUNCTION: SPEL 0x40e870
@@ -472,116 +652,92 @@ void slide_forces(int object, float angle, D3DVECTOR *weight, D3DVECTOR *forward
         skid = (int)(fabs(v.z) / skid_speed * 10.0);
 }
 
-// GLOBAL: SPEL 0x4d9df8
-extern int gear_button;
-// GLOBAL: SPEL 0x4a63d0
-extern int easy;
-// GLOBAL: SPEL 0x4a5dc8
-float steer_help;
-// The sideways forces on the front and rear wheels of the last frame.
-// GLOBAL: SPEL 0x4a63c4
-float last_front_force;
-// GLOBAL: SPEL 0x4a5d4c
-float last_rear_force;
-#pragma intrinsic(sin, atan)
-
-// The sideways forces of the wheels from their slip: grip * D * sin(C * atan(B * slip)), Pacejka's
-// formula without its last term. Below 7 m/s the car follows the steering instead.
-// Not matching yet.
-// FUNCTION: SPEL 0x40e530
-void tyre_forces(int object, D3DVECTOR *front_weight, D3DVECTOR *rear_weight, float steer, float front_slip, float rear_slip, float *front, float *rear)
+// FUNCTION: SPEL 0x40e9f0
+float player_acceleration(int object, int gear, float *part)
 {
-    float front_b = tuning(14);
-    float front_c = tuning(15);
-    float front_d = tuning(16);
-    float rear_b = tuning(17);
-    float rear_c = tuning(18);
-    float rear_d = tuning(19);
-    float grip = tuning(53);
-    *front = -front_weight->y * front_d * grip * sin(front_c * atan(front_b * front_slip));
-    *rear = -rear_weight->y * grip * rear_d * sin(rear_c * atan(rear_b * rear_slip));
-    if (easy && !gear_button) {
-        steer_help = 7.0f;
-        vehicles[object].lateral = 0.0f;
+    float bonus = motor_upgrade ? 4.0f : 0.0f;
+    float v = vehicles[object].speed / (car_tweaks[player_car].field[12 + gearbox_upgrade * 6 + gear] + bonus);
+    *part = v;
+    float a = (1.0f - v) * car_tweaks[player_car].field[gearbox_upgrade * 6 + gear];
+    engine_volume = 800.0f + (float)fabs(v) * 8200.0f;
+    if (skidding) {
+        if (vehicles[object].speed > 0.0f)
+            pitch_rate(object) += game_timer.get_dt() * 500.0f;
+        return a + 0.05f;
     }
-    float most = fabs(vehicles[object].speed * 0.14285715f) * 3.0;
-    if (fabs(vehicles[object].speed) < 7.0) {
-        *front = 0.0f;
-        *rear = 0.0f;
-        if (steer == 0.0f)
-            vehicles[object].yaw_rate *= 0.5;
-        else {
-            if (fabs(vehicles[object].yaw_rate) < most) {
-                float sign = (vehicles[object].speed > 0.0f ? steer : against ? -steer : steer) < 0.0f ? -1.0f : 1.0f;
-                vehicles[object].yaw_rate -= vehicles[object].speed * 0.14285715f * sign * 0.3f;
-            } else
-                vehicles[object].yaw_rate -= (vehicles[object].yaw_rate < 0.0f ? -1.0f : 1.0f) * 0.1f;
-            skid = 0;
-        }
-        vehicles[object].lateral -= vehicles[object].lateral;
-    } else if ((*front / last_front_force < 0.0f && fabs(*front - last_front_force) > 2000.0)
-               || (*rear / last_rear_force < 0.0f && fabs(*rear - last_rear_force) > 2000.0)) {
-        vehicles[object].lateral -= vehicles[object].lateral;
-        skid = 0;
-    }
-    *front = (*front + last_front_force) * 0.5f;
-    *rear = (*rear + last_rear_force) * 0.5f;
-    last_front_force = *front;
-    last_rear_force = *rear;
+    return a;
 }
 
-#include <math.h>
-#include "rceng.h"
-#include "str.h"
+// GLOBAL: SPEL 0x4d9b20
+extern int f_4d9b20;
 
-// GLOBAL: SPEL 0x4e5d28
-extern RoadEngine road_engine;
-// GLOBAL: SPEL 0x49b018
-extern int angle_mask;
-// GLOBAL: SPEL 0x4ea4b4
-extern float *cos_table;
-// GLOBAL: SPEL 0x4ea418
-extern float *sin_table;
-// GLOBAL: SPEL 0x4a63e0
-extern int current_gear;
-// GLOBAL: SPEL 0x4d9cdc
-extern float throttle;
-// GLOBAL: SPEL 0x4d9b24
-extern int follow_allowed;
-// Whether the brakes have stopped the car.
-// GLOBAL: SPEL 0x4a63e4
-char car_stopped;
-// GLOBAL: SPEL 0x4d9ecc
-extern int abs_upgrade;
-// FUNCTION: SPEL 0x40e9f0
-float player_acceleration(int object, int gear, float *part);
-// GLOBAL: SPEL 0x4a6498
-int car_held;
+// FUNCTION: SPEL 0x40eae0
+float ai_acceleration(int ai, float *part)
+{
+    float bonus = ai >= 3 && ai_records[ai].state == 3 ? 0.1f : 0.0f;
+    int gear = ai_records[ai].control.gear;
+    int object = ai_records[ai].object;
+    float band = ai_rubber_band(ai);
+    if (f_4d9b20 && band < 1.0f)
+        band = 1.0f;
+    float speed = vehicles[object].speed;
+    float v = speed / (car_tweaks[player_car].field[12 + gearbox_upgrade * 6 + gear] * band);
+    *part = v;
+    float a = (1.0f - v) * car_tweaks[player_car].field[gearbox_upgrade * 6 + gear] * band;
+    if (a < 0.0f)
+        a = 0.0f;
+    return a + bonus;
+}
+
+// The rates and angles the two springs change. The names are ours; that the game has such inline
+// functions shows in its code, which writes through an address of its own and reads directly.
+inline float &roll_rate(int object) { return vehicles[object].roll_w; }
+inline float &body_roll(int object) { return d3d_objects[vehicles[object].d3d].roll; }
+inline float &body_pitch(int object) { return d3d_objects[vehicles[object].d3d].pitch; }
+
+// The body's roll: a damped spring that the road shakes, up or down at random, by 4 times the speed.
+// The name is ours.
 // FUNCTION: SPEL 0x40ebd0
-void roll_spring(int object);
+void roll_spring(int object)
+{
+    float damping = suspension_tweaks[player_car].roll_damping;
+    float factor = suspension_tweaks[player_car].roll_factor;
+    float force = -(damping * vehicles[object].roll_w) - factor * d3d_objects[vehicles[object].d3d].roll;
+    roll_rate(object) += game_timer.get_dt() * force;
+    body_roll(object) += vehicles[object].roll_w * game_timer.get_dt();
+    if (rand() % 10 < 5)
+        roll_rate(object) -= vehicles[object].speed * game_timer.get_dt() * -4.0f;
+    else
+        roll_rate(object) -= vehicles[object].speed * game_timer.get_dt() * 4.0f;
+}
+
+// The body's pitch: a damped spring that the road shakes, up or down at random, by 4 times the speed.
+// The name is ours.
 // FUNCTION: SPEL 0x40ece0
-void pitch_spring(int object);
-// FUNCTION: SPEL 0x40f3c0
-void drive_sideways(int object, float steering, float gas);
-// FUNCTION: SPEL 0x412e90
-void tweak_car();
-// FUNCTION: SPEL 0x466910
-int is_key_down(int key);
-// How long the car slides, at most 1.
-// GLOBAL: SPEL 0x4a6480
-extern float slide_time;
-// How long the coupling is held with the gas down.
-// GLOBAL: SPEL 0x4a6484
-extern float rev_time;
-// GLOBAL: SPEL 0x4a6488
-extern float slide_speed;
-// GLOBAL: SPEL 0x4a648c
-extern float f_4a648c;
-// The heading at the start of a slide.
-// GLOBAL: SPEL 0x4a6490
-extern float slide_heading;
-// GLOBAL: SPEL 0x4a6494
-extern char sliding;
+void pitch_spring(int object)
+{
+    float damping = suspension_tweaks[player_car].pitch_damping;
+    float factor = suspension_tweaks[player_car].roll_factor;
+    float force = -(damping * vehicles[object].pitch_w) - factor * d3d_objects[vehicles[object].d3d].pitch;
+    pitch_rate(object) += game_timer.get_dt() * force;
+    body_pitch(object) += vehicles[object].pitch_w * game_timer.get_dt();
+    if (rand() % 10 < 5)
+        pitch_rate(object) -= vehicles[object].speed * game_timer.get_dt() * -4.0f;
+    else
+        pitch_rate(object) -= vehicles[object].speed * game_timer.get_dt() * 4.0f;
+}
+
+// Keeps a car above the road; the road's height.
+// FUNCTION: SPEL 0x40ede0
+float keep_above_road(int object)
+{
+    float height = (road_under(object));
+    if (height - 1.0f > d3d_objects[vehicles[object].d3d].pos.y) {
+        d3d_objects[vehicles[object].d3d].pos.y = height - 1.0f;
+        vehicles[object].f70 = -vehicles[object].f70;
+    }
+    return height;
+}
 
 // The body's height: a damped spring on the road under the place where the car will be 10 steps
 // further on. The game multiplies the sum of the sine and the cosine for that place's z.
@@ -680,22 +836,11 @@ void drive_along(int object, float gas, float brake)
         vehicles[object].speed = -13.333f;
 }
 
-// GLOBAL: SPEL 0x4d9ec4
-extern int tyre_upgrade;
-// GLOBAL: SPEL 0x484ad0
-extern float step_angle;
-// GLOBAL: SPEL 0x47fc6c
-extern const float pi;
-
-#define TWO_PI 6.2831853f
-
-inline float length(float x, float z) { return (float)sqrt(x * x + z * z); }
-
 // Not matching yet.
 // FUNCTION: SPEL 0x40f3c0
 void drive_sideways(int object, float steering, float gas)
 {
-    float dt = game_timer.get_dt();
+    float dt = (game_timer.get_dt());
     float loss;
     if (!gear_button && rev_time == 0.0f) {
         loss = vehicles[object].yaw_rate;
@@ -710,7 +855,7 @@ void drive_sideways(int object, float steering, float gas)
             shake = size * wave;
         } else
             shake = wave * 0.4f;
-        rev_time += game_timer.get_dt();
+        rev_time += (game_timer.get_dt());
         vehicles[object].yaw_rate += shake;
     } else {
         if (rev_time != 0.0f && gas > 0.0f) {
@@ -789,7 +934,7 @@ void drive_sideways(int object, float steering, float gas)
             skid = 0;
             if (vehicles[object].speed < 0.0f)
             {
-                float push = vehicles[object].speed * -0.05f;
+                float push = vehicles[object].speed / -20.0f;
                 vehicles[object].yaw_rate += push * factor * turn;
             }
             else
@@ -844,6 +989,32 @@ void drive_sideways(int object, float steering, float gas)
     }
 }
 
+// Damps a parked cop's three velocities (lateral, forward, yaw rate) toward zero by
+// (1 - 10 * dt) each frame (discoveries: the ai_model-0 cop path 0x4029d2 calls this while the
+// cop has no record, and a stopped chase calls it). The name is ours. The yaw_rate term is
+// written load-then-scale: VC5 only schedules the address lea ahead of the *10 fmul there, as
+// the original does, when the load is a separate statement (the last field reuses the dead
+// offset register esi, so its lea must be emitted right after the fld).
+// FUNCTION: SPEL 0x40fba0
+void fn_40fba0(int object)
+{
+    float *p = &vehicles[object].lateral;
+    float t = *p * 10.0f;
+    *p -= t * game_timer.get_dt();
+    p = &vehicles[object].speed;
+    t = *p * 10.0f;
+    *p -= t * game_timer.get_dt();
+    p = &vehicles[object].yaw_rate;
+    t = *p;
+    t *= 10.0f;
+    *p -= t * game_timer.get_dt();
+}
+
+// GLOBAL: SPEL 0x4d9b24
+extern int follow_allowed;
+// GLOBAL: SPEL 0x4a6498
+int car_held;
+
 // FUNCTION: SPEL 0x40fc30
 void drive_player(int object, float steering, float gas, float brake)
 {
@@ -870,7 +1041,7 @@ void drive_player(int object, float steering, float gas, float brake)
         drive_along(object, gas, brake);
         drive_sideways(object, steering, gas);
         if (current_gear <= 1 && gas > 80.0f)
-            skid = (int)(gas * 0.1f);
+            skid = (int)(gas / 10.0f);
     } else {
         float slide = vehicles[object].lateral * 5.0f;
         vehicles[object].lateral -= slide * game_timer.get_dt();
@@ -885,6 +1056,96 @@ void drive_player(int object, float steering, float gas, float brake)
     height_spring(object);
     if (is_key_down(9) && follow_allowed == 1)
         tweak_car();
+}
+
+// The angle of a point from an object, -2048..2048: the bearing wrapped around the car's
+// heading instead of 0..4096, plus a guard on the x distance: VC5's == is true for a NaN too,
+// so "dx == 0" resets a NaN (or an exact zero) to 0 before the clamps. The name is ours
+// (port/src/ai_car.c a2_ai_rel_angle).
+// FUNCTION: SPEL 0x40fe90
+int rel_angle(int object, const float *point)
+{
+    float dx = point[0] - d3d_objects[vehicles[object].d3d].pos.x;
+    float dz = point[2] - d3d_objects[vehicles[object].d3d].pos.z;
+    if (dx == 0.0f)
+        dx = 0.0f;
+    if (dx > 0 && dx < 0.1f)
+        dx = 0.1f;
+    if (dx < 0 && dx > -0.1f)
+        dx = -0.1f;
+    float a = (float)atan(dz / dx) * 0.15915494f;
+    a *= 4096;
+    if (dx > 0)
+        a -= -3072;
+    else
+        a -= -1024;
+    a -= d3d_objects[vehicles[object].d3d].yaw;
+    if (a > 2048)
+        a -= 4096;
+    if (a < -2048)
+        a -= -4096;
+    return (int)a;
+}
+
+// FUNCTION: SPEL 0x40ff90
+void fn_40ff90(int ai)
+{
+    float stop;
+    float part;
+    int gear;
+    float power;
+    float speed;
+    int object = ai_records[ai].object;
+    gear = ai_records[ai].control.gear;
+    float throttle = ai_records[ai].control.throttle;
+    float brake = ai_records[ai].control.brake;
+    int top_gear = 4 + (gearbox_upgrade ? 1 : 0);
+    float dt = game_timer.get_dt();
+    if (throttle == 0.0f) {
+        if (vehicles[object].speed < 0.0f) {
+            vehicles[object].speed += car_tweaks[player_car].field[28] * dt;
+            if (vehicles[object].speed > 0.0f)
+                vehicles[object].speed = 0.0f;
+        } else {
+            vehicles[object].speed -= car_tweaks[player_car].field[28] * dt;
+            if (vehicles[object].speed < 0.0f)
+                vehicles[object].speed = 0.0f;
+        }
+    }
+    if (throttle > 0.0f)
+        ai_records[ai].control.stopped = 0;
+    speed = vehicles[object].speed;
+    power = ai_acceleration(ai, &part);
+    if (vehicles[object].speed > 1.0f) {
+        if (part > car_tweaks[player_car].field[24] && gear < top_gear) {
+            ai_records[ai].control.gear++;
+            power = ai_acceleration(ai, &part);
+        }
+        if (part < car_tweaks[player_car].field[25] && gear > 0) {
+            ai_records[ai].control.gear--;
+            power = ai_acceleration(ai, &part);
+        }
+    }
+    stop = car_tweaks[player_car].field[27];
+    if (stop > 0.0f)
+        stop = -stop;
+    if (ai_records[ai].control.coast) {
+        power = 0.0f;
+        stop = 0.0f;
+    }
+    vehicles[object].speed = (throttle * power + brake * stop) * dt + speed;
+    if (brake > 0.0f) {
+        if (fabs(vehicles[object].speed) < 0.4f && !ai_records[ai].control.stopped) {
+            vehicles[object].speed = 0.0f;
+            ai_records[ai].control.stopped = 1;
+        }
+        power = vehicles[object].speed * brake;
+        if (power > 1000.0f)
+            power = 1000.0f;
+        vehicles[object].pitch_w -= game_timer.get_dt() * power;
+    }
+    if (vehicles[object].speed < -13.333f)
+        vehicles[object].speed = -13.333f;
 }
 
 // The same for a racer; it takes the grip of the player's car.
@@ -1006,4 +1267,71 @@ void fn_410280(int racer)
         }
     }
     ai_records[racer].control.steer *= -1.0f;
+}
+
+// GLOBAL: SPEL 0x4d9ed4
+extern int injection_upgrade;
+// GLOBAL: SPEL 0x4d9b1c
+extern int difficulty_modifier;
+
+// FUNCTION: SPEL 0x4108d0
+void tune_racers()
+{
+    float factors[10] = {0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f};
+    int upgrades = 0;
+    if (motor_upgrade)
+        upgrades = 1;
+    if (gearbox_upgrade)
+        upgrades++;
+    if (injection_upgrade)
+        upgrades++;
+    for (int i = 0; i < 3; i++) {
+        int n = player_car + upgrades - ai_records[i].control.car_type;
+        if (n < 0)
+            n = 0;
+        if (n > 3)
+            n = 3;
+        if (difficulty_modifier > 9)
+            fatal_error("Difficulty modifier has invalid value");
+        *(float *)&ai_records[i].control.f2c = n * 4.0f;
+        if (gearbox_upgrade) {
+            for (int g = 0; g < 6; g++)
+                car_tweaks[ai_records[i].control.car_type].field[18 + g] *= factors[difficulty_modifier];
+        } else {
+            for (int g = 0; g < 5; g++)
+                car_tweaks[ai_records[i].control.car_type].field[12 + g] *= factors[difficulty_modifier];
+        }
+    }
+}
+
+struct Matrix4 {
+    float m[16];
+};
+// FUNCTION: SPEL 0x4075f0
+int following_waypoint(int wp, int *lane_modifier);
+
+// Is the object's forward axis along the road, from its chunk's first waypoint to the next one? The
+// name is ours.
+// FUNCTION: SPEL 0x410a10
+int faces_road(int object)
+{
+    Matrix4 m;
+    int chunk = vehicles[object].chunk;
+    int from;
+    if (!reversed)
+        from = waypoint_at(chunk, 0, 1);
+    else
+        from = waypoint_at(chunk, 0, 0);
+    int to = following_waypoint(from, 0);
+    D3DVECTOR a = waypoints[from].pos;
+    D3DVECTOR b = waypoints[to].pos;
+    double t = a.x;
+    D3DVECTOR d;
+    d.x = b.x - t;
+    t = b.z;
+    float dz = t - a.z;
+    m = *(Matrix4 *)d3d_objects[vehicles[object].d3d].matrix;
+    if (dz * m.m[10] + m.m[8] * d.x < 0)
+        return 0;
+    return 1;
 }

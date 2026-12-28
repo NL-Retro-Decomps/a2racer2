@@ -182,17 +182,25 @@ int sndfx_play_object_sample(int object, int loop)
     return sndfx_update_object_sample(object, sample, angle, abs(dx) + abs(dz), loop);
 }
 
+// A trigger of the n'th chunk of the road. The name is ours; with values for references the function below does not match.
+inline const int &trigger_of(const int &n, const int &k)
+{
+    return chunks[chunk_map[n]].trigger[k];
+}
+
 // Puts the triggers of the next 20 chunks back to 0 where they are 1.
 // FUNCTION: SPEL 0x428de0
 void clear_triggers(int object)
 {
+    int i;
     int chunk = vehicles[object].chunk;
     if (chunk < 0 || chunk > chunks_used)
         chunk = vehicles[player_object].chunk;
-    for (int i = 0; i < 20; i++) {
+    for (i = 0; i < 20; i++) {
         int n = wrap_chunk(chunk + i);
-        int first = chunks[chunk_map[n]].trigger[0];
-        int second = chunks[chunk_map[n]].trigger[1];
+        int c = chunk_map[n];
+        int first = trigger_of(n, 0);
+        int second = chunks[c].trigger[1];
         if (first == 1)
             chunks[chunk_map[n]].trigger[0] = 0;
         if (second == 1)

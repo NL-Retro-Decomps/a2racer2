@@ -1,10 +1,13 @@
 // prt_main.cpp: the particles of an emitter: the smoke, and the rain round the camera. The file is
-// named by its __FILE__; the names are ours. Its other functions are in pth_objs.cpp.
-#include <malloc.h>
-#include <windows.h>   // fill_vertices does not match without it
+// named by its __FILE__; the names are ours.
+// move_emitter and fill_vertices depend on how many names stand before them, so on these headers.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <objbase.h>
 #include "spel.h"
 #include <math.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 
 // Built so that the functions are called, not taken in as /Ob2 would.
@@ -59,10 +62,26 @@ inline int centred_rand()
     r -= 16383;
     return r;
 }
-#define random_part() (centred_rand() / 16383.0f)
+#define random_part() ((centred_rand() / 16383.0f))
 
 // GLOBAL: SPEL 0x4e057c
 extern Particle *free_particles;
+struct Camera {
+    char pad00[8];
+    D3DVECTOR pos;           // +0x08
+    char pad14[0x14c];
+};
+typedef T_ARRAY<Camera> CameraArray;
+// GLOBAL: SPEL 0x4e66a0
+extern CameraArray cameras;
+// GLOBAL: SPEL 0x4a7078
+extern int camera_ids[10];
+// GLOBAL: SPEL 0x4a70c8
+extern int active_camera;
+// GLOBAL: SPEL 0x4d9af4
+extern int particles_on;
+// GLOBAL: SPEL 0x4e0460
+extern Emitter emitters[1];
 // GLOBAL: SPEL 0x4d9af8
 extern int particle_rain_on;
 
@@ -71,7 +90,45 @@ int draw_emitter(Emitter *e);
 // FUNCTION: SPEL 0x432990
 void emitter_to_camera(Emitter *e);
 
-extern "C" long __cdecl time(long *t);
+// FUNCTION: SPEL 0x431fb0
+int fn_431fb0();
+// FUNCTION: SPEL 0x432130
+int start_emitter(Emitter *e);
+// FUNCTION: SPEL 0x432520
+int move_emitter(Emitter *e);
+// FUNCTION: SPEL 0x4328b0
+void fn_4328b0(Emitter *e);
+
+// FUNCTION: SPEL 0x431f10
+void fn_431f10()
+{
+}
+
+// FUNCTION: SPEL 0x431f20
+void init_emitters()
+{
+    if (particles_on) {
+        fn_431fb0();
+        for (int i = 0; i < 1; i++)
+            start_emitter(&emitters[i]);
+        fn_4328b0(emitters);
+    }
+}
+
+// FUNCTION: SPEL 0x431f60
+void move_emitters()
+{
+    if (particles_on) {
+        for (int i = 0; i < 1; i++) {
+            if (emitters[i].on) {
+                move_emitter(&emitters[i]);
+                if (emitters[i].hook)
+                    emitters[i].hook(&emitters[i]);
+                emitters[i].draw(&emitters[i]);
+            }
+        }
+    }
+}
 
 // The free particles become one list.
 // FUNCTION: SPEL 0x431fb0
@@ -127,18 +184,25 @@ int clear_emitter(Emitter *e)
     return 1;
 }
 
+// FUNCTION: SPEL 0x432130
+int start_emitter(Emitter *e)
+{
+    clear_emitter(e);
+    e->first = 0;
+    return 1;
+}
+
 // Starts a particle; 0 when there is no room.
-// Not matching yet.
 // FUNCTION: SPEL 0x432150
 int add_particle(Emitter *e)
 {
     if (e && free_particles && e->count < e->max) {
         Particle *p = free_particles;
-        free_particles = p->next;
+        free_particles = free_particles->next;
         if (e->first)
             e->first->prev = p;
-        p->prev = 0;
         p->next = e->first;
+        p->prev = 0;
         e->first = p;
         p->pos.x = 0.0f;
         p->pos.y = 0.0f;
@@ -156,7 +220,7 @@ int add_particle(Emitter *e)
         p->speed.y *= speed;
         p->speed.z *= speed;
         Colour3 from, to;
-        from.r = random_part() * e->colour_spread.r + e->colour.r;
+        from.r = (random_part() * e->colour_spread.r) + e->colour.r;
         from.g = random_part() * e->colour_spread.g + e->colour.g;
         from.b = random_part() * e->colour_spread.b + e->colour.b;
         to.r = random_part() * e->end_colour_spread.r + e->end_colour.r;
@@ -215,6 +279,31 @@ int move_particle(Particle *p, Emitter *e)
     }
     end_particle(p, e);
     return 0;
+}
+
+// FUNCTION: SPEL 0x432520
+int move_emitter(Emitter *e)
+{
+    if (e) {
+        Particle *p = e->first;
+        while (p) {
+            Particle *next = p->next;
+            move_particle(p, e);
+            p = next;
+        }
+        int n = (int)(random_part() * e->rate_spread) + e->rate;
+        for (; n > 0; n--)
+            add_particle(e);
+        return 1;
+    }
+    return 0;
+}
+
+// FUNCTION: SPEL 0x432590
+void set_emitter_matrix(Emitter *e, const Matrix *m)
+{
+    if (e)
+        e->matrix = *m;
 }
 
 inline unsigned long pack_colour(const Colour3 &c)
@@ -315,4 +404,17 @@ void fn_4328b0(Emitter *e)
     e->gravity.y = -0.1f;
     e->gravity.z = 0.0f;
     e->on = particle_rain_on;
+}
+
+// The smoke comes from 20 below or above the camera.
+// FUNCTION: SPEL 0x432990
+void emitter_to_camera(Emitter *e)
+{
+    int camera = camera_ids[active_camera];
+    Matrix m = identity;
+    D3DVECTOR pos = cameras[camera].pos;
+    m.m[3][0] = pos.x;
+    m.m[3][1] = pos.y + 20.0f;
+    m.m[3][2] = pos.z;
+    set_emitter_matrix(e, &m);
 }

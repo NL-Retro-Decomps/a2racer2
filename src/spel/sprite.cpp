@@ -1,5 +1,6 @@
 // Sprite.cpp and ascii.cpp: the pictures in memory and the letters made of them. The files are named
 // by their __FILE__; the functions' names are ours.
+// COMPILED BY: vc50sp1
 #include <io.h>      // text_width does not match without it
 #include <stdio.h>
 #include <stdarg.h>
@@ -357,14 +358,15 @@ const char *dd_error(long result);
 // FUNCTION: SPEL 0x46be30
 int alloc_mem_image(int i)
 {
+    int width, height;
     if (i < 0 || i >= track_count)
         fatal_error(" %s(%d) : index out of mem_image array failure %d\n", SPRITE, 278, i);
     if (track_data[i].pitch <= 0)
         fatal_error(" %s(%d) : illegal mem_xsize ( %d ) = %d\n", SPRITE, 282, i, track_data[i].pitch);
     if (track_data[i].height <= 0)
         fatal_error(" %s(%d) : illegal mem_ysize ( %d ) = %d\n", SPRITE, 285, i, track_data[i].height);
-    int height = track_data[i].height;
-    int width = track_data[i].pitch;
+    height = track_data[i].height;
+    width = track_data[i].pitch;
     int size = width * height;
     switch (track_data[i].kind) {
     case 4:
@@ -517,7 +519,6 @@ int load_images(const char *name, const char *index_name, const int *list)
     return 0;
 }
 
-// Not matching yet.
 // Makes room for the pictures of a picture file; flag 1 loads them as well.
 // FUNCTION: SPEL 0x46c6b0
 int fn_46c6b0(const char *name, int flags)
@@ -533,7 +534,11 @@ int fn_46c6b0(const char *name, int flags)
     fread(&count, 1, 2, file);
     track_count = count + 1;
     trace("%s maxmemimages = %d\n", name, track_count);
-    int load = (flags & 1) == 1;
+    int load;
+    if ((flags & 1) == 1)
+        load = 1;
+    else
+        load = 0;
     int kind = flags - load;
     if (alloc_mem_images(track_count, kind))
         return 2000;

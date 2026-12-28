@@ -43,6 +43,7 @@ def main():
     for f in os.listdir(src):
         if f.endswith('.h'):
             open(os.path.join(w, f), 'w').write(open(os.path.join(src, f)).read())
+    by = re.search(r'^// COMPILED BY: *(\S+)', text, re.M)
     for k, new in enumerate([old] + news):
         base = 'v%d' % k
         open(os.path.join(w, base + '.cpp'), 'w').write(text.replace(old, new))
@@ -50,7 +51,7 @@ def main():
         if os.path.exists(obj):
             os.remove(obj)
         subprocess.run([os.path.join(ROOT, 'tools', 'msvc5.sh'), 'cl'] + flags(text)
-                       + ['/Fo' + base + '.obj', base + '.cpp'], cwd=w, capture_output=True)
+                       + ['/Fo' + base + '.obj', base + '.cpp'], cwd=w, capture_output=True, env=dict(os.environ, MSVC5=by.group(1) if by else 'vc50'))
         if not os.path.exists(obj):
             res = 'does not compile'
         else:

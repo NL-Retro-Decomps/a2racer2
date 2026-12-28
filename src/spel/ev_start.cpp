@@ -152,6 +152,19 @@ extern D3DVECTOR flight_move;
 // GLOBAL: SPEL 0x4a76fc
 extern D3DVECTOR flight_pos;
 
+inline void aim_camera(c_camera &camera, const D3DVECTOR &to)
+{
+    D3DVECTOR d = to - camera.get_position_offset();
+    flight_move = d / (float)flight_steps;
+}
+
+// The step of each frame that brings the camera to a place. The name is ours.
+inline void aim_flight(int i, float x, float y, float z)
+{
+    D3DVECTOR to(x, y, z);
+    aim_camera(cameras[camera_ids[i]], to);
+}
+
 // The camera waits a second and then flies to its place behind the car in two seconds; 1 when it is there.
 // FUNCTION: SPEL 0x416e00
 int flight_tick()
@@ -163,9 +176,7 @@ int flight_tick()
         break;
     case 1:
         cameras[camera].set_position_offset(flight_pos);
-        flight_pos.x += flight_move.x;
-        flight_pos.y += flight_move.y;
-        flight_pos.z += flight_move.z;
+        flight_pos += flight_move;
         flight_count++;
         if (flight_count >= flight_steps)
             return 1;
@@ -175,7 +186,12 @@ int flight_tick()
             flight_steps = (int)(2.0f / game_timer.get_dt());
             flight_count = 0;
             cameras[camera_ids[0]].update();
-            flight_move = (D3DVECTOR(0.0f, 20.0f, -60.0f) - cameras[camera_ids[1]].get_position_offset()) / (float)flight_steps;
+            // SPECULATIVE: that the original worked out the path here first, without using it. It leaves no code, but
+            // the compiler puts only so much inline in one function, and the game calls the last constructor.
+            D3DVECTOR from(-120.0f, 100.0f, 200.0f), to(0.0f, 20.0f, -60.0f);
+            D3DVECTOR path = to - from;
+            path = path / 2.0f;
+            aim_flight(1, 0.0f, 20.0f, -60.0f);
             flight_pos = D3DVECTOR(-120.0f, 100.0f, 200.0f);
             flight_step = 1;
         }

@@ -9539,3 +9539,235 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - `follow_with_path_camera` (0x415b20): the active camera's number is in a local, and the zeros are set field by field.
 - `spark_at_hit` (0x4281f0): `at` itself becomes the direction. It needs 7 to 15 names more before it; `com.h` gives that.
   SPECULATIVE: which header the game had.
+
+## Session 85: helpers by reference, and the code before a function
+
+- CONFIRMED (0x428de0, byte-identical): `clear_triggers` works out the chunk's address again for every use because the index is another
+  value each time: once a local, once inside a helper with `const int &` parameters that gives a `const int &`. With parameters by value the
+  compiler keeps the address. `i` is declared before `chunk`, which decides the order of their sum. The helper's name is ours.
+- CONFIRMED (0x45d910, byte-identical): `view_matrix` was right already; what was missing is code before it. Declarations alone never bring it
+  under 17 rows (sessions 76 and 77), a compiled function that uses the vector helpers does. Ours is a triangle's normal, with `<ctype.h>`.
+  SPECULATIVE: which function the original had there; others work too (ten times one `Normalize`). The linker leaves out a function
+  that nothing calls, so nothing of it can be seen in the game.
+- CONFIRMED (0x416e00, byte-identical): `flight_tick` calls `D3DVECTOR`'s constructor for the last division because the compiler puts only so much
+  inline in one function. CONFIRMED by experiment: what counts is the total of the parameters and locals of the functions put inline before
+  that place (empty functions do not count), and separately the depth (seven levels). This also explains `swap_contact` (0x427730).
+  The step is worked out in a helper that gets the camera and the target, with the difference in a local: only then do the camera's
+  place and the result share one stack slot. SPECULATIVE: what used up the rest of the budget; ours is an unused first calculation of the path.
+- Method: copy a near miss 20 to 130 times into its own file and compare every copy. It shows in seconds whether a function depends on what
+  stands before it. Of the 33 near misses only `view_matrix` came close that way; `curve_point` (0x434030) went from 26 rows to 19 and
+  `in_reach` (0x446a10) from 114 to 106.
+- A helper of ours needs a name that no function of the game has: `progress.py` goes by name and counted `triangle_normal` (0x446800) as lost
+  while `tools/check.sh` was right.
+- Tried without success in this session: about 1,200 forms of `game_over_tick` (0x4162e0, stays at 20 rows), 320 of `move_bus` (0x434df0, 38 to
+  36), 72 of `tumble_object` (0x429020, 40) and 1,800 of `curve_point` (0x434030, not under 19), and 23 sets of compiler options for
+  `clear_triggers` and `tumble_object`.
+- CONFIRMED (0x4407e0, byte-identical): `add_force` takes two vectors (session 72 was right), adds the force as a vector, and works out the
+  torque from two named halves, `t = force.x * (-at.z); u = force.z * at.x; torque += t + u;`. The brackets round `-at.z` keep the change of
+  sign in front of the multiplication.
+- Open: `add_force` stands in a file of its own (`obj_frce.cpp`). CONFIRMED by experiment: any function added anywhere to `obj_phys.cpp`, also at
+  its end, costs the match of `Vehicle::integrate` (29 to 35 rows), whatever the number of names (0 to 127) or functions (0 to 59). LIKELY
+  `integrate` is not quite the original's source yet, although its bytes are right.
+- Tried without success: 1,008 forms of the two error exits of `init_race_3d` (0x4234e0): inline functions for either check or both, helpers
+  that set the flag, other orders of the branches. The compiler always makes one exit of them.
+- CONFIRMED (0x434df0, byte-identical): `move_bus` declares its vectors for the direction at the top, next to `pos` and `next`, takes the
+  object's number before it works out the direction, and gets the third axis from `CrossProduct` into a vector declared inside the block.
+  All of it shows in the stack: that vector shares its slot with the temporaries, the other two do not.
+- CONFIRMED (0x429020, byte-identical): `tumble_object` gets the road's height from the same inline helper as `move_wheels` and `keep_above_road`
+  (`road_under`), and the number of its mesh from one with the same kind of check. The two factors of the radius stand in brackets.
+- STRONGLY SUPPORTED: where the game reads a number and only much later turns it into an address, the source tested that number (`== -1`)
+  or changed it in steps. A number that is used once is folded into the address by the compiler. To find the helper that belongs to such code,
+  look for the same instructions in the other callers of the same function: that is how `road_under` turned up here.
+- CONFIRMED (0x41d460, byte-identical): `draw_shadow` works out the height under the car twice in the same way: first the chunk's number (with the
+  check), then a reference to the shadow's object, then the height, whose value stands in brackets.
+- CONFIRMED (0x4162e0, byte-identical): `game_over_tick` puts the camera's number in a local first, and sets x, z and then y of the offset. The
+  1,200 forms tried earlier in this session had one of the two, never both.
+- `in_reach` (0x446a10), not matching yet, from 114 rows to 14 in its file (12 in the best search form). STRONGLY SUPPORTED by the listing, which is
+  the game's up to the distance: the place after half a second is one vector sum, `velocity * 0.5f + pos`, and a reference to the second
+  vehicle is taken first but used only for the sum of its two speeds; with references everywhere the copy of the first position disappears.
+  The total is `radius - ((other * -1.25f) + (speeds * -0.5f))` with both products in brackets. Open: the game keeps the first radius on the
+  float stack, ours stores it. About 20,000 forms tried, 4,000 of them for that radius; the place in the file makes no difference (170 places).
+- `is_behind` (0x408780), not matching yet, 11 rows: a `double` inline function for the two lengths. About 5,000 forms with shared variables,
+  casts and `float` helpers are no better.
+- Method: rank forms by the sequence of opcodes as well as by rows. Rows count every other register, so a form with the right structure can
+  look worse than one without.
+- Tried without success in this session: `tumble_object` (0x429020) before it matched, some 10,000 forms that all lacked the check of the number.
+- CONFIRMED (0x40e190, byte-identical): `change_gear` changes `first_revs` through a reference, which makes the compiler store it after each step
+  (`fst` twice in one slot, the first never read). The speed of first gear is divided by the expression itself; as a variable it gets a store
+  of its own. The first product of the revolutions is a `double`.
+- STRONGLY SUPPORTED: `fst` in a variable's slot that nothing reads means that the variable was changed through a reference or pointer, or that a
+  `double` was made a `float` there. The size of the constant tells which: `fsub dword` for the reference, `fsub qword` for the `double`.
+- `drive_player_2` (0x40cfd0), not matching yet, 16 rows to 11 (10 at best): both formulas are now the game's, the drag as
+  `(double)shape * air * v.z * surface * v.z`. What is left is the order of a few stores that do not depend on each other. It changes with the
+  number of names before the function (10 to 37 rows); 128 counts and 427 orders of the locals give nothing below 10.
+  LIKELY `<ctype.h>` is not the game's reason: it only gives a better count of names.
+- CONFIRMED (0x40e530, byte-identical): `tyre_forces` keeps only the rear tyres' values and the grip in locals and reads the front ones in the
+  formula. The limit of the turning is compared in an inline function with `float` parameters, which puts it in memory. The way of steering is
+  chosen with nested `if`s, not with `?:`, and the speed it tests is a local; brackets round it do the same.
+- STRONGLY SUPPORTED: a dead `fst` of a tuning value shows that it is a local variable. Trying every choice of locals (2 to the power of 7) with
+  the product orders took under a minute and solved the first half of `tyre_forces`.
+- `drive_along` (0x40f0d0) depends on the number of names before it in `plr_mot.cpp`: check it after every change there.
+- CONFIRMED (0x40da90, byte-identical): `engine_forces` works out both driving forces as `double` before it stores either of them. The order of
+  the locals (gear ratio, radius, final ratio, efficiency) and of the factors decides which tuning value is loaded where. `fndiff.py` leaves
+  addresses out, so it showed 0 differing rows while two values were still swapped: only `src/check.sh -v` shows that.
+- STRONGLY SUPPORTED (0x40ce10, not matching yet): `calc_top_speed` went from 88 to 37 differing rows. Its `k` is 9.554140127388534 / 3.6, the
+  factor of `axle_revs` for km/h, and the torque terms are products of their own, in brackets, before the efficiency and the ratios.
+  With `double root = sqrt(d)` and `k = final_ratio * (double)ratio * 2.653927813163482 / radius` only 12 to 20 rows differ, depending on the
+  names before it. That form is not in the source: it breaks `engine_forces`, `change_gear` and `drive_along` after it. With 14 unused
+  declarations before it none of them breaks and 14 rows are left, so the original file probably declares more names there (LIKELY).
+  What is left is how `max_revs` is stored and read back before it is squared. About 14,000 forms were tried, squaring helpers included.
+- CONFIRMED (0x40f3c0, experiment): brackets round a call change the order of the instructions after it. `(game_timer.get_dt())` in
+  `drive_sideways` puts both the store of the time step and the load of `vehicles` where the game has them (6 to 2 rows). `Camera::update`
+  has the same brackets, so LIKELY the original uses a macro for the time step.
+- STRONGLY SUPPORTED (0x448eb0, 0x449570): the two contact functions read a car's inverse mass, inverse inertia, restitution and turning rate
+  through macros with brackets. With all of them `handle_car_contact` goes from 187 to 39 differing rows and `handle_wall_contact` from 65
+  to 24. The macros' names are ours.
+- STRONGLY SUPPORTED: `random_part()` in `add_particle` (0x432150, 37 to 9 rows) has a second pair of brackets round it. In `curve_point`
+  (0x434030, 26 to 5 rows) three of the calls of `power` have brackets.
+- Tried without success: random brackets round the calls, members and right-hand sides of `draw_text`, `rotate_around_y`, `fade_skid`,
+  `load_anim_config`, `init_race_3d`, `backtrack_speed_trigger`, `calc_speed`, `alloc_mem_image`, `load_tga` and `is_behind`
+  (180 to 1,400 forms each). For the last 2 rows of `drive_sideways` about 7,800 more forms of the product.
+- CONFIRMED (experiment, VC 5.0): in a product of a global and a parameter the compiler loads the parameter first, whichever comes first in
+  the source and however many names stand before it (138 functions with globals up to 2,200 names apart). Of 38 ways to write it only an
+  `x *= y` step on a copy, the result of a clamp function, `+ 0.0f`, a read through a pointer and a parameter of type `double` give
+  the global first. In `drive_sideways` (0x40f3c0) 3,750 forms with these all break something else. So do not try more operand orders there.
+- The decompiled VC 6.0 compiler of https://github.com/SMSG-decomp/MSVC6-decomp explains such things: `compute_tree_cost_and_sort` sorts the
+  operands of a sum or a product by a cost and a hash, not by their order in the source. LIKELY VC 5.0 works in much the same way, but its
+  rule for a symbol's number did not hold in the experiment above. Its sister https://github.com/SMSG-decomp/MSVC6-tooling shows that the
+  front end keeps brackets round a float expression (`probes/il/float-paren-barrier`), which is why they change the code here.
+- CONFIRMED (byte-identical): `ds_error` 0x4669f0 and 0x46c6b0 match with the compiler of Visual Studio 97's Service Pack 1 or later, and
+  cannot with the release (session 52). The padding before a jump table is then `8D 49 00`. The lead came from the decompilations of
+  Mortal Kombat 4, The Fifth Element and Police Quest: SWAT 2, which use Service Pack 3.
+- CONFIRMED: the rest of the game is from the release version. With Service Pack 1 or 3, 107 of the 169 files lose functions, over 300 in all.
+- CONFIRMED: every other function in the files of `winlib` that matches does so with all three compilers. So LIKELY the whole library was
+  built with a service pack, but only the two functions show it. Service Packs 1 and 2 have the same compiler files. Of the functions of
+  `winlib` here Service Pack 3 changes only `load_font`, which does not match yet (19 rows with 1, 21 with 3), so which one it was is not known.
+- CONFIRMED (0x46c6b0): `if ((flags & 1) == 1) load = 1; else load = 0;` gives `and cl,1`; `load = (flags & 1) == 1` gives `and ecx,1`.
+  `is_sample_playing` 0x467050 has the same test with two `return`s.
+- The other near misses of `winlib` (`draw_text`, `load_font`, `load_tga`, `alloc_mem_image`) do not match with a service pack as they
+  are written now, so the cause session 52 supposed for `draw_text` is not the compiler alone.
+- Tried without success with Service Pack 1: about 6,400 forms of `draw_text` (0x46a180): the order of the cases, `if` chains, where `text++` stands,
+  how the width and the new line are added, how the glyph is read. The tab's case keeps loading `font_f88` in eax where the game takes ecx.
+- CONFIRMED (0x434030, byte-identical): `curve_point`. Its products stand in brackets, `h1 = (power(t, 3) * -2.0f) + (power(t, 2) * 3.0f)`.
+  It also needs the right number of names before it, and matches at 3 numbers of every 8. STRONGLY SUPPORTED: `active_path` stood below it, since
+  its message gives line 551 and `curve_point`'s line 178. With it moved there the file declares too few names: `<memory.h>` gives the right number,
+  and so do `<windows.h>` with `<assert.h>`. Which headers the original had is not known.
+- CONFIRMED: the preprocessor's output can give other code than the file itself, since the macros no longer count as names.
+- The number of names before it makes no difference (0 to 63 more, `permute.py --sweep`) for `is_behind`, `add_particle`, `in_reach`, `load_tga`, `fade_skid`,
+  `drive_sideways`, `draw_text`, `load_anim_config` and `load_font`. It does for `rotate_around_y` (0x448e30: 3 or 14 rows) and `drive_player_2`
+  (0x40cfd0: 10 to 37), but neither matches at any number as written now.
+- Open (0x4234e0): `init_race_3d` differs only in its two identical endings (`trace`, `f_4d9b18 = 0`, `return`): the game has both, our compiler joins
+  them. Tried: `else` chains, the conditions turned round, the store in an inline function or through casts, ten sets of options.
+- `tools/msvc/permute.py` is adapted from the Grachten Racer decompilation. It finds the match of 0x46c6b0 from the earlier source in 8 seconds.
+- CONFIRMED: the functions of `plr_mot.cpp` stood in the order of their addresses, and `drive_player_2` (0x40cfd0) is one of them, right after `calc_top_speed`
+  (0x40ce10). The game's table of float constants (0x47f250 to 0x47f424) is in the order of their first use, and it rises from function to
+  function: `drive_player_2`'s own constants (0x47f280 to 0x47f2a8) stand between those of `calc_top_speed` and of `roll_resistance`. Our `plr_mot.cpp` has
+  another order, and `plr_two.cpp` is a file of our own.
+- That table also has constants no code uses, left over from expressions the compiler simplified. They say how the source was written: 2.0 (0x47f270) comes after
+  -0.5 and before -1200 in `calc_top_speed`, so its `a` is computed before its `b * 2.0f` (ours is the other way round); 7.0 (0x47f338) and 0.125 (0x47f35c) in or
+  near `tyre_forces` and `slide_forces`; 100.0 (0x47f3ec) by `drive_player`. -0.05 stands there twice (0x47f374, and 0x47f3dc for `drive_sideways`),
+  and so does 0.1 (0x47f2ac, and 0x47f3f8 for `drive_player`); in our object each stands there once. Why is not known.
+- Experiment, not in `src/`: `plr_mot.cpp` in address order, with the globals, prototypes and inline functions in front. With 44 more names 17 of its 20 functions match and
+  `calc_top_speed` goes from 37 rows to 33 unchanged. With the real headers `<ctype.h>` and `<stdarg.h>` only `engine_forces` is lost (15 rows) and `drive_player_2` has 13.
+  LIKELY the order of the locals in `engine_forces` was fitted to the wrong surroundings, so that is the next thing to vary there.
+- `drive_player_2`: brackets round `yaw_rate` in `pull` take it from 11 rows to 9 in its present file, and to 8 inside `plr_mot.cpp`.
+- `plr_mot.cpp` is now in address order and has `drive_player_2` in it; `plr_two.cpp` is gone. All its other functions match without extra names or headers:
+  `calc_top_speed` and `drive_player_2` need about 32 names fewer before them than the later functions, so the globals and small functions that only later
+  functions use stand below them, and prototypes nobody needs are left out. `calc_top_speed` 37 to 33 rows, `drive_player_2` 9 to 8. That these very declarations
+  stood there is not shown, only that a layout like it fits. The guess above about `engine_forces` was wrong: its code was right, only its place was not.
+- `objmatch.py` compares only 4 bytes of a constant that is read as a float. It took the 0.5 at 0x47f358 for wrong, since the game has another constant (the unused 0.125)
+  after it where our object has padding.
+- CONFIRMED (the constants at 0x47f378 and 0x47f404 to 0x47f414, and the shared double at 0x47f388): the springs 0x40ebd0 and 0x40ece0, 0x40fba0, `rel_angle` 0x40fe90 and
+  0x40ff90 are from the same source file as `plr_mot.cpp`: their constants stand inside its table, in the order of the addresses. They moved there from `unplaced.cpp` and
+  `ai_car.cpp`, which was a file of our own and is gone. The file now has 25 functions, 0x40ce10 to 0x410280, in address order.
+- CONFIRMED (experiment): a division by a constant gets an entry of its own in the table, also when the same number is there already; a multiplication shares it. The game
+  has -0.05 twice (0x47f374, 0x47f3dc) and 0.1 twice (0x47f2ac, 0x47f3f8). STRONGLY SUPPORTED: `drive_sideways` divides by -20 (`speed / -20.0f`; other spellings with a
+  division give the same entry). In the same way
+  `skid` is `gas / 10.0f` there. Both are in `src/` now.
+- `calc_top_speed` 33 to 12 rows: `a` before `b`, the root in a `double` of its own, and `4.0f * a * -300.0f`, which gives the game's -1200 (0x47f274); `300.0f` gave 1200.
+  What is left is one place: the game multiplies by 2.65 (0x47f260) after it has stored the product of the two ratios, ours before. All 2,160 orders of the locals tried stay at 12 or more.
+- `drive_sideways` stays at 2 rows: `slide_time` is loaded before the parameter `steering`, ours the other way round. Not the number of names (0 to 63 tried) and not
+  one of 35 spellings of that line.
+- Unused constants in the table that our source does not explain: 0.125 at 0x47f35c.
+- CONFIRMED (constants): `rotate_around_y`, the two contact functions, `handle_contact` and `set_contact` (0x448e10 to 0x4499bf) are a file of their own, `obj_phys.cpp` by its
+  messages: their table is 0x47fbf8 to 0x47fc27, and the next one, of `bbox.cpp`, starts at 0x47fc28 with 0, 0.5 and 1 of its own. They were in our `bbox2d.cpp`, whose other
+  functions use the table of `bbox.cpp`. What we called `obj_phys.cpp` is part of the game's `obj_main.cpp` and is now `obj_main2.cpp`.
+- LIKELY: the game's `obj_phys.cpp` includes `<malloc.h>`, or something with as many names. Of 186 sets and places of up to three standard headers, those with
+  `<malloc.h>` in front are among the best for all three near misses at once: `rotate_around_y` 3, `handle_car_contact` 34 (39 before), `handle_wall_contact` 24.
+- Constants of the game that no code uses, for whoever works on these files next: 2, 0.5, 0.75 and -0.25 at 0x47f1c4 to 0x47f1d3 (`ai_main.cpp`, first used after
+  `check_for_new_target_waypoint` and before `handle_basic_ai`, so by `calc_speed` or a neighbour; 0.5 is also used by `check_collision`), -10 and 9999.9 at 0x47fc2c
+  and 0x47fc44 and 1e8 at 0x47fc58 (`bbox.cpp`).
+- `handle_wall_contact` 24 to 2 rows. CONFIRMED (0x449646): the game adds one shared 0.0 to both sums, so the compiler did not see a plain `+ 0.0f`, which it leaves out (23
+  spellings tried); `across.y * n.y`, with `across.y` a known 0, gives exactly that. That the first sum says `across.y * n.y` too is only the form that fits. The other gain is
+  the brackets of `restitution_of()`. Left: `n.x * across.x`, which ours loads the other way round; not the number of names, and not 530 orders and brackets of the two sums.
+- Both contact functions of `obj_phys.cpp` have the same open point: the game loads `n` first and multiplies it by `across`, ours the other way round. Not the order in which the
+  vectors are declared (501 of 678 orders tried in `handle_wall_contact`, none below 2 rows), and not an inline dot product (19 rows or more). What settles it in one should
+  settle it in the other.
+
+## Session 86: calc_speed
+
+- `calc_speed` (0x407140) 87 to 29 rows: `d` is assigned from a block in which `wp` lives (the game reuses its place on the stack), `nd` and `f` are declared before they
+  are assigned, the chosen speed is a local, and `get_dt()` is the last factor. All 29 rows are one difference: `l_current_speed` is at the place of `p_target_wp` in ours and
+  at that of `p_ai_index` in the game, and the lengths, the cross product and the desired speed the other way round.
+- What does not move those two: the order of the declarations (164 forms), 0 to 63 more names in front, first values that are never used (71 forms), expressions whose
+  result is dropped (56 forms). `l_current_speed != l_desired_speed` gives 27 rows, but is wrong: it reads the variables in the wrong order, from the places that are swapped.
+- The unused constants 2, 0.5, 0.75 and -0.25 (0x47f1c4) are still not explained: none of those dropped expressions left a constant in the object file.
+- Parallel compiles under Wine wait for each other's server to start. `wineserver -p120` with the project's prefix keeps it running for two minutes after its last
+  use; searches that were cut off before then finish.
+- CONFIRMED (constants): `check_collision` (0x4084b0) is from `ai_main.cpp`: it uses the 0.5 at 0x47f1c8, inside that file's table, and its 5 (0x47f1e0) follows the 0.95 of
+  `ai_collision`. It moved there from `ai_racer.cpp`, which its message names only for 0x40ac90.
+- CONFIRMED (experiment): a function that nothing calls leaves its constants in the object's table, while its code has a section of its own (a COMDAT, by `/O2`), which the
+  linker may leave out. An `inline` one leaves nothing. LIKELY this explains constants of the game that no code uses: 2, 0.5, 0.75 and -0.25 at 0x47f1c4 are then of a lost
+  function between `check_for_new_target_waypoint` and `handle_basic_ai`, and 0.125 at 0x47f35c, -10 at 0x47fc2c and 9999.9 at 0x47fc44 may be of others. Such a function
+  also added names before the later ones, which matters where the number of names does. They cannot be rebuilt: only their constants are left.
+- `add_particle` (0x432150) stays at 9 rows (8 with a `bool` for the test): not the number of names, and not 154 forms with a helper, pointer or reference for the list. The
+  game keeps the address of `p->next` from the first read to the write. It shares the constant at 0x47f920 with `move_emitter`, so `prt_main.cpp` and the start of
+  `pth_objs.cpp` are one file. `fade_skid` does not depend on the number of names either.
+
+## Session 87: which file a function is from, by the constants
+
+- Method: a constant that functions of two of our files share (one address, in the range 0x47f000 to 0x480800) means that those are one file in the game, as each object has
+  a table of its own. The exceptions are the constants of the libraries, which are shared by the linker (0x47fc6c and 0x47fc70, and 0x47fc88 on).
+- CONFIRMED so: the start of what was `pth_objs.cpp` (0x431f10 to 0x432590, 0x432990) is `prt_main.cpp` (0x47f920); `bearing` and the three tests behind it (0x401690 to
+  0x401960) are `ai_cfun.cpp` (0x47f064); `tune_racers` 0x4108d0 is in the file of `plr_mot.cpp` (0x47f368; its list 0.6 to 1.5 at 0x47f428 leaves out 0.8 and 1.0, which that
+  table has already). LIKELY `faces_road` 0x410a10 too: it has no constants, but follows directly, and `car_main.cpp` starts behind it. All moved.
+- `plr_car.cpp`, `plr_tick.cpp` and `plr_smok.cpp` (0x47f798 to 0x47f808) are one file too, now merged. CONFIRMED (experiment): `/Ob2` also takes in a function that stands
+  later in the file. Without `#pragma auto_inline(off)` `drive_by_joystick` 0x426f50 goes into `player_tick` 0x425e20 (126 rows), where the game calls it; with it, all 18 match.
+- So are `bbox.cpp`, `bbox2d.cpp` and `bboxmove.cpp` (0x47fc28 to 0x47fc3c): one file, now merged, in address order. All 31 functions match (CONFIRMED). Five of them (`crosses`,
+  `may_touch`, `rotated_corners`, `side_normal`, `against_velocity`) want a number of names in front that all allow only in places: a window of about 58 names, 3 of every 8.
+  `<windows.h>`, `<ddraw.h>`, `<dsound.h>`, `<math.h>`, `<time.h>` and `d3dev.h` land in it, but other sets do too, so which headers the game had is SPECULATIVE.
+- With that no constant of the game's own code is shared by two of our files any more; only those of the libraries are.
+- CONFIRMED (experiment): the number of names before a function can matter with a period of 16,384, not only 64 or less. `move_emitter` matches with about 3,000 to 11,000
+  names in front (steps of 250 tried, without `<windows.h>`), not with 11,250 to 19,000, and again from 19,250. So in `prt_main.cpp` the choice of `<windows.h>` and what it
+  leaves out decides it: `WIN32_LEAN_AND_MEAN` with `<objbase.h>` fits, LIKELY not exactly what the game had.
+- That made "0 to 63 names" too short a test in the notes above. With 13 counts from 0 to 14,336 for all 19 near misses: 15 do not change; `in_reach` has 12 rows instead of 14
+  with some counts (128, 256, 2048 and others), the two contact functions get worse with some, `c_mesh::prepare` 128 instead of 129 with one. `permute.py --sweep` now tries
+  large counts too.
+
+## Session 88: what does not explain the near misses, and `c_mesh::prepare`
+
+- CONFIRMED (experiment): automatic inlining explains none of the 19 near misses. With `#pragma auto_inline` on or off in the whole file no function gets better, only
+  `handle_car_contact` gets worse with it on (761 rows); compiled without the functions behind them none gets better either.
+- CONFIRMED (experiment): neither do the options or the compiler's version. Tried on all 19: `/O2`, `/Ox` with and without `/Gy`, `/Oa`, `/Ow`, `/Op`, `/G4`, `/G6`, `/Os`, `/Zi`,
+  without `/GX`, and four of these with Service Pack 1 and 3. Only `c_mesh::prepare` and `in_reach` moved down (to 98 and 12), and neither matched.
+- `c_mesh::prepare` (0x454ab0) from 129 to 36 rows. The frame has the game's size now and both loops over the triangles fit but for one address (`[ecx + eax + 8]`).
+  LIKELY, by the rows: a vertex index is read as `indices[i * 3 + 1]`, not through a pointer; the product of two matrices is `a.m[k][j] * b.m[i][k]`; the turned corner is a local
+  of its own that is copied back; y is read back from the screen's vertex before z is stored.
+- It depends on the number of names before it too, in steps of 16 (68 rows with 0, 36 with 2 to 10 more). `<stdio.h>` in front of `<stdlib.h>` in `mesh.cpp`,
+  and not behind `prepare`, gives 36 and keeps `in_triangle_a` and `in_triangle_b`, which want another number. At the top of the file it costs `set_vertex` (17 rows).
+- `tools/check.sh` did not see that loss: `set_vertex` 0x463a80 is compiled in `inl3d.cpp` too, and any copy that matched was enough. Now the last copy counts, as in
+  `progress.py`, and it prints the functions of which only some copies match: `String::~String` 0x45f0e0 (1 of 3).
+- Left in it: `v` and the product stand in each other's place on the stack (where they are declared does not matter), our compiler reads x in both branches of
+  `corner_of` where the game joins them first, and the game takes the screen's vertex again before it stores `rhw`.
+
+## Session 89: `add_particle`, `handle_car_contact` and `alloc_mem_image`
+
+- CONFIRMED (0x432150, byte-identical): `add_particle` (`prt_main.cpp`, 14 of 14 now match) writes `free_particles = free_particles->next;` (giving the hoisted
+  `lea ecx, [esi + 4]`, 9 to 2 rows) and `(random_part() * e->colour_spread.r) + e->colour.r` (2 to 0 rows).
+- `handle_car_contact` (0x448eb0, `obj_phys.cpp`) from 34 to 20 rows: `spin_a` and `spin_b` come after `push_a` and `push_b`, with `* 0.34f` at the end (matching
+  `handle_wall_contact`); the second half from 0x449248 on is now byte-identical.
+- `alloc_mem_image` (0x46be30, `sprite.cpp`) from 31 to 29 rows: `int width, height;` declared at the top before assigning `height` then `width` matches `mov edi, ecx; imul edi, edx`
+  at 0x46bec1.
+- Leads noted: in `c_mesh::prepare` (0x454ab0), declaring `Vec4 v, to;` outside the loop swaps `v` and `to` to their game stack slots (`0x20` and `0x30`, 36 to 18 rows),
+  but adds 4 constructor stores before the loop; in `fade_skid` (0x41e1e0), `alpha += step` matches the top half (`esi`/`ecx` registers, 9 to 7 rows) while swapping `eax`/`ecx` below.
+

@@ -1,6 +1,7 @@
 // winsmall.cpp: small functions of C:\work\winlib: sound cards, fonts, display modes, joysticks and
 // decals. Its files are named by their __FILE__ (Sound.cpp, Hwinfo.cpp, Filepath.cpp); which of the
 // others these stand in is not known. This file's name and the functions' are ours.
+// COMPILED BY: vc50sp1
 #include <string.h>
 #include "com.h"
 

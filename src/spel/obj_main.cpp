@@ -138,7 +138,6 @@ extern ArrayView<c_mesh_> d3d_meshes;
 extern int new_draw_objects;
 class c_obj_body {
 public:
-    void add_force(float fx, float fy, float fz, float x, float y, float z);
     void reset_damage();
     char pad00[0x84];
     float force_x;           // +0x84
@@ -162,15 +161,6 @@ void c_obj_body::reset_damage()
         d3d_meshes[damage_mesh].restore(damage);
     } else
         trace("%s(%d): Damage mesh not initialised!\n", "obj_main.cpp", 337);
-}
-
-// FUNCTION: SPEL 0x4407e0
-void c_obj_body::add_force(float fx, float fy, float fz, float x, float y, float z)
-{
-    force_x += fx;
-    force_y += fy;
-    force_z += fz;
-    torque += -z * fx + fz * x;
 }
 
 // FUNCTION: SPEL 0x440990
