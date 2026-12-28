@@ -9700,3 +9700,6 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - `handle_wall_contact` 24 to 2 rows. CONFIRMED (0x449646): the game adds one shared 0.0 to both sums, so the compiler did not see a plain `+ 0.0f`, which it leaves out (23
   spellings tried); `across.y * n.y`, with `across.y` a known 0, gives exactly that. That the first sum says `across.y * n.y` too is only the form that fits. The other gain is
   the brackets of `restitution_of()`. Left: `n.x * across.x`, which ours loads the other way round; not the number of names, and not 530 orders and brackets of the two sums.
+- Both contact functions of `obj_phys.cpp` have the same open point: the game loads `n` first and multiplies it by `across`, ours the other way round. Not the order in which the
+  vectors are declared (501 of 678 orders tried in `handle_wall_contact`, none below 2 rows), and not an inline dot product (19 rows or more). What settles it in one should
+  settle it in the other.
