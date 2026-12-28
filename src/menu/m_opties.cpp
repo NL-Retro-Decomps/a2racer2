@@ -125,6 +125,15 @@ void init_opties_anim_buttons(void *ab)
     add_animated_button(ab, opties_btns[1].anim, -100, opties_form[1].y, opties_form[1].x, opties_form[1].y, 2, opties_btns[1].flags);
 }
 
+// FUNCTION: MENU 0x408d70
+void draw_opties_radio(int focus, int ctrl_a, int ctrl_b, int on)
+{
+    int img1 = m_af_image(__FILE__, 232, 44, !on);
+    clip_blit_centered(focus, img1, opties_form[ctrl_a].x, opties_form[ctrl_a].y, 2);
+    int img2 = m_af_image(__FILE__, 235, 44, on);
+    clip_blit_centered(focus, img2, opties_form[ctrl_b].x, opties_form[ctrl_b].y, 2);
+}
+
 // FUNCTION: MENU 0x408e00
 void draw_opties_toggle(int focus, int ctrl, int frame)
 {

@@ -9,6 +9,10 @@ void flip();
 int check_slot(const char *file, int line, int slot);
 // FUNCTION: MENU 0x40c430
 void init_animated_buttons(void *ab);
+// FUNCTION: MENU 0x40ecf0
+void set_font(void *font);
+// FUNCTION: MENU 0x40f670
+int print_text(int surface, int x, int y, const char *fmt, ...);
 // FUNCTION: MENU 0x410060
 void mouse_hide();
 // FUNCTION: MENU 0x4100c0
@@ -53,10 +57,18 @@ struct Control {
     void *window;
 };
 
+extern char font_stdfont[];
 // GLOBAL: MENU 0x43ec28
 extern SaveSlot save_slots[];
 extern ButtonDef mhigh_btn;
 extern Control mhigh_form[];
+
+// FUNCTION: MENU 0x404f50
+void draw_highscore_header(int focus)
+{
+    set_font(font_stdfont);
+    print_text(focus, 307, 76, "    Naam         Auto        Tijd");
+}
 
 // FUNCTION: MENU 0x4054f0
 void init_mhigh_anim_buttons(void *ab)

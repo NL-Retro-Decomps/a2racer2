@@ -1,10 +1,16 @@
 // special_anim.cpp: menu screen animation and bar-drawing helpers.
+#include <string.h>
+
 #pragma auto_inline(off)
 
 // FUNCTION: MENU 0x40d4b0
 void trace(const char *fmt, ...);
 // FUNCTION: MENU 0x40d6f0
 void flip();
+// FUNCTION: MENU 0x40ecf0
+void set_font(void *font);
+// FUNCTION: MENU 0x40f670
+int print_text(int surface, int x, int y, const char *fmt, ...);
 // FUNCTION: MENU 0x410830
 void redraw_mouse(int focus);
 // FUNCTION: MENU 0x4108c0
@@ -80,15 +86,51 @@ int clip_rect_to_screen(Rect *r)
     return 1;
 }
 
+extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime();
+
+struct AnimFrame {
+    int f00;
+    int index;
+};
+struct Anim {
+    int count;
+    int f04;
+    AnimFrame *frames;
+};
+extern Anim *anims;
+
 struct AnimObj {
-    int f00[8];
-    int f20;
+    int frame;               // +0x00
+    int x;                   // +0x04
+    int y;                   // +0x08
+    int width;               // +0x0c
+    int height;              // +0x10
+    int frame_count;         // +0x14
+    int anim_id;             // +0x18
+    unsigned long last_time; // +0x1c
+    int delay;               // +0x20
 };
 
 // FUNCTION: MENU 0x40bc10
 void set_anim_obj_f20(AnimObj *obj, int val)
 {
-    obj->f20 = val;
+    obj->delay = val;
+}
+
+// FUNCTION: MENU 0x40bd00
+void init_anim_data(int x, int y, int delay, AnimObj *obj, int anim_id)
+{
+    trace("Entry init_anim_data\n");
+    obj->frame_count = anims[delay].count;
+    int img = get_anim_image(__FILE__, 378, anim_id, 0);
+    obj->width = track_data[img].width;
+    obj->height = track_data[img].height;
+    obj->x = x;
+    obj->y = y;
+    obj->frame = 0;
+    obj->anim_id = anim_id;
+    obj->last_time = timeGetTime();
+    obj->delay = delay;
 }
 
 #pragma pack(push, 1)
@@ -156,6 +198,18 @@ struct Font {
 };
 extern Font *current_font;
 
+// FUNCTION: MENU 0x40cfc0
+void print_centered_text(int focus, Rect r, void *font, const char *text)
+{
+    trace("Entry print_centered_text\n");
+    set_font(font);
+    int w = strlen(text) * current_font->glyphs['a'].image->width;
+    int h = current_font->glyphs['a'].image->height;
+    int x = r.left + (r.right - r.left - w + 1) / 2;
+    int y = r.top + (r.bottom - r.top - h + 1) / 2;
+    print_text(focus, x, y, text);
+}
+
 // FUNCTION: MENU 0x40d0f0
 int text_chars_width(void *unused, int n)
 {
@@ -166,4 +220,79 @@ int text_chars_width(void *unused, int n)
 int text_char_height()
 {
     return current_font->glyphs['a'].image->height;
+}
+
+// FUNCTION: MENU 0x40d2a0
+void txt_get_word(const unsigned char *src, char *dst)
+{
+    short i = 0;
+    int started = 0;
+    for (;;) {
+        unsigned char c = src[i];
+        switch (c) {
+        case '\0':
+        case '\t':
+        case '\n':
+        case ' ':
+            if (started) {
+                dst[i] = '\0';
+                return;
+            }
+            dst[i] = c;
+            i++;
+            break;
+        default:
+            dst[i] = c;
+            started = 1;
+            i++;
+            break;
+        }
+    }
+}
+
+// FUNCTION: MENU 0x40d3a0
+const unsigned char *txt_skip_whitespace(const unsigned char *s)
+{
+    for (;;) {
+        switch (*s) {
+        case '\0':
+            s++;
+            break;
+        case '\t':
+        case '\n':
+            s++;
+            break;
+        case ' ':
+            s++;
+            break;
+        default:
+            return s;
+        }
+    }
+}
+
+// FUNCTION: MENU 0x40d400
+int txt_count_lines(const unsigned char *text)
+{
+    int count = 0;
+    const unsigned char *s = text;
+    trace("txt_count_lines ( %s )", text);
+    for (;;) {
+        switch (*s) {
+        case '\n':
+            count++;
+        case '\0':
+            s++;
+            break;
+        case '\t':
+            s++;
+            break;
+        case ' ':
+            s++;
+            break;
+        default:
+            trace("counted txt_count_lines ( %s ) = %d", text, count);
+            return count;
+        }
+    }
 }

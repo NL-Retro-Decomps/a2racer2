@@ -11,6 +11,16 @@ void flip();
 void wait_esc_up();
 // FUNCTION: MENU 0x406950
 void wait_enter_up();
+// FUNCTION: MENU 0x40ecb0
+int get_font_color();
+// FUNCTION: MENU 0x40ecf0
+void set_font(void *font);
+// FUNCTION: MENU 0x40f4f0
+void set_font_color(int color);
+// FUNCTION: MENU 0x40f670
+int print_text(int surface, int x, int y, const char *fmt, ...);
+// FUNCTION: MENU 0x409c80
+int m_af_image(const char *file, int line, int anim, int frame);
 // FUNCTION: MENU 0x40c430
 void init_animated_buttons(void *ab);
 // FUNCTION: MENU 0x40c890
@@ -26,6 +36,8 @@ void create_form(void *form);
 
 void add_animated_button(void *ab, int anim, int x0, int y0, int x1, int y1, int idx, int flags);
 void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
+void clip_blit_centered(int focus, int img, int x, int y, int flags);
+int calc_car_value(void *car);
 void step_anim_0(void *a);
 void step_anim_1(void *b);
 void step_anim_2(void *c);
@@ -56,6 +68,13 @@ struct Control {
 
 extern ButtonDef kopen_btns[];
 extern Control kopen_form[];
+extern char font_stdfont[];
+
+struct CarInfo {
+    int f00;
+    int anim;                // +0x04
+    char name[32];           // +0x08
+};
 
 // FUNCTION: MENU 0x405880
 void copy_other_car_anims(CarAnim *src, CarAnim *dst, int skip)
@@ -90,6 +109,20 @@ void mk_handle_anims(void *a, void *b, void *ab, void *c)
     step_anim_2(c);
     show_mouse(1);
     flip();
+}
+
+// FUNCTION: MENU 0x405c20
+void draw_kopen_car_info(int focus, CarInfo *car)
+{
+    int img = m_af_image(__FILE__, 241, car->anim, 5);
+    clip_blit_centered(focus, img, 522, 199, 0);
+    set_font(font_stdfont);
+    int old_color = get_font_color();
+    set_font_color(143);
+    int val = calc_car_value(car);
+    print_text(1, 437, 109, car->name);
+    print_text(1, 437, 121, "Waarde : Fl %d", val);
+    set_font_color(old_color);
 }
 
 // FUNCTION: MENU 0x405ed0

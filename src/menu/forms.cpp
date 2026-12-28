@@ -51,6 +51,7 @@ struct Rect {
     long left, top, right, bottom;
 };
 
+extern void *di_window;
 extern int last_control;
 extern int form_f_438548;
 extern Control *controls;
@@ -61,7 +62,7 @@ struct ControlType {
     void (*destroy)(Control *control);                                                              // +0x05
     char pad09[4];
     void (*help)(Control *control);                                                                 // +0x0d
-    char pad11[4];
+    void (*on_focus)(Control *control);                                                             // +0x11
     int (__stdcall *message)(void *window, unsigned int message, unsigned int wparam, long lparam); // +0x15
 };
 #pragma pack(pop)
@@ -505,4 +506,17 @@ void create_form(Control *form)
         last_control++;
     }
     last_control--;
+}
+
+// FUNCTION: MENU 0x411c50
+void handle_focused_control()
+{
+    if (GetFocus() != di_window) {
+        int i = get_focused_control();
+        if (i != -1) {
+            int type = controls[i].type;
+            if (control_types[type].on_focus)
+                control_types[type].on_focus(&controls[i]);
+        }
+    }
 }

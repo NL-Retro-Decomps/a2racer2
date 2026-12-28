@@ -5,8 +5,24 @@
 
 // FUNCTION: MENU 0x40d650
 void fatal_error(const char *fmt, ...);
+// FUNCTION: MENU 0x4130b0
+int handle_messages_2();
+int is_key_down(int key);
 
 extern int help_keys[10];
+
+// FUNCTION: MENU 0x40fde0
+int check_help_keys()
+{
+    for (int i = 0; i < 10; i++) {
+        if (help_keys[i] != -1 && is_key_down(help_keys[i])) {
+            while (is_key_down(help_keys[i]))
+                handle_messages_2();
+            return 1;
+        }
+    }
+    return 0;
+}
 
 // FUNCTION: MENU 0x40fe50
 int find_free_help_key()

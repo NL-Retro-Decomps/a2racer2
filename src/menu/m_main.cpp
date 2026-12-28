@@ -7,6 +7,8 @@ void trace(const char *fmt, ...);
 void fatal_error(const char *fmt, ...);
 // FUNCTION: MENU 0x40d6f0
 void flip();
+// FUNCTION: MENU 0x409c80
+int m_af_image(const char *file, int line, int anim, int frame);
 // FUNCTION: MENU 0x40a0e0
 void stop_sound_buffer(int *buf);
 // FUNCTION: MENU 0x40a1c0
@@ -30,7 +32,15 @@ void wait_vblank_or_input();
 void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
 void step_anim_1(void *a);
 void step_anim_0(void *b);
+void clip_blit_centered(int focus, int img, int x, int y, int flags);
 
+struct Rect {
+    long left, top, right, bottom;
+};
+// FUNCTION: MENU 0x40cfc0
+void print_centered_text(int focus, Rect r, void *font, const char *text);
+
+extern char font_stdfont[];
 extern int display_width;
 extern int display_height;
 
@@ -46,7 +56,11 @@ struct Options {
 struct SaveSlot {
     char pad00[0x16];
     int etappe;              // +0x16 (0x43ec3e - 0x43ec28)
-    char pad1a[0x218 - 0x1a];
+    char pad1a[0x08];
+    unsigned char device;    // +0x22 (0x43ec4a - 0x43ec28)
+    char pad23[0x08];
+    int damage;              // +0x2b (0x43ec53 - 0x43ec28)
+    char pad2f[0x218 - 0x2f];
 };
 #pragma pack(pop)
 
@@ -69,6 +83,39 @@ void wait_enter_up()
 {
     while (is_key_down(13))
         handle_messages_2();
+}
+
+// FUNCTION: MENU 0x406980
+void draw_main_damage(int focus)
+{
+    int frame = save_slots[check_slot(__FILE__, 159, active_slot)].damage / 10;
+    if (frame > 9)
+        frame = 9;
+    if (frame < 0 || frame > 9)
+        fatal_error("%s (%d) Damage frame incorrect: %d!", __FILE__, 171, frame);
+    int img = m_af_image(__FILE__, 175, 20, frame);
+    clip_blit_centered(focus, img, 349, 180, 2);
+}
+
+// FUNCTION: MENU 0x406a20
+void draw_main_headers(int focus)
+{
+    Rect r1 = { 195, 71, 610, 94 };
+    Rect r2 = { 195, 282, 459, 306 };
+    Rect r3 = { 475, 282, 610, 306 };
+    print_centered_text(focus, r1, font_stdfont, "Spelerinformatie");
+    print_centered_text(focus, r2, font_stdfont, "Volgende etappe");
+    print_centered_text(focus, r3, font_stdfont, "Besturing");
+}
+
+// FUNCTION: MENU 0x406c20
+void draw_main_control_icon(int focus)
+{
+    int dev = save_slots[check_slot(__FILE__, 249, active_slot)].device;
+    if (dev < 0 || dev >= 4)
+        fatal_error("%s (%d) Incorrect control: %d", __FILE__, 254, dev);
+    int img = m_af_image(__FILE__, 257, 21, dev);
+    clip_blit_centered(focus, img, 506, 333, 2);
 }
 
 // FUNCTION: MENU 0x407130

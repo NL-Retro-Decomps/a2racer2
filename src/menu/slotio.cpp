@@ -25,6 +25,20 @@ extern SaveSlot save_slots[9];
 extern int active_slot;
 void reset_slot(int slot);
 
+// FUNCTION: MENU 0x40b0f0
+int check_slot(const char *file, int line, int slot);
+
+// FUNCTION: MENU 0x40a6a0
+int count_used_slots()
+{
+    int n = 0;
+    for (int i = 0; i < 9; i++) {
+        if (save_slots[check_slot(__FILE__, 45, i)].f00)
+            n++;
+    }
+    return n;
+}
+
 // FUNCTION: MENU 0x40b060
 unsigned char check_highscore_etappe(unsigned char i, const char *file, int line)
 {
