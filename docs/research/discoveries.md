@@ -9697,3 +9697,6 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - Constants of the game that no code uses, for whoever works on these files next: 2, 0.5, 0.75 and -0.25 at 0x47f1c4 to 0x47f1d3 (`ai_main.cpp`, first used after
   `check_for_new_target_waypoint` and before `handle_basic_ai`, so by `calc_speed` or a neighbour; 0.5 is also used by `check_collision`), -10 and 9999.9 at 0x47fc2c
   and 0x47fc44 and 1e8 at 0x47fc58 (`bbox.cpp`).
+- `handle_wall_contact` 24 to 2 rows. CONFIRMED (0x449646): the game adds one shared 0.0 to both sums, so the compiler did not see a plain `+ 0.0f`, which it leaves out (23
+  spellings tried); `across.y * n.y`, with `across.y` a known 0, gives exactly that. That the first sum says `across.y * n.y` too is only the form that fits. The other gain is
+  the brackets of `restitution_of()`. Left: `n.x * across.x`, which ours loads the other way round; not the number of names, and not 530 orders and brackets of the two sums.

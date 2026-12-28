@@ -133,9 +133,11 @@ void handle_wall_contact(Contact *c)
     D3DVECTOR r = c->point * 0.1f;
     D3DVECTOR across(-r.z, 0.0f, r.x);
     D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral + across * yaw_rate_of(object);
-    float into = v.x * n.x + v.z * n.z + 0.0f;
-    float arm = (r.x * n.z + across.x * n.x) + 0.0f;
-    float j = -(into * (1.0 + vehicles[object].restitution));
+    // The game adds one and the same 0 to both, which the compiler makes of across.y * n.y. What the first
+    // one really said is not known.
+    float into = v.x * n.x + v.z * n.z + across.y * n.y;
+    float arm = (across.x * (n.x)) + (r.x * n.z) + n.y * across.y;
+    float j = -((1.0 + restitution_of(object)) * into);
     if (inverse_mass_of(object) != 0.0f || inverse_inertia_of(object) != 0.0f) {
         if (inverse_mass_of(object) != 0.0f)
             j /= inverse_mass_of(object);
