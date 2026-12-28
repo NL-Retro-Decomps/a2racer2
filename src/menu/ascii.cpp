@@ -41,7 +41,11 @@ struct Font {
     Glyph *glyphs;           // +0x68
     int pad6c;               // +0x6c
     int color;               // +0x70
-    char pad74[0x14];
+    int color2;              // +0x74
+    int pad78;               // +0x78
+    int color3;              // +0x7c
+    int pad80;               // +0x80
+    int height;              // +0x84
     int f88;                 // +0x88
     int f8c;                 // +0x8c
 };
@@ -52,6 +56,8 @@ extern int font_f88;
 
 // FUNCTION: MENU 0x40f580
 void draw_text(int surface, int x, int y, const char *text);
+// FUNCTION: MENU 0x40f6d0
+void __stdcall recolor_font(int from, int to);
 
 // FUNCTION: MENU 0x40ecb0
 int get_font_color()
@@ -124,6 +130,33 @@ int unlock_glyph(int c, void *data)
     return 0;
 }
 
+// FUNCTION: MENU 0x40f4f0
+void set_font_color(int color)
+{
+    if (color != current_font->color) {
+        recolor_font(current_font->color, color);
+        current_font->color = color;
+    }
+}
+
+// FUNCTION: MENU 0x40f520
+void set_font_color2(int color)
+{
+    if (color != current_font->color2) {
+        recolor_font(current_font->color2, color);
+        current_font->color2 = color;
+    }
+}
+
+// FUNCTION: MENU 0x40f550
+void set_font_color3(int color)
+{
+    if (color != current_font->color3) {
+        recolor_font(current_font->color3, color);
+        current_font->color3 = color;
+    }
+}
+
 // FUNCTION: MENU 0x40f670
 int print_text(int surface, int x, int y, const char *fmt, ...)
 {
@@ -146,4 +179,22 @@ int text_width(const char *text)
     if (n > 0)
         width += (n - 1) * current_font->f88;
     return width;
+}
+
+// FUNCTION: MENU 0x40f890
+int text_width_n(const char *text, int max_len)
+{
+    int n = strlen(text);
+    int width = 0;
+    if (n > max_len)
+        n = max_len;
+    for (int i = 0; i < n; i++)
+        width += current_font->glyphs[(unsigned char)text[i]].image->width;
+    return width + n * current_font->f88;
+}
+
+// FUNCTION: MENU 0x40f8f0
+int text_height(const char *text)
+{
+    return current_font->height;
 }
