@@ -210,6 +210,16 @@ footer {
   border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem;
 }
 footer p { margin: 0 0 .5rem; max-width: 52rem; }
+footer p.legal-notice {
+  margin: 0 0 .85rem; max-width: none; color: var(--ink); font-size: .92rem; line-height: 1.5;
+}
+.link-btn {
+  display: inline; min-height: 0; padding: .15rem 0; background: none; border: 0;
+  color: var(--link); font: inherit; text-decoration: underline; text-underline-offset: 2px;
+  cursor: pointer;
+}
+.link-btn:hover { background: none; text-decoration-thickness: 2px; }
+.link-btn:active { border: 0; }
 
 /* --- Playing: the game alone on black ------------------------------------- */
 
