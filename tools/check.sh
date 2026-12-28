@@ -14,7 +14,12 @@ src/check.sh > "$log" 2>&1 || { tail -n 20 "$log"; echo "FAILED  src/check.sh di
 python3 -I - "$log" <<'P'
 import re, sys
 log = open(sys.argv[1], errors='replace').read()
-now = {int(a, 16) for a in re.findall(r' MATCH at (0x[0-9a-f]+)', log)}
+# Some functions are compiled in more than one file. The last copy counts, as in progress.py, so that another
+# file's copy does not hide one that is lost.
+seen = {}
+for how, a in re.findall(r'  (MATCH at|differs from) (0x[0-9a-f]+)', log):
+    seen.setdefault(int(a, 16), []).append(how == 'MATCH at')
+now = {a for a, copies in seen.items() if copies[-1]}
 page = open('docs/progress/PROGRESS.md').read()
 rows = re.findall(r'^\| (0x[0-9A-F]+) \| `(.*?)` \| .*? \| (.*?) \|$', page, re.M)
 listed = {int(a, 16): (n, s == 'byte-identical') for a, n, s in rows}
@@ -24,6 +29,9 @@ lost = [a for a, (_, ok) in listed.items() if ok and a not in now]
 new = [a for a, (_, ok) in listed.items() if not ok and a in now]
 for a in lost:
     print('LOST    0x%06x %s' % (a, listed[a][0]))
+for a, copies in seen.items():
+    if a in listed and len(set(copies)) > 1:
+        print('COPIES  0x%06x %s: %d of %d match' % (a, listed[a][0], sum(copies), len(copies)))
 for a in new:
     print('NEW     0x%06x %s' % (a, listed[a][0]))
 done = len([a for a in listed if a in now])

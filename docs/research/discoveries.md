@@ -9743,3 +9743,19 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - That made "0 to 63 names" too short a test in the notes above. With 13 counts from 0 to 14,336 for all 19 near misses: 15 do not change; `in_reach` has 12 rows instead of 14
   with some counts (128, 256, 2048 and others), the two contact functions get worse with some, `c_mesh::prepare` 128 instead of 129 with one. `permute.py --sweep` now tries
   large counts too.
+
+## Session 88: what does not explain the near misses, and `c_mesh::prepare`
+
+- CONFIRMED (experiment): automatic inlining explains none of the 19 near misses. With `#pragma auto_inline` on or off in the whole file no function gets better, only
+  `handle_car_contact` gets worse with it on (761 rows); compiled without the functions behind them none gets better either.
+- CONFIRMED (experiment): neither do the options or the compiler's version. Tried on all 19: `/O2`, `/Ox` with and without `/Gy`, `/Oa`, `/Ow`, `/Op`, `/G4`, `/G6`, `/Os`, `/Zi`,
+  without `/GX`, and four of these with Service Pack 1 and 3. Only `c_mesh::prepare` and `in_reach` moved down (to 98 and 12), and neither matched.
+- `c_mesh::prepare` (0x454ab0) from 129 to 36 rows. The frame has the game's size now and both loops over the triangles fit but for one address (`[ecx + eax + 8]`).
+  LIKELY, by the rows: a vertex index is read as `indices[i * 3 + 1]`, not through a pointer; the product of two matrices is `a.m[k][j] * b.m[i][k]`; the turned corner is a local
+  of its own that is copied back; y is read back from the screen's vertex before z is stored.
+- It depends on the number of names before it too, in steps of 16 (68 rows with 0, 36 with 2 to 10 more). `<stdio.h>` in front of `<stdlib.h>` in `mesh.cpp`,
+  and not behind `prepare`, gives 36 and keeps `in_triangle_a` and `in_triangle_b`, which want another number. At the top of the file it costs `set_vertex` (17 rows).
+- `tools/check.sh` did not see that loss: `set_vertex` 0x463a80 is compiled in `inl3d.cpp` too, and any copy that matched was enough. Now the last copy counts, as in
+  `progress.py`, and it prints the functions of which only some copies match: `String::~String` 0x45f0e0 (1 of 3).
+- Left in it: `v` and the product stand in each other's place on the stack (where they are declared does not matter), our compiler reads x in both branches of
+  `corner_of` where the game joins them first, and the game takes the screen's vertex again before it stores `rhw`.

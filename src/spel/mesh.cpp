@@ -690,6 +690,7 @@ public:
 extern D3Device d3_device;
 
 #include <string.h>
+#include <stdio.h>
 #include <stdlib.h>
 // GLOBAL: SPEL 0x4ea4b8
 extern Matrix zero;
@@ -699,7 +700,7 @@ inline Matrix operator*(const Matrix &a, const Matrix &b)
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++)
             for (int k = 0; k < 4; k++)
-                m.m[i][j] += (b.m[i][k] * a.m[k][j]);
+                m.m[i][j] += a.m[k][j] * b.m[i][k];
     return m;
 }
 struct Vec4 {
@@ -765,14 +766,16 @@ void c_mesh::prepare()
     for (i = 0; i < screen_count; i++) {
         unsigned char inside = 1;
         Vec4 v(*corner_of(type, vertices, lvertices, i));
-        v = v * m;
+        Vec4 to = v * m;
+        v = to;
         float scale = half_width / v.w;
         screen[i].x = v.x * scale + half_width;
         if (outside(screen[i].x, display_width))
             inside = 0;
         screen[i].y = v.y * scale + half_height;
+        float y = screen[i].y;
         screen[i].z = v.z;
-        if (outside(screen[i].y, display_height))
+        if (outside(y, display_height))
             inside = 0;
         if (v.w < 1.0) {
             inside = 0;
@@ -801,10 +804,10 @@ void c_mesh::prepare()
     if (zbuffer_on) {
         int at = 0;
         for (i = 0; i < n; i++) {
-            short *t = &indices[i * 3];
-            int a = t[0];
-            int b = t[1];
-            int c = t[2];
+            int a, b, c;
+            a = indices[i * 3];
+            b = indices[i * 3 + 1];
+            c = indices[i * 3 + 2];
             if (flags[a] + flags[b] + flags[c]) {
                 drawn[at++] = a;
                 drawn[at++] = b;
@@ -816,10 +819,9 @@ void c_mesh::prepare()
         int count = 0;
         SortedTriangle *list = (SortedTriangle *)malloc(n * sizeof(SortedTriangle));
         for (i = 0; i < n; i++) {
-            short *t = &indices[i * 3];
-            int a = t[0];
-            int b = t[1];
-            int c = t[2];
+            int a = indices[i * 3];
+            int b = indices[i * 3 + 1];
+            int c = indices[i * 3 + 2];
             if (flags[a] + flags[b] + flags[c]) {
                 list[count].a = a;
                 list[count].b = b;
@@ -1057,7 +1059,6 @@ struct FileTriangle {
 };
 #pragma pack(pop)
 
-#include <stdio.h>
 // FUNCTION: SPEL 0x464ca0
 void trace(const char *fmt, ...);
 // FUNCTION: SPEL 0x46d8e0
