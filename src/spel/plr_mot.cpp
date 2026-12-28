@@ -165,17 +165,16 @@ float calc_top_speed(int object)
     float final_ratio = tuning(33);
     float efficiency = tuning(36);
     float radius = tuning(21);
-    float torque = tuning(23);
     float k = 2.653927813163482 * ratio * final_ratio / radius;
+    float torque = tuning(23);
     float max_revs = tuning(24);
+    float a = -((torque / (max_revs * max_revs)) * k * k * efficiency * final_ratio * ratio / radius + 0.5 * front * air * drag);
     float b = (torque / max_revs * k * 2.0f) * efficiency * final_ratio * ratio / radius;
-    float square = (torque / (max_revs * max_revs)) * k * k * efficiency * final_ratio * ratio / radius;
-    float a = -(square + 0.5 * front * air * drag);
-    float d = b * b - a * -1200.0f;
+    float d = b * b - 4.0f * a * 300.0f;
     if (d >= 0.0f) {
-        d = sqrt(d);
-        float x1 = (d - b) / (a + a);
-        float x2 = (-b - d) / (a + a);
+        double root = sqrt(d);
+        float x1 = (root - b) / (a + a);
+        float x2 = (-b - root) / (a + a);
         return x1 > x2 ? x1 : x2;
     }
     return 0.0f;

@@ -2,7 +2,7 @@
 """permute.py: try small rewrites of one function's source and keep those that bring it closer to the game.
 
 usage: .work/venv/bin/python -I tools/msvc/permute.py ADDR [--minutes N] [--jobs N] [--batch N] [--seed N]
-       [--names N] [--score] [--sweep]
+       [--names N] [--same-names] [--score] [--sweep]
 
 ADDR is the address in a `// FUNCTION: SPEL` annotation of a definition in src/spel. Run src/check.sh once
 before (the 3D library's headers come from its copy). Nothing in src/ changes: every improvement is
@@ -1604,6 +1604,10 @@ REWRITES = [(rw_swap_statements, 3), (rw_commute, 3), (rw_flip, 1), (rw_add_pare
             (rw_leaf_parens, 3), (rw_flag_if, 1), (rw_float_double, 1), (rw_declarators, 1)]
 
 
+# These put a local in or take one out, which moves the functions after it to another place (--same-names).
+NEW_NAMES = (rw_temp, rw_bool_cond)
+
+
 def mutate(src, rng, depth=3):
     for _ in range(rng.randint(1, depth)):
         for _ in range(10):
@@ -2056,6 +2060,7 @@ def main():
     ap.add_argument('--batch', type=int, default=24, help='versions in one compile (1: each alone)')
     ap.add_argument('--seed', type=int)
     ap.add_argument('--names', type=int, default=0, help='search with this many more names declared before the function')
+    ap.add_argument('--same-names', action='store_true', help='no rewrites that add or remove a local')
     ap.add_argument('--no-cleanup', action='store_true')
     ap.add_argument('--score', action='store_true', help='only print the score of the source as it is')
     ap.add_argument('--sweep', action='store_true', help='only print the rows with 0 to 63 more names before the function')
@@ -2067,6 +2072,8 @@ def main():
     pool = None
     try:
         JOB = Job(a.addr, tmp, a.names)
+        if a.same_names:
+            REWRITES[:] = [(f, w) for f, w in REWRITES if f not in NEW_NAMES]
         JOB.base, base_ok = JOB.whole(JOB.body0)
         if JOB.base is None:
             sys.exit(f'{JOB.path.name} does not compile, or the function is not in it:\n{base_ok}')
