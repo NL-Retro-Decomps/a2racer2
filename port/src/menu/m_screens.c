@@ -15,25 +15,92 @@
 
 /* ---- main (m_main.cpp) ---------------------------------------------------- */
 
-/* Port addition: "Over / Licentie" button below the Besturing panel on
- * SCR_MAIN, opening an in-game legal & attribution overlay (GPL-3.0-or-later
- * with section 7(b) attribution). */
-#define ABOUT_BTN_X 450
-#define ABOUT_BTN_Y 442
-#define ABOUT_BTN_W 164
-#define ABOUT_BTN_H 23
+/* Port addition: unobtrusive one-line legal notice at the bottom of SCR_MAIN
+ * ("NL Retro Decomps | GPL-3.0, geen garantie | Licentie & bron"), with
+ * clickable links opening in the system browser and a small panel for full
+ * licence & source details.  Never drawn during a race (a2view). */
+#define NOTICE_X    164
+#define NOTICE_Y    446
+#define NOTICE_H    18
+#define LINK_ORG_X  NOTICE_X
+#define LINK_ORG_W  (16 * 8) /* "NL Retro Decomps" */
+#define LINK_MID_X  (LINK_ORG_X + LINK_ORG_W)
+#define LINK_LIC_X  (LINK_MID_X + 28 * 8) /* " | GPL-3.0, geen garantie | " */
+#define LINK_LIC_W  (15 * 8) /* "Licentie & bron" */
+
 #define ABOUT_PX1   40
-#define ABOUT_PY1   68
+#define ABOUT_PY1   64
 #define ABOUT_PX2   600
-#define ABOUT_PY2   424
+#define ABOUT_PY2   428
+#define ABOUT_LNK_Y 318
+#define ABOUT_L1_X  64
+#define ABOUT_L1_W  (7 * 8)  /* "LICENSE" */
+#define ABOUT_L2_X  144
+#define ABOUT_L2_W  (9 * 8)  /* "NOTICE.md" */
+#define ABOUT_L3_X  240
+#define ABOUT_L3_W  (17 * 8) /* "Broncode (GitHub)" */
 #define ABOUT_CLS_X 238
-#define ABOUT_CLS_Y 376
+#define ABOUT_CLS_Y 378
 #define ABOUT_CLS_W 164
 #define ABOUT_CLS_H 23
+
+enum {
+    HOV_NONE = 0,
+    HOV_FOOTER_ORG,
+    HOV_FOOTER_LIC,
+    HOV_PANEL_LICENSE,
+    HOV_PANEL_NOTICE,
+    HOV_PANEL_SOURCE,
+    HOV_PANEL_CLOSE
+};
+
+#define REPO_URL "https://github.com/NL-Retro-Decomps/a2racer2"
 
 static int in_rect(int x, int y, int rx, int ry, int rw, int rh)
 {
     return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+}
+
+static void open_url(const char *url)
+{
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    SDL_OpenURL(url);
+#else
+    (void)url;
+#endif
+}
+
+/* Open a bundled license file from the build/install directory in the user's
+ * browser/viewer, falling back to the GitHub URL if not found locally. */
+static void open_doc(const char *rel, const char *fallback_url)
+{
+#ifndef A2_WEB
+    char *base = SDL_GetBasePath();
+    if (base) {
+        char path[1024];
+        snprintf(path, sizeof path, "%s%s", base, rel);
+        FILE *f = fopen(path, "rb");
+        if (f) {
+            fclose(f);
+            char uri[1100];
+            snprintf(uri, sizeof uri, "file://%s", path);
+            SDL_free(base);
+            open_url(uri);
+            return;
+        }
+        SDL_free(base);
+    }
+#else
+    (void)rel;
+#endif
+    open_url(fallback_url);
+}
+
+static void draw_link(m_canvas *c, const m_font *f, int x, int y, const char *s, int hovered)
+{
+    int ink = hovered ? 31 : 0x3a;
+    int w = m_text_ink(c, f, ink, x, y, s);
+    m_rect(c, x & ~1, y + f->h - 1, w, 1, (uint8_t)ink);
 }
 
 static void main_draw(menu *m, m_canvas *c)
@@ -87,10 +154,10 @@ static void main_draw(menu *m, m_canvas *c)
     m_draw_sprite(m, c, m_anim_frame(m, 21, m->career.slot[m->career.active][M_SLOT_DEVICE]), 506,
                   333);
 
-    /* port addition: About / Licence button (plates 151 / lit 152) */
-    m_draw_sprite(m, c, m->about_hover ? 152 : 151, ABOUT_BTN_X, ABOUT_BTN_Y);
-    m_text_centred(c, &m->a.font[M_FONT_SMALLBT], ABOUT_BTN_X, ABOUT_BTN_X + ABOUT_BTN_W,
-                   ABOUT_BTN_Y + 3, "Over / Licentie");
+    /* port addition: one-line legal & attribution notice at the bottom */
+    draw_link(c, std, LINK_ORG_X, NOTICE_Y, "NL Retro Decomps", m->about_hover == HOV_FOOTER_ORG);
+    m_text_ink(c, std, 31, LINK_MID_X, NOTICE_Y, " | GPL-3.0, geen garantie | ");
+    draw_link(c, std, LINK_LIC_X, NOTICE_Y, "Licentie & bron", m->about_hover == HOV_FOOTER_LIC);
 }
 
 static void new_player_yes(menu *m, int yes)
@@ -121,7 +188,8 @@ static void restart_career(menu *m)
 
 static void main_enter(menu *m)
 {
-    m->about_open = m->about_hover = m->about_close_hover = 0;
+    m->about_open = 0;
+    m->about_hover = HOV_NONE;
     /* 0x4076ea: Ctrl + Space + M held as the main menu opens sets the budget
      * to 700000 */
     const Uint8 *k = SDL_GetKeyboardState(NULL);
@@ -131,31 +199,62 @@ static void main_enter(menu *m)
     m_music_update(m);
 }
 
-static void main_hover(menu *m, int x, int y)
+static int main_about_hit(const menu *m, int x, int y)
 {
     if (m->about_open) {
-        m->about_hover = 0;
-        m->about_close_hover = in_rect(x, y, ABOUT_CLS_X, ABOUT_CLS_Y, ABOUT_CLS_W, ABOUT_CLS_H);
-        return;
+        if (in_rect(x, y, ABOUT_L1_X, ABOUT_LNK_Y, ABOUT_L1_W, NOTICE_H))
+            return HOV_PANEL_LICENSE;
+        if (in_rect(x, y, ABOUT_L2_X, ABOUT_LNK_Y, ABOUT_L2_W, NOTICE_H))
+            return HOV_PANEL_NOTICE;
+        if (in_rect(x, y, ABOUT_L3_X, ABOUT_LNK_Y, ABOUT_L3_W, NOTICE_H))
+            return HOV_PANEL_SOURCE;
+        if (in_rect(x, y, ABOUT_CLS_X, ABOUT_CLS_Y, ABOUT_CLS_W, ABOUT_CLS_H))
+            return HOV_PANEL_CLOSE;
+        return HOV_NONE;
     }
-    m->about_close_hover = 0;
-    m->about_hover = in_rect(x, y, ABOUT_BTN_X, ABOUT_BTN_Y, ABOUT_BTN_W, ABOUT_BTN_H);
+    if (in_rect(x, y, LINK_ORG_X, NOTICE_Y, LINK_ORG_W, NOTICE_H))
+        return HOV_FOOTER_ORG;
+    if (in_rect(x, y, LINK_LIC_X, NOTICE_Y, LINK_LIC_W, NOTICE_H))
+        return HOV_FOOTER_LIC;
+    return HOV_NONE;
+}
+
+static void main_hover(menu *m, int x, int y)
+{
+    m->about_hover = main_about_hit(m, x, y);
 }
 
 static int main_click(menu *m, int x, int y)
 {
+    int h = main_about_hit(m, x, y);
     if (m->about_open) {
-        if (in_rect(x, y, ABOUT_CLS_X, ABOUT_CLS_Y, ABOUT_CLS_W, ABOUT_CLS_H) ||
+        if (h == HOV_PANEL_LICENSE) {
+            open_doc("LICENSE", REPO_URL "/blob/main/LICENSE");
+            return 1;
+        }
+        if (h == HOV_PANEL_NOTICE) {
+            open_doc("NOTICE.md", REPO_URL "/blob/main/NOTICE.md");
+            return 1;
+        }
+        if (h == HOV_PANEL_SOURCE) {
+            open_url(REPO_URL);
+            return 1;
+        }
+        if (h == HOV_PANEL_CLOSE ||
             !in_rect(x, y, ABOUT_PX1, ABOUT_PY1, ABOUT_PX2 - ABOUT_PX1, ABOUT_PY2 - ABOUT_PY1)) {
             m->about_open = 0;
-            m->about_close_hover = 0;
+            m->about_hover = HOV_NONE;
             return 1;
         }
         return 0;
     }
-    if (in_rect(x, y, ABOUT_BTN_X, ABOUT_BTN_Y, ABOUT_BTN_W, ABOUT_BTN_H)) {
+    if (h == HOV_FOOTER_ORG) {
+        open_url(REPO_URL);
+        return 1;
+    }
+    if (h == HOV_FOOTER_LIC) {
         m->about_open = 1;
-        m->about_hover = 0;
+        m->about_hover = HOV_NONE;
         return 1;
     }
     return 0;
@@ -166,14 +265,14 @@ static int main_key(menu *m, int sym)
     if (m->about_open) {
         if (sym == SDLK_ESCAPE || sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_l) {
             m->about_open = 0;
-            m->about_close_hover = 0;
+            m->about_hover = HOV_NONE;
             m_sfx(m, "klik.wav");
         }
         return 1;
     }
     if (sym == SDLK_l) {
         m->about_open = 1;
-        m->about_hover = 0;
+        m->about_hover = HOV_NONE;
         m_sfx(m, "klik.wav");
         return 1;
     }
@@ -191,17 +290,21 @@ static void main_overlay(menu *m, m_canvas *c)
     if (m_sprite_get(&m->a, m_anim_frame(m, 56, 0), &p) == 0)
         m_blit_stretch(c, &p, ABOUT_PX1, ABOUT_PY1, ABOUT_PX2, ABOUT_PY2);
     const m_font *std = &m->a.font[M_FONT_STD];
-    m_text_centred(c, std, ABOUT_PX1, ABOUT_PX2, ABOUT_PY1 + 18, "Over / Licentie");
-    m_text_ink(c, std, 0x3a, 64, 122, "Based on the A2 Racer II decompilation by NL Retro Decomps");
-    m_text_ink(c, std, 0x3a, 64, 141, "https://github.com/NL-Retro-Decomps/a2racer2");
-    m_text_ink(c, std, 31, 64, 170, "Copyright (C) 2026 The a2racer2 contributors");
-    m_text_ink(c, std, 31, 64, 189, "Licentie: GNU GPL v3 of later (GPL-3.0-or-later)");
-    m_text_ink(c, std, 31, 64, 208, "Naamsvermelding onder GPL 7(b): zie NOTICE.md");
-    m_text_ink(c, std, 31, 64, 227, "Zonder enige garantie (WITHOUT ANY WARRANTY).");
-    m_text_ink(c, std, 31, 64, 256, "Broncode: https://github.com/NL-Retro-Decomps/a2racer2");
-    m_text_ink(c, std, 31, 64, 275, "Licentie: LICENSE, NOTICE.md, LICENSES/MIT.txt");
-    m_text_ink(c, std, 31, 64, 304, "Originele speldata: eigendom van de rechthebbenden.");
-    m_draw_sprite(m, c, m->about_close_hover ? 152 : 151, ABOUT_CLS_X, ABOUT_CLS_Y);
+    m_text_centred(c, std, ABOUT_PX1, ABOUT_PX2, ABOUT_PY1 + 16, "Licentie & bron");
+    m_text_ink(c, std, 0x3a, 64, 114, "Based on the A2 Racer II decompilation by NL Retro Decomps");
+    m_text_ink(c, std, 0x3a, 64, 133, REPO_URL);
+    m_text_ink(c, std, 31, 64, 162, "Copyright (C) 2026 The a2racer2 contributors");
+    m_text_ink(c, std, 31, 64, 181, "Licentie: GNU GPL v3 of later (GPL-3.0-or-later)");
+    m_text_ink(c, std, 31, 64, 200, "Naamsvermelding onder GPL 7(b): zie NOTICE.md");
+    m_text_ink(c, std, 31, 64, 219, "Vrij te verspreiden en aan te passen onder de GPL.");
+    m_text_ink(c, std, 31, 64, 238, "Zonder enige garantie (WITHOUT ANY WARRANTY).");
+    m_text_ink(c, std, 31, 64, 267, "Originele speldata: eigendom van de rechthebbenden.");
+    m_text_ink(c, std, 31, 64, 296, "Open in browser:");
+    draw_link(c, std, ABOUT_L1_X, ABOUT_LNK_Y, "LICENSE", m->about_hover == HOV_PANEL_LICENSE);
+    draw_link(c, std, ABOUT_L2_X, ABOUT_LNK_Y, "NOTICE.md", m->about_hover == HOV_PANEL_NOTICE);
+    draw_link(c, std, ABOUT_L3_X, ABOUT_LNK_Y, "Broncode (GitHub)",
+              m->about_hover == HOV_PANEL_SOURCE);
+    m_draw_sprite(m, c, m->about_hover == HOV_PANEL_CLOSE ? 152 : 151, ABOUT_CLS_X, ABOUT_CLS_Y);
     m_text_centred(c, &m->a.font[M_FONT_SMALLBT], ABOUT_CLS_X, ABOUT_CLS_X + ABOUT_CLS_W,
                    ABOUT_CLS_Y + 3, "SLUITEN");
 }
