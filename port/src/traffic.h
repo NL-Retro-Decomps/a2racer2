@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Traffic cars driving the .dmp lane graph.
  *
  * The graph is the game's own driving line: three or more lanes per

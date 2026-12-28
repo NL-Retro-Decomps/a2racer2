@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Differential test: the port's new-AI vehicle (port/src/ai_car.c, with
 drive.c, built with -DA2_DRIVE_TEST into a shared library) against the
 original functions in spel.dat, run under Unicorn on the same random states.

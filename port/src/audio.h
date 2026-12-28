@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Sound effects, after snd_main.cpp.
  *
  * The original plays everything through DirectSound buffers, addressed by an

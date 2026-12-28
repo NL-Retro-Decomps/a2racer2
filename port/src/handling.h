@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The vehicle physics model at VA 0x484B18 in spel.dat.
  *
  * 16 records of 238 bytes: `char name[14]` then 56 fields.  Unlike CARS.DAT,

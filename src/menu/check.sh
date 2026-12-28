@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Compile each module of src/menu/ (src/menu/*.cpp, sharing src/menu/menu.h) with the game's
 # compiler and options (Visual C++ 5.0, cl /O2 /Ob2 /ML; docs/COMPILER.md) into
 # .work/src/menu/<module>.obj, and compare every annotated function with menu.dat

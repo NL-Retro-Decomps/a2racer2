@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Run a Visual C++ 5.0 (RTM) tool under Wine: the toolchain spel.dat and menu.dat were built with.
 #   tools/msvc5.sh CL /nologo /c /O2 /ML FOO.CPP
 #   tools/msvc5.sh LINK ...      (also DUMPBIN, LIB, EDITBIN)

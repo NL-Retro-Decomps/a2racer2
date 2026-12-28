@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The screens.  Slide-in delays are the add_animated_button arguments of each
  * screen's builder (main 0x4071be..0x4072d6: 0 2 2 4 6 8 10; controls
  * 0x40322e/0x403256; garage 0x403b3e..0x403b8e; standings 0x40551e; showroom

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* A Smacker 2 (SMK2) decoder for the menu's videos (intro, win, lose, exit:
  * 320x240, 8-bit palette, 15 fps, one 22050 Hz mono track, 8- or 16-bit).
  *

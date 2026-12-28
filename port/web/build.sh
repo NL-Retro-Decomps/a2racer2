@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Build the WebAssembly port: the menu and the race as one program
 # (port/web/out/a2racer2.{html,js,wasm}).  The C sources are the desktop
 # port's own, taken from CMakeLists.txt; the web-only parts are behind

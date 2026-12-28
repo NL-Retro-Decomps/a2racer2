@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """show.py: disassemble functions of a game's code, with strings, floats and known names resolved.
 
 usage: show.py PROG 0xADDR [0xADDR...]      the function(s) starting there (spel_funcs.tsv)

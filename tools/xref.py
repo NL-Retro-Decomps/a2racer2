@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Every instruction in spel.dat's .text that names an absolute address.
 
 Usage: xref.py <spel.dat> 0x<addr> [0x<addr> ...]

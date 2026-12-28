@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Run handle_basic_ai's helpers (traffic driving) symbolically.
 
   0x406fd0(obj, wp, ai)        the yaw rate toward waypoint `wp`

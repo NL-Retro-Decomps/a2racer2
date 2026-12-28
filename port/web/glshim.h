@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Web build only (force-included by web/build.sh): the few fixed-function
  * calls Emscripten's LEGACY_GL_EMULATION does not give us.
  *

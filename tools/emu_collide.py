@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Symbolic trace of spel.dat's object-object collision response 0x448eb0
 .  Two objects with symbolic mass terms (+0x60, +0x64), local
 velocity (+0x6c..+0x74) and yaw rate (+0x7c), headings 0 (so local = world),

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Compare two position -> chunk lookups on a track's waypoints.
 
   nearest  the port's old a2_scene_nearest_chunk: the chunk whose position is

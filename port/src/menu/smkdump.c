@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* smkdump: decode a Smacker file with msmacker.c, for checking it against
  * another decoder (ffmpeg's): every frame as <outdir>/NNN.ppm and track 0's
  * audio, raw, to <audio.raw>.

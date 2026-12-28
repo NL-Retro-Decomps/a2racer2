@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: log the start countdown's 3D text spawns.
 # Breaks on 0x417140(text, pos[3], dir[3], style) and writes the arguments
 # and the player car's position (node +0x50) to OUT.  Run as gdb_count.py.

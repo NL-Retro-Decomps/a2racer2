@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Per-track map files (etappe0..6).  Layouts in
  * docs/reference/file-formats.md; all five parse byte-exactly.
  *

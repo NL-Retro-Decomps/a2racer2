@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Run the finish flag's mesh builder (0x41ad40) and wave (0x41ac00) under
 Unicorn and print the vertex grid.  The mesh is 16 triangle
 strips of 34 D3DLVERTEX (x, y, z, reserved, colour, specular, u, v) from

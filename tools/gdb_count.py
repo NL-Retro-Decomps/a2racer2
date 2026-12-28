@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: count breakpoint hits in a running spel.dat
 # under winedbg --gdb without stopping.  Run as:
 #   gdb -q -batch -ex "python PORT='<port>'; OUT='counts.txt'; SECS=60" -x gdb_count.py

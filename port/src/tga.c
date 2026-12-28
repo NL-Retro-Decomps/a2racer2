@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Truevision TGA decoder: uncompressed (type 2) and RLE (type 10) true-colour.
  * Every TGA the game ships is type 2, 24 bpp (one is 32 bpp). */
 #include "image.h"

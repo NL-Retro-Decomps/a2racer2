@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Concrete fits of the object-object collision response 0x448eb0.
 Run from the repo root: fit_collide.py (reads .work/game/spel.dat)."""
 import math,struct,sys

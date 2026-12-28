@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """`CARS.DAT`: player-car performance table.
 
 Layout is CONFIRMED from the reader in `init_player_car` (plr_car.cpp,

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: sample the new AI model's records in a
 # running spel.dat under winedbg --gdb, without stopping the game.  A
 # breakpoint on 0x408ed0 (once a frame) dumps, every EVERY-th frame, the

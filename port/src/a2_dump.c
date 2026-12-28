@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* a2_dump: prints what the C parsers see, so their output can be diffed
  * against the Python tools in a2tools/ (which were validated against the game's
  * own runtime logs). */

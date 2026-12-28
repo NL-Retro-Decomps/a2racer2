@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: put the original's racer cut-in (racer
 # state 2) on the record.  Every frame, before the transition pass (0x403340),
 # the player is held BACK units behind the leading racer (rank 0), at its

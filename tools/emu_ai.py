@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Run spel.dat's init_ai_states (0x405bc0) under Unicorn and dump the 16
 AI behaviour records it builds, for HARD and EASY.  Needs `pip install unicorn`.
 Usage: python3 emu_ai.py [path/to/spel.dat]"""

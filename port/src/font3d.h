@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The game's 3D font.
  *
  * `FONT3D_ANIM` has 49 frames, each a `LTR_*.d3d` mesh textured with

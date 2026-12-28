@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # gdb Python script: follow the banner slot against the game
 # mode in a running spel.dat under winedbg --gdb.  A breakpoint on 0x408ed0
 # (once a frame) logs every change of the game mode 0x4d9a7c, the HUD-off

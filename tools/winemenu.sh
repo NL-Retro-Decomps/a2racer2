@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Drive the original menu.dat under Wine on a private Xvfb, for reference
 # captures.  Never touches the user's display.
 #
@@ -41,5 +44,5 @@ stop)
         tr '\0' ' ' </proc/$p/cmdline | grep -q " $D " && kill "$p"
     done
     ;;
-*) sed -n 2,14p "$0"; exit 1 ;;
+*) sed -n 5,17p "$0"; exit 1 ;;
 esac

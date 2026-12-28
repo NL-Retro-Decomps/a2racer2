@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """The two position -> chunk lookups of chunk_lookup.py, off the waypoints
 (open question 60).  For every chunk i it samples 5 points along
 i -> i+1 and 17 lateral offsets (-80..80 units along the chunk's right

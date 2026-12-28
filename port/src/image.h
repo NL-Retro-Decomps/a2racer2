@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Decoded 32-bit RGBA image, plus PCX and TGA decoders.
  *
  * Both formats appear inside the IMG archives.  PCX entries are 8-bit and

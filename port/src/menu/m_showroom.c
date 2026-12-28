@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The showroom (m_kopen.cpp): trade the car in for another.
  *
  * - The candidates are the six cars other than the player's, in car order,

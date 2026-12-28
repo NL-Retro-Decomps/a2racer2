@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Tyre smoke, after gfx_wolk.cpp (Game.ini's "clouds").
  *
  * While the player's skid intensity is 4 or more the original spawns, every

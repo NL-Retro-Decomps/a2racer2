@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The menu's 640x480 8-bit canvas: the original draws everything into a
  * DirectDraw surface in the menu palette, so the port does the same and only
  * converts to RGB on the way to the screen. */

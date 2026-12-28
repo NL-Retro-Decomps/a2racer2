@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* language.ini: the game's own UI strings.
  *
  * [SETTINGS] LANGUAGE selects 0=Dutch, 1=English, 2=German, and TEXT_COUNT says

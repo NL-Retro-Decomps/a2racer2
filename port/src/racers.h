@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The CPU racers you are actually racing against.
  *
  * These are distinct from `traffic.c`: traffic exists to be overtaken and is

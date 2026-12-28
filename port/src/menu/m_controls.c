@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The controls screen (m_bediening.cpp).
  *
  * - Four device tiles (anims 12..15, frames available / selected / crossed)

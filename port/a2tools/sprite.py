@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Skelet2D sprite entries (the RC.IMG / MENURC.IMG archives).
 
 These two archives use the *binary* IND index (u16 count + count x u32 offsets;

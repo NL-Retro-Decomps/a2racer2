@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Tables read straight out of menu.dat (v1.01, PE timestamp 0x363DD150), the
  * way the race reads its sound names out of spel.dat: the screens' form
  * layouts, the sprite animations and the car list.  Addresses are recorded

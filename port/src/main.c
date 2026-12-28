@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* a2view: free-fly viewer for an A2 Racer II stage.
  *
  *   a2view <datadir> [etappe0] [--start-chunk N] [--atlas NAME.tga]

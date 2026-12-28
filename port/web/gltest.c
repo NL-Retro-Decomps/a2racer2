@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The a2racer2 contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* Probe what Emscripten's LEGACY_GL_EMULATION does with the port's GL usage.
  * Five panels left to right:
  *   1 immediate-mode coloured quad

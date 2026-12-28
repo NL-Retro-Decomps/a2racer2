@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The a2racer2 contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Track file parsers (etappe*.rmp/.pmp/.cmp/.dmp/.omp/.pth).
 
 All five map formats are CONFIRMED: their structure is taken from the loaders in
