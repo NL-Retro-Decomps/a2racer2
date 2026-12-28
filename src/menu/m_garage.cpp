@@ -1,4 +1,5 @@
 // m_garage.cpp: garage/repairs menu screen.
+#include <string.h>
 #pragma auto_inline(off)
 
 // FUNCTION: MENU 0x40d4b0
@@ -200,7 +201,7 @@ void draw_garage_item_btn(int focus, int item, int frame, int price)
 {
     int sfx = -1;
     Rect out;
-    char buf[40];
+    char buf[64];
     if (item < 0 || item >= 6)
         fatal_error("%s (%d) Incorrect button nr: %d", __FILE__, 163, item);
     int max_frames = anims[garage_items[item].anim].count;
@@ -220,7 +221,7 @@ void draw_garage_item_btn(int focus, int item, int frame, int price)
         set_font_color(58);
         wsprintfA(buf, "Fl %d", price);
         get_centered_text(r, &out, font_stdfont, buf);
-        print_text(focus, out.left, garage_items[item].y + img_h - 20, buf);
+        print_text(focus, out.left, garage_items[item].y + (img_h - 20), buf);
     }
     set_font_color(old_color);
 }
@@ -370,7 +371,9 @@ void draw_garage_items(int force_clear)
     check_slot(__FILE__, 557, active_slot);
     int stats[4];
     calc_car_stats(stats, 4);
-    if (++garage_bar_frame >= anims[54].count)
+    int max_frames = anims[54].count;
+    garage_bar_frame++;
+    if (garage_bar_frame >= max_frames)
         garage_bar_frame = 0;
     for (int i = 0; i < 4; i++) {
         if (garage_items[garage_selected_item].deltas[i])

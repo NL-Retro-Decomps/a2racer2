@@ -192,9 +192,9 @@ void play_help(HelpEntry *entries, int backup_surf)
     int last = get_last_control();
     if (!last)
         fatal_error(" %s(%d) : (play_help) empty form or no form is active ", "C:\\work\\winlib\\Help.cpp", 252);
-    int snd = backup_surf;
+    int snd;
     while (entries->control != -1 && !aborted) {
-        clear_help_screen(aborted);
+        clear_help_screen(0);
         if (entries->control < 0 || entries->control > last)
             fatal_error(" %s(%d) : (play_help) illegal form index found (%d)", "C:\\work\\winlib\\Help.cpp", 261, entries->control);
         snd = play_help_sound(entries->sound, 0);

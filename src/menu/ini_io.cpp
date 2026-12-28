@@ -138,8 +138,8 @@ extern GarageItem garage_items[6];
 // FUNCTION: MENU 0x401610
 void load_garage_items_ini()
 {
-    char key[20];
     float ranges[4][2] = { { 100.0f, 300.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f } };
+    char key[30];
     set_ini_filename("garage.ini");
     for (int item = 0; item < 6; item++) {
         for (int car = 0; car < 7; car++) {
@@ -269,7 +269,7 @@ void read_player_damage()
 // FUNCTION: MENU 0x401d30
 void read_racers_ini()
 {
-    char key[4];
+    char key[8];
     char line[200];
     int etappe = save_slots[check_slot(__FILE__, 498, active_slot)].etappe + 1;
     set_ini_filename("game.ini");

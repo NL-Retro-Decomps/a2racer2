@@ -236,13 +236,14 @@ void __stdcall recolor_font(int from, int to)
                 break;
             case 1:
                 {
-                    unsigned short from16 = (unsigned short)convert_color(from, 8);
-                    unsigned short to16 = (unsigned short)convert_color(to, 8);
+                    int from16 = convert_color(from, 8);
+                    int to16 = convert_color(to, 8);
                     for (int y = 0; y < current_font->glyphs[c].image->height; y++) {
                         unsigned short *p = (unsigned short *)buf;
                         for (int x = 0; x < current_font->glyphs[c].image->width; x++) {
-                            if (p[x] == from16)
-                                p[x] = to16;
+                            if (*p == (unsigned short)from16)
+                                *p = (unsigned short)to16;
+                            p++;
                         }
                         buf += pitch;
                     }

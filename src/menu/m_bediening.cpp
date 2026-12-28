@@ -380,8 +380,7 @@ void draw_sensitivity_ctrl(int focus, int enabled)
     set_font(font_stdfont);
     int old_color = get_font_color();
     if (enabled) {
-        int sens = save_slots[check_slot(__FILE__, 648, active_slot)].sensitivity;
-        draw_slider(focus, sens_slider_def, sens_ctrl, sens);
+        draw_slider(focus, sens_slider_def, sens_ctrl, save_slots[check_slot(__FILE__, 648, active_slot)].sensitivity);
         set_font_color(63);
     } else {
         set_font_color(100);

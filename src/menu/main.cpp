@@ -96,23 +96,19 @@ extern Options options;
 void init_sound_lib()
 {
     set_ini_filename("RASER.INI");
-    if (!read_ini_value_setting("SOUND", "ON")) {
-        options.music_on = 0;
-        options.sfx_on = 0;
-        return;
-    }
-    switch (helpdesk_sndfrt) {
-    case 0:
-        trace("Setting Sound lib, BEST AS POSSIBLE\n");
-        switch (init_sound_mode(40, 9)) {
-        case 11001:
-            trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 111);
-            break;
-        case 11002:
-            switch (init_sound_mode(40, 2)) {
+    if (read_ini_value_setting("SOUND", "ON")) {
+        switch (helpdesk_sndfrt) {
+        case 0:
+            trace("Setting Sound lib, BEST AS POSSIBLE\n");
+            switch (init_sound_mode(40, 9)) {
             case 11001:
-                trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 118);
+                trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 111);
                 break;
+            case 11002:
+                switch (init_sound_mode(40, 2)) {
+                case 11001:
+                    trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 118);
+                    break;
                 case 11002:
                     switch (init_sound_mode(40, 12)) {
                     case 11001:
@@ -149,8 +145,12 @@ void init_sound_lib()
             }
             break;
         }
-    options.music_on = 0;
-    options.sfx_on = 0;
+        options.music_on = 0;
+        options.sfx_on = 0;
+    } else {
+        options.music_on = 0;
+        options.sfx_on = 0;
+    }
 }
 
 // FUNCTION: MENU 0x409870
