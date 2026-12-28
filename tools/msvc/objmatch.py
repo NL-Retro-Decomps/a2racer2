@@ -223,6 +223,8 @@ def compare(img, ob, sec, start, end, addr, where, inferred, path=''):
                 probs.append('%s: the game has 0x%x, ours is at 0x%x' % (sym.name, target, addr + sym.value - start))
             continue
         lit = const_bytes(ob, sym, addend if typ == coff.REL_DIR32 else 0)
+        if lit is not None and sym.name.startswith('$T') and o >= 2 and ours[o - 2] in (0xd8, 0xd9):
+            lit = lit[:4]           # the instruction reads a float: what stands after it is another constant or padding
         if name in where:
             if where[name] != target:
                 probs.append('%s: the game has 0x%x, the annotation 0x%x' % (name, target, where[name]))

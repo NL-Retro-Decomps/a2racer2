@@ -9671,3 +9671,9 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   `calc_top_speed` goes from 37 rows to 33 unchanged. With the real headers `<ctype.h>` and `<stdarg.h>` only `engine_forces` is lost (15 rows) and `drive_player_2` has 13.
   LIKELY the order of the locals in `engine_forces` was fitted to the wrong surroundings, so that is the next thing to vary there.
 - `drive_player_2`: brackets round `yaw_rate` in `pull` take it from 11 rows to 9 in its present file, and to 8 inside `plr_mot.cpp`.
+- `plr_mot.cpp` is now in address order and has `drive_player_2` in it; `plr_two.cpp` is gone. All its other functions match without extra names or headers:
+  `calc_top_speed` and `drive_player_2` need about 32 names fewer before them than the later functions, so the globals and small functions that only later
+  functions use stand below them, and prototypes nobody needs are left out. `calc_top_speed` 37 to 33 rows, `drive_player_2` 9 to 8. That these very declarations
+  stood there is not shown, only that a layout like it fits. The guess above about `engine_forces` was wrong: its code was right, only its place was not.
+- `objmatch.py` compares only 4 bytes of a constant that is read as a float. It took the 0.5 at 0x47f358 for wrong, since the game has another constant (the unused 0.125)
+  after it where our object has padding.
