@@ -104,8 +104,8 @@ void read_movie_settings()
 // FUNCTION: MENU 0x4014c0
 void load_garage_ini()
 {
-    char key[20];
     float ranges[4][2] = { { 100.0f, 300.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f } };
+    char key[30];
     set_ini_filename("garage.ini");
     for (int car = 0; car < 7; car++) {
         wsprintfA(key, "car%d", car + 1);
@@ -222,8 +222,8 @@ void write_input_ini()
     const char *names[6] = { "LEFT", "RIGHT", "UP", "DOWN", "EXTRA1", "EXTRA2" };
     set_ini_filename("game.ini");
     for (int i = 0; i < 6; i++) {
-        int *keys = save_slots[check_slot(__FILE__, 376, active_slot)].keys;
-        write_ini_value_setting("INPUT", names[i], keys[check_key(__FILE__, 376, i)]);
+        write_ini_value_setting("INPUT", names[i],
+            save_slots[check_slot(__FILE__, 376, active_slot)].keys[check_key(__FILE__, 376, i)]);
     }
     switch (save_slots[check_slot(__FILE__, 380, active_slot)].device) {
     case 0:
@@ -301,6 +301,33 @@ void read_racers_ini()
                        [check_highscore_place(place, __FILE__, 539)]
             .time = time_ms / 1000;
     }
+}
+
+// FUNCTION: MENU 0x401ff0
+void read_game_ini_b()
+{
+    int etappe = save_slots[check_slot(__FILE__, 558, active_slot)].etappe + 1;
+    set_ini_filename("game.ini");
+    save_slots[check_slot(__FILE__, 562, active_slot)].money = read_ini_value_setting("PLAYER", "money");
+    if (save_slots[check_slot(__FILE__, 564, active_slot)].money < 0)
+        save_slots[check_slot(__FILE__, 566, active_slot)].money = 0;
+    if (save_slots[check_slot(__FILE__, 568, active_slot)].money > 999999)
+        save_slots[check_slot(__FILE__, 570, active_slot)].money = 999999;
+    int tracktime = read_ini_value_setting("PLAYER", "tracktime");
+    int position = read_ini_value_setting("PLAYER", "position");
+    save_slots[check_slot(__FILE__, 578, active_slot)]
+        .highscores[check_highscore_etappe(etappe, __FILE__, 578)]
+                   [check_highscore_place(position, __FILE__, 578)]
+        .car = (unsigned char)save_slots[check_slot(__FILE__, 578, active_slot)].car;
+    strcpy(save_slots[check_slot(__FILE__, 579, active_slot)]
+               .highscores[check_highscore_etappe(etappe, __FILE__, 579)]
+                          [check_highscore_place(position, __FILE__, 579)]
+               .name,
+           save_slots[check_slot(__FILE__, 579, active_slot)].name);
+    save_slots[check_slot(__FILE__, 580, active_slot)]
+        .highscores[check_highscore_etappe(etappe, __FILE__, 580)]
+                   [check_highscore_place(position, __FILE__, 580)]
+        .time = tracktime / 1000;
 }
 
 // FUNCTION: MENU 0x402330

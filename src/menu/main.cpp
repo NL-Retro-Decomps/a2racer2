@@ -1,5 +1,8 @@
 // main.cpp: menu application helpers and entry point.
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 #pragma auto_inline(off)
 
@@ -160,6 +163,183 @@ void advance_etappe()
         won_game_flag = 1;
         save_slots[check_slot(__FILE__, 193, active_slot)].etappe++;
     }
+}
+
+// FUNCTION: MENU 0x401220
+int run_a2menu(int first);
+// FUNCTION: MENU 0x401480
+void read_movie_settings();
+// FUNCTION: MENU 0x401ad0
+void read_active_save_game();
+// FUNCTION: MENU 0x401cc0
+void write_all_game_settings();
+// FUNCTION: MENU 0x402390
+void read_race_results();
+// FUNCTION: MENU 0x4023a0
+int read_player_finished();
+// FUNCTION: MENU 0x402410
+void read_all_menu_settings();
+// FUNCTION: MENU 0x4074e0
+void stop_menu_music_buf();
+// FUNCTION: MENU 0x407500
+void start_menu_music_buf();
+// FUNCTION: MENU 0x408b00
+void init_options(void *opt);
+// FUNCTION: MENU 0x409e10
+void init_anims(int mode);
+// FUNCTION: MENU 0x409e80
+int load_menu_anims();
+// FUNCTION: MENU 0x409f20
+void unload_menu_anims();
+// FUNCTION: MENU 0x40a0a0
+void play_intro_movie();
+// FUNCTION: MENU 0x40a0b0
+void play_exit_movie();
+// FUNCTION: MENU 0x40aeb0
+void sort_slot_highscores();
+// FUNCTION: MENU 0x40b120
+void save_slot();
+// FUNCTION: MENU 0x40b6c0
+void init_slots();
+// FUNCTION: MENU 0x40d490
+void set_4eac10(int a, int b);
+// FUNCTION: MENU 0x40d540
+void exit_xvga();
+// FUNCTION: MENU 0x40d6f0
+void flip();
+// FUNCTION: MENU 0x40d7f0
+void set_init_variable(int var, int val, int extra);
+// FUNCTION: MENU 0x40e420
+void clear_screen(int focus, int color);
+// FUNCTION: MENU 0x40e9a0
+int init_xvga_lib(void *hinst, int ncmd, const char *cls, const char *title);
+// FUNCTION: MENU 0x40f920
+void init_help_grid();
+// FUNCTION: MENU 0x40fef0
+void set_mouse_type(int type);
+// FUNCTION: MENU 0x40ff40
+void init_mouse();
+// FUNCTION: MENU 0x410160
+void mouse_off();
+// FUNCTION: MENU 0x4101a0
+void set_mouse_anim(int a, int b, int c);
+void set_cd_error_msg(const char *msg);
+void find_cd_drive(const char *dir, const char *file);
+char *make_cd_path(char *buf, const char *name);
+int init_fileio(const char *ind, const char *img);
+void init_controls();
+void set_sound_flag(int flag);
+void disable_all_mem_images();
+void exit_fileio();
+void exit_sound();
+
+extern char cd_img_path[];
+extern char cd_ind_path[];
+
+struct WinMsg {
+    void *hwnd;
+    unsigned int message;
+    unsigned int wParam;
+    long lParam;
+    unsigned long time;
+    long pt_x, pt_y;
+};
+
+// FUNCTION: MENU 0x4098f0
+int __stdcall WinMain(void *hInstance, void *hPrevInstance, char *lpCmdLine, int nCmdShow)
+{
+    WinMsg msg;
+    _strupr(lpCmdLine);
+    read_helpdesk_ini();
+    if (helpdesk_debugon)
+        set_4eac10(0, 1);
+    else
+        set_4eac10(0, 0);
+    trace("--------------------\n");
+    trace("- *> WinMain () <* -\n");
+    trace("--------------------\n");
+    time_t t;
+    time(&t);
+    srand((unsigned int)t);
+    trace("Setting guid\n");
+    set_init_variable(2, 0, 0);
+    trace("Setting graphics resolution\n");
+    set_init_variable(0, 3, 0);
+    if (!init_xvga_lib(hInstance, nCmdShow, "Davilex Software", "Autobahn Raser")) {
+        trace("error : couldn't initialize graphics resolution\n");
+        return 0;
+    }
+    flip();
+    set_cd_error_msg("Kan de A2 Racer II CD-rom niet vinden.");
+    find_cd_drive("\\data", "intro.smk");
+    trace("\txvga_init_fileio (%s)\n", "Mrcs.img");
+    if (init_fileio(make_cd_path(cd_ind_path, "Mrcs.ind"), make_cd_path(cd_img_path, "Mrcs.img")))
+        fatal_error("%s(%d) : Unable to initialize resource file %s.\n", __FILE__, 249, "Mrcs.img");
+    trace("init_options()\n");
+    read_all_menu_settings();
+    init_options(&options);
+    init_slots();
+    trace("Init_controls()\n");
+    init_controls();
+    trace("Init_sound()\n");
+    init_sound_lib();
+    trace("Init anims( MI_SURFACE_ALLOC )\n");
+    init_anims(2);
+    if (load_menu_anims())
+        fatal_error("%s(%d): Could not load menu_cfg_anims\n", __FILE__, 273);
+    trace("Use windows95 mouse\n");
+    set_mouse_type(2);
+    set_mouse_anim(2, 0, 0);
+    trace("Init_help ()\n");
+    init_help_grid();
+    trace("Init_mouse ()\n");
+    init_mouse();
+    mouse_off();
+    trace("Done init\n");
+    int first = (strstr(lpCmdLine, "\\FIRST") || strstr(lpCmdLine, "/FIRST")) ? 1 : 0;
+    set_sound_flag(0);
+    read_movie_settings();
+    if (first) {
+        play_intro_movie();
+        clear_screen(1, 0);
+        flip();
+    } else {
+        read_active_save_game();
+        if (read_player_finished()) {
+            read_race_results();
+            advance_etappe();
+            sort_slot_highscores();
+        }
+    }
+    start_menu_music_buf();
+    switch (run_a2menu(first)) {
+    case 40:
+        write_all_game_settings();
+        msg.wParam = 40;
+        save_slot();
+        break;
+    case 255:
+        stop_menu_music_buf();
+        play_exit_movie();
+        clear_screen(1, 0);
+        flip();
+        msg.wParam = 255;
+        save_slot();
+        break;
+    }
+    unload_menu_anims();
+    trace("\tdisable_all_mem_images()\n");
+    disable_all_mem_images();
+    trace("\tXvga_exit_fileio()\n");
+    exit_fileio();
+    trace("\tXvga_exit_sound()\n");
+    exit_sound();
+    trace("\texit_xvga_lib()\n");
+    exit_xvga();
+    trace("--------\n");
+    trace("- exit -\n");
+    trace("--------\n");
+    return msg.wParam;
 }
 
 // FUNCTION: MENU 0x409c80

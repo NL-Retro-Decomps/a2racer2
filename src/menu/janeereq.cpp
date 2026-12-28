@@ -126,7 +126,7 @@ int ja_nee_req(const char *body, const char *title)
 // SYNTHETIC: MENU 0x402680
 // $E1
 Control ja_nee_form[3] = {
-    { (display_width - 401) / 2 + 26,  (display_height - 222) / 2 + 184, 1, ja_btn_data,  1, 0, 0 },
-    { (display_width - 401) / 2 + 216, (display_height - 222) / 2 + 184, 1, nee_btn_data, 3, 0, 0 },
-    { -1, -1, -1, 0, -1, 0, 0 },
+    { (display_width - 401) / 2 + 26,  (display_height - 222) / 2 + 184, 1, ja_btn_data,  1 },
+    { (display_width - 401) / 2 + 216, (display_height - 222) / 2 + 184, 1, nee_btn_data, 3 },
+    { -1, -1, -1, 0, -1 },
 };

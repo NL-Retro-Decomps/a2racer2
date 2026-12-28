@@ -537,6 +537,50 @@ void create_sine_table(int *table, int count, int max_val)
     table[i - 1] = max_val;
 }
 
+// FUNCTION: MENU 0x40e2b0
+void fill_rect(int surface, int x0, int y0, int x1, int y1, int color);
+
+// FUNCTION: MENU 0x40be30
+void scroll_special_animation(int anim1, int anim2, AnimObj *a, int dir)
+{
+    int sine[20];
+    unsigned long last_time = 0;
+    trace("Entry scroll_special_animation\n");
+    int w = a->width;
+    int h = a->height;
+    int x1 = a->x;
+    int y1 = a->y;
+    int x2 = x1 + w;
+    int y2 = y1 + h;
+    int cx = w / 2;
+    int cy = h / 2;
+    create_sine_table(sine, 20, w);
+    int bg = get_anim_image(__FILE__, 473, a->anim_id, 0);
+    int step = 0;
+    while (step != 20) {
+        if (timeGetTime() - last_time > 33) {
+            last_time = timeGetTime();
+            clip_blit_centered(2, bg, 0, h, 2);
+            fill_rect(2, 0, 0, a->width * 2, a->height, 255);
+            int img1 = get_anim_image(__FILE__, 493, anim1, a->frame);
+            clip_blit_centered(2, img1, cx, cy, 4);
+            int img2 = get_anim_image(__FILE__, 496, anim2, a->frame);
+            clip_blit_centered(2, img2, cx + a->width, cy, 4);
+            a->frame++;
+            if (a->frame >= a->frame_count - 1)
+                a->frame = 0;
+            int sx;
+            if (dir)
+                sx = sine[step];
+            else
+                sx = a->width - sine[step];
+            stretch_blit(2, 2, sx, 0, sx + a->width, h, 0, h, w, h * 2, 8);
+            stretch_blit(2, 0, 0, h, w, h * 2, x1, y1, x2, y2, 0);
+            step++;
+        }
+    }
+}
+
 #pragma pack(push, 1)
 struct AnimBtnEntry {
     int x0;                  // +0x00 (+0x08 in AnimBtnSet)
@@ -585,6 +629,105 @@ void add_animated_button(AnimBtnSet *ab, int anim, int x0, int y0, int x1, int y
     create_sine_table(ab->btns[ab->count].sin_x, 8, x1 - x0);
     create_sine_table(ab->btns[ab->count].sin_y, 8, y1 - y0);
     ab->count++;
+}
+
+extern char font_butfnt[];
+
+// FUNCTION: MENU 0x40c660
+void show_button_frame(AnimBtnEntry *b, int idx)
+{
+    Rect r, r2, orig_r;
+    trace("Entry show_button_frame\n");
+    if (b->f68)
+        return;
+    if (timeGetTime() - b->f60 < 33)
+        return;
+    b->f60 = timeGetTime();
+    if (b->delay) {
+        b->delay--;
+        return;
+    }
+    int cur_x = b->x0 + b->sin_x[b->f1c];
+    int cur_y = b->y0 + b->sin_y[b->f1c];
+    int buf_y = idx * b->h;
+    if (b->f1c) {
+        int prev_x = b->x0 + b->sin_x[b->f1c - 1];
+        int prev_y = b->y0 + b->sin_y[b->f1c - 1];
+        r.left = prev_x;
+        r.top = prev_y;
+        r.right = prev_x + b->w - 1;
+        r.bottom = prev_y + b->h - 1;
+        if (clip_rect_to_screen(&r)) {
+            int sx = r.left - prev_x;
+            int sy = r.top - prev_y + buf_y;
+            stretch_blit(2, 1, sx, sy, sx + (r.right - r.left), sy + (r.bottom - r.top),
+                         r.left, r.top, r.right, r.bottom, 0);
+        }
+    }
+    orig_r.left = r2.left = cur_x;
+    orig_r.top = r2.top = cur_y;
+    orig_r.right = r2.right = cur_x + b->w - 1;
+    orig_r.bottom = r2.bottom = cur_y + b->h - 1;
+    if (clip_rect_to_screen(&r2)) {
+        int sx = r2.left - cur_x;
+        int sy = r2.top - cur_y + buf_y;
+        stretch_blit(1, 2, r2.left, r2.top, r2.right, r2.bottom,
+                     sx, sy, sx + (r2.right - r2.left), sy + (r2.bottom - r2.top), 0);
+    }
+    int img = get_anim_image(__FILE__, 1032, b->anim, 0);
+    clip_blit_centered(1, img, cur_x, cur_y, 3);
+    trace("RECT=%d, %d, %d, %d, src_x:%d, src_y:%d\n",
+          orig_r.left, orig_r.top, orig_r.right, orig_r.bottom, b->x0, b->y0);
+    print_centered_text(1, orig_r, font_butfnt, b->text);
+    b->f1c++;
+    if (b->f1c >= 8)
+        b->f68 = 1;
+}
+
+// FUNCTION: MENU 0x40c960
+void draw_bar(int focus, int x, int y, int bar, int pct)
+{
+    Rect bars[4] = {
+        { x + 11, y + 24 },
+        { x + 11, y + 59 },
+        { x + 11, y + 94 },
+        { x + 11, y + 129 }
+    };
+    const char *labels[4] = { "Snelheid", "Acceleratie", "Remmen", "Wegligging" };
+    float ranges[4][2] = { { 100.0f, 300.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f }, { 0.0f, 100.0f } };
+    const char *units[4] = { "km/h", "%%", "%%", "%%" };
+    char buf[64];
+    trace("Entry show_car_property_bar\n");
+    for (int i = 0; i < 4; i++) {
+        bars[i].right = bars[i].left + 121;
+        bars[i].bottom = bars[i].top + 18;
+    }
+    if (bar < 0 || bar > 3)
+        fatal_error("%s(%d) Illegal bar number :%d", __FILE__, 1178, bar);
+    if (pct < 1 || pct > 100)
+        fatal_error("%s (%d) Percent slider=%d", __FILE__, 1184, pct);
+    int img = get_anim_image(__FILE__, 1188, 53, bar);
+    int w = track_data[img].width;
+    int h = track_data[img].height;
+    int fill_w = (bars[bar].right - bars[bar].left) * pct / 100;
+    if (fill_w <= 0)
+        fill_w = 1;
+    if (fill_w > w)
+        fill_w = w;
+    int tmp_surf = (focus == 1) ? 2 : 1;
+    clip_blit_centered(tmp_surf, img, 0, 0, 2);
+    stretch_blit(tmp_surf, focus, 0, 0, fill_w, h,
+                 bars[bar].left, bars[bar].top, bars[bar].left + fill_w, bars[bar].bottom, 0);
+    set_font(font_stdfont);
+    int old_color = get_font_color();
+    set_font_color(47);
+    print_text(focus, bars[bar].left + 5, bars[bar].top - 19, labels[bar]);
+    double v = (ranges[bar][1] - ranges[bar][0]) * pct / 100.0f;
+    sprintf(buf, "%3.0f", v + ranges[bar][0]);
+    set_font_color(31);
+    print_text(focus, bars[bar].right + 10, bars[bar].top - 2, buf);
+    print_text(focus, bars[bar].right + 47, bars[bar].top - 2, units[bar]);
+    set_font_color(old_color);
 }
 
 // FUNCTION: MENU 0x40cc80
@@ -722,35 +865,48 @@ int txt_get_word(const unsigned char *src, char *dst)
 {
     short i = 0;
     int started = 0;
-    for (;;) {
-        unsigned char c = src[i];
-        switch (c) {
+    int done = 0;
+    while (!done) {
+        switch (src[i]) {
         case '\0':
+            if (started)
+                goto done_word;
+            dst[i] = src[i];
+            i++;
+            break;
         case '\t':
         case '\n':
+            if (started)
+                goto done_word;
+            dst[i] = src[i];
+            i++;
+            break;
         case ' ':
-            if (started) {
-                dst[i] = '\0';
-                return i;
-            }
-            dst[i] = c;
+            if (started)
+                goto done_word;
+            dst[i] = src[i];
             i++;
             break;
         default:
-            dst[i] = c;
+            dst[i] = src[i];
             started = 1;
             i++;
             break;
         }
     }
+done_word:
+    dst[i] = '\0';
+    return i;
 }
 
 // FUNCTION: MENU 0x40d330
 int txt_has_leading_newline(const unsigned char *s)
 {
     short i = 0;
-    for (;;) {
-        switch (s[i]) {
+    const unsigned char *p = s;
+    int done = 0;
+    while (!done) {
+        switch (p[i]) {
         case '\0':
             break;
         case '\t':
@@ -764,12 +920,13 @@ int txt_has_leading_newline(const unsigned char *s)
         }
         i++;
     }
+    return 0;
 }
 
 // FUNCTION: MENU 0x40d3a0
 const unsigned char *txt_skip_whitespace(const unsigned char *s)
 {
-    for (;;) {
+    do {
         switch (*s) {
         case '\0':
             break;
@@ -782,16 +939,16 @@ const unsigned char *txt_skip_whitespace(const unsigned char *s)
             return s;
         }
         s++;
-    }
+    } while (1);
 }
 
 // FUNCTION: MENU 0x40d400
 int txt_count_lines(const unsigned char *text)
 {
-    int count = 0;
     const unsigned char *s = text;
+    int count = 0;
     trace("txt_count_lines ( %s )", text);
-    for (;;) {
+    do {
         switch (*s) {
         case '\n':
             count++;
@@ -807,5 +964,5 @@ int txt_count_lines(const unsigned char *text)
             return count;
         }
         s++;
-    }
+    } while (1);
 }
