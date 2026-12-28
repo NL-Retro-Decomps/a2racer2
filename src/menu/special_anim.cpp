@@ -1,10 +1,16 @@
 // special_anim.cpp: menu screen animation and bar-drawing helpers.
+#include <math.h>
 #include <string.h>
 
 #pragma auto_inline(off)
 
+// FUNCTION: MENU 0x40b0f0
+int check_slot(const char *file, int line, int slot);
+
 // FUNCTION: MENU 0x40d4b0
 void trace(const char *fmt, ...);
+// FUNCTION: MENU 0x40d650
+void fatal_error(const char *fmt, ...);
 // FUNCTION: MENU 0x40d6f0
 void flip();
 // FUNCTION: MENU 0x40ecf0
@@ -15,8 +21,44 @@ int print_text(int surface, int x, int y, const char *fmt, ...);
 void redraw_mouse(int focus);
 // FUNCTION: MENU 0x4108c0
 void show_mouse(int focus);
+// FUNCTION: MENU 0x40a150
+void set_sound_buffer_volume(int buf, int vol);
 // FUNCTION: MENU 0x40a170
 void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40ecb0
+int get_font_color();
+// FUNCTION: MENU 0x40ecf0
+void set_font(void *font);
+// FUNCTION: MENU 0x40f4f0
+void set_font_color(int color);
+// FUNCTION: MENU 0x40f520
+void set_font_color2(int color);
+// FUNCTION: MENU 0x40f550
+void set_font_color3(int color);
+// FUNCTION: MENU 0x410060
+void mouse_hide();
+// FUNCTION: MENU 0x4100c0
+void mouse_show();
+// FUNCTION: MENU 0x4102e0
+void get_mouse_pos(int *x, int *y, int *btn);
+
+struct SliderDef {
+    int width;
+    int height;
+    char pad08[9];
+};
+struct SliderCtrl {
+    int x;
+    int y;
+    int f[5];
+};
+// FUNCTION: MENU 0x40b880
+void draw_slider(int focus, SliderDef def, SliderCtrl ctrl, int pct);
+void stretch_blit(int dst, int src, int sx0, int sy0, int sx1, int sy1, int dx0, int dy0, int dx1, int dy1, int flags);
+
+extern char font_cyber[];
+extern char font_stdfont[];
+extern int anim_text_sfx;
 
 void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
 int get_anim_image(const char *file, int line, int anim, int frame);
@@ -146,6 +188,49 @@ struct AnimButtons {
 };
 #pragma pack(pop)
 
+struct AnimHeader {
+    int frame;               // +0x00
+    int ys[10];              // +0x04..0x28
+    unsigned long last_time; // +0x2c
+    int done;                // +0x30
+    int f34;                 // +0x34
+    int header_frame;        // +0x38
+};
+
+void create_sine_table(int *table, int count, int max_val);
+
+// FUNCTION: MENU 0x40c320
+void init_animated_header(AnimHeader *h, int frame)
+{
+    trace("Entry init_animated_header\n");
+    int count = anims[3].count;
+    if (frame < 0 || frame >= count)
+        fatal_error("%s (%d) Incorrect header frame:%d", __FILE__, 758, frame);
+    h->header_frame = frame;
+    int img = get_anim_image(__FILE__, 765, 3, frame);
+    int hgt = track_data[img].height;
+    h->frame = 0;
+    create_sine_table(h->ys, 10, hgt);
+    h->done = 0;
+    h->last_time = 0;
+}
+
+// FUNCTION: MENU 0x40c3b0
+void next_animated_header_frame(AnimHeader *h)
+{
+    trace("Entry next_animated_header_frame\n");
+    if (!h->done) {
+        if (timeGetTime() - h->last_time >= 20) {
+            h->last_time = timeGetTime();
+            int img = get_anim_image(__FILE__, 812, 3, h->header_frame);
+            clip_blit_centered(1, img, 0, h->ys[h->frame] - track_data[img].height, 3);
+            h->frame++;
+        }
+        if (h->frame >= 10)
+            h->done = 1;
+    }
+}
+
 // FUNCTION: MENU 0x40c430
 void init_animated_buttons(AnimButtons *ab)
 {
@@ -205,9 +290,269 @@ void print_centered_text(int focus, Rect r, void *font, const char *text)
     set_font(font);
     int w = strlen(text) * current_font->glyphs['a'].image->width;
     int h = current_font->glyphs['a'].image->height;
-    int x = r.left + (r.right - r.left - w + 1) / 2;
-    int y = r.top + (r.bottom - r.top - h + 1) / 2;
+    int y = r.top + (r.bottom - h - r.top + 1) / 2;
+    int x = r.left + (r.right - w - r.left + 1) / 2;
     print_text(focus, x, y, text);
+}
+
+// FUNCTION: MENU 0x40d040
+void get_centered_text(Rect r, Rect *out, void *font, const char *text)
+{
+    trace("Entry get_centered_text\n");
+    set_font(font);
+    int w = strlen(text) * current_font->glyphs['a'].image->width;
+    int h = current_font->glyphs['a'].image->height;
+    int rw = r.right - r.left + 1;
+    int rh = r.bottom - r.top + 1;
+    out->left = r.left + (rw - w) / 2;
+    out->top = r.top + (rh - h) / 2;
+    out->right = r.left + (rw + w) / 2;
+    out->bottom = r.top + (rh + h) / 2;
+}
+
+extern int active_slot;
+
+#pragma pack(push, 1)
+struct SaveSlot {
+    char pad00[0x12];
+    int car;                 // +0x12 (0x43ec3a - 0x43ec28)
+    char pad16[0x0d];
+    int upgrades[6];         // +0x23 (0x43ec4b - 0x43ec28)
+    char pad3b[0x218 - 0x3b];
+};
+#pragma pack(pop)
+// GLOBAL: MENU 0x43ec28
+extern SaveSlot save_slots[];
+
+struct CarBaseStats {
+    int stats[12];           // 0x30 bytes
+};
+extern CarBaseStats car_base_stats[];
+
+struct GarageItem {
+    char pad00[0x64];
+    int deltas[5];           // +0x64 (0x42b920 - 0x42b8bc), total 0x78 bytes
+};
+extern GarageItem garage_items[6];
+
+// FUNCTION: MENU 0x40b880
+void draw_slider(int focus, SliderDef def, SliderCtrl ctrl, int pct)
+{
+    if (pct < 1 || pct > 100)
+        fatal_error("%s (%d) Percent slider=%d", __FILE__, 50, pct);
+    mouse_hide();
+    int knob_img = get_anim_image(__FILE__, 56, 41, 0);
+    int bg_img = get_anim_image(__FILE__, 59, 43, 0);
+    clip_blit_centered(focus, bg_img, ctrl.x, ctrl.y, 2);
+    int knob_w = track_data[knob_img].width;
+    int bg_w = track_data[bg_img].width;
+    int knob_x = ctrl.x + ((def.width - knob_w - 16) * pct) / 100 + 8;
+    if (knob_x <= ctrl.x)
+        knob_x = ctrl.x + 1;
+    if (knob_x - ctrl.x > bg_w)
+        knob_x = bg_w + ctrl.x;
+    int fill_img = get_anim_image(__FILE__, 88, 42, 0);
+    clip_blit_centered(2, fill_img, 0, 0, 2);
+    stretch_blit(2, focus, 0, 0, track_data[fill_img].width, track_data[fill_img].height, ctrl.x + 8, ctrl.y + 5, knob_x, ctrl.y + def.height - 5, 0);
+    clip_blit_centered(focus, knob_img, knob_x, ctrl.y + 2, 2);
+    mouse_show();
+}
+
+// FUNCTION: MENU 0x40b9c0
+int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf, int val)
+{
+    int old_val = 0;
+    int btn = 1;
+    int knob_w = track_data[get_anim_image(__FILE__, 124, 41, 0)].width;
+    int mx, my;
+    while (btn & 3) {
+        get_mouse_pos(&mx, &my, &btn);
+        val = (int)((100.0 / (def.width - knob_w)) * (mx - ctrl.x));
+        if (val < 1)
+            val = 1;
+        if (val > 100)
+            val = 100;
+        if (old_val != val) {
+            copy_screen_to_front();
+            draw_slider(1, def, ctrl, val);
+            show_mouse_and_flip();
+            set_sound_buffer_volume(*sound_buf, val);
+            old_val = val;
+        }
+    }
+    return val;
+}
+
+struct SpecialAnim {
+    int frame;               // +0x00
+    int x;                   // +0x04
+    int y;                   // +0x08
+    int xlen;                // +0x0c
+    int ylen;                // +0x10
+    int count;               // +0x14
+    int bg_anim;             // +0x18
+    int last_time;           // +0x1c
+    int fg_anim;             // +0x20
+};
+
+// FUNCTION: MENU 0x40bc20
+void handle_special_animation(SpecialAnim *a)
+{
+    trace("Entry handle_special_animation\n");
+    int x = a->x;
+    int y = a->y;
+    int xlen = a->xlen;
+    int ylen = a->ylen;
+    int midx = x + xlen / 2;
+    int midy = y + ylen / 2;
+    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, xlen, ylen, midx, midy);
+    int now = timeGetTime();
+    if (now - a->last_time > 33) {
+        int bg = get_anim_image(__FILE__, 339, a->bg_anim, 0);
+        clip_blit_centered(1, bg, x, y, 2);
+        a->frame++;
+        if (a->frame >= a->count)
+            a->frame = 0;
+        int fg = get_anim_image(__FILE__, 349, a->fg_anim, a->frame);
+        clip_blit_centered(1, fg, midx, midy, 0);
+        a->last_time = now;
+    }
+}
+
+// FUNCTION: MENU 0x40c020
+void draw_gradient_text(const char *str, int x, int y, int len, int c1, int c2)
+{
+    if ((int)strlen(str) < len)
+        fatal_error("%s (%d) Incorrect string size", __FILE__, 554);
+    int diff;
+    if (c2 > c1)
+        diff = c2 - c1;
+    else
+        diff = c1 - c2;
+    int char_w = current_font->glyphs['a'].image->width;
+    set_font_color(c1);
+    set_font_color2(255);
+    set_font_color3(0);
+    int start = len - diff;
+    for (int i = 0; i < len; i++) {
+        if (i >= start) {
+            if (c2 > c1)
+                set_font_color(c1 + (i - start) + 1);
+            else
+                set_font_color(c1 - (i - start) - 1);
+        }
+        print_text(1, x + i * char_w, y, "%c", (unsigned char)str[i]);
+    }
+}
+
+struct AnimText {
+    int x;                   // +0x00
+    int y;                   // +0x04
+    int char_w;              // +0x08
+    int char_h;              // +0x0c
+    int f10;                 // +0x10
+    int f14;                 // +0x14
+    int f18;                 // +0x18
+    int f1c;                 // +0x1c
+    int f20;                 // +0x20
+    char text[256];          // +0x24
+    int f124;                // +0x124
+};
+
+// FUNCTION: MENU 0x40c110
+void next_animated_text_frame(AnimText *at)
+{
+    trace("Entry next_animated_text_frame\n");
+    if (at->f124)
+        return;
+    int len = strlen(at->text);
+    int diff;
+    if (at->f18 > at->f14)
+        diff = at->f18 - at->f14;
+    else
+        diff = at->f14 - at->f18;
+    if (diff < 0)
+        fatal_error("%s (%d) Error in animated text\nend_pal(%d) start_pal(%d)", __FILE__, 640, at->f14, at->f18);
+    if (timeGetTime() - at->f20 > 33) {
+        at->f20 = timeGetTime();
+        set_font(font_stdfont);
+        int old_color = get_font_color();
+        if (at->f1c <= len) {
+            if (at->text[at->f1c] != ' ')
+                play_sfx_buffer(&anim_text_sfx, "print.wav");
+            draw_gradient_text(at->text, at->x, at->y, at->f1c, at->f14, at->f18);
+        } else {
+            int c2;
+            if (at->f18 > at->f14)
+                c2 = len - at->f1c + at->f18 - 1;
+            else
+                c2 = at->f1c - len + at->f18 - 1;
+            draw_gradient_text(at->text, at->x, at->y, strlen(at->text), at->f14, c2);
+        }
+        set_font_color(old_color);
+        at->f1c++;
+    }
+    if (at->f1c >= len + diff)
+        at->f124 = 1;
+}
+
+// FUNCTION: MENU 0x40c250
+void init_anim_text(const char *str, int x, int y, int f14, int f18, AnimText *at)
+{
+    trace("Entry init_anim_text\n");
+    at->x = x;
+    at->y = y;
+    at->f14 = f14;
+    at->f18 = f18;
+    at->f1c = 0;
+    at->f20 = 0;
+    if (strlen(at->text) > 256)
+        fatal_error("%s (%d) String too large for animated text!", __FILE__, 721);
+    strcpy(at->text, str);
+    set_font(font_cyber);
+    at->char_w = current_font->glyphs['a'].image->width;
+    at->char_h = current_font->glyphs['a'].image->height;
+    at->f124 = 0;
+}
+
+// FUNCTION: MENU 0x40bd90
+void create_sine_table(int *table, int count, int max_val)
+{
+    int i = 0;
+    trace("Entry create_sine_table\n");
+    double step = 1.57 / count;
+    double a = 0.0;
+    double max_d = max_val;
+    while (a < 1.57) {
+        if (i >= count)
+            fatal_error("%s (%d) Not enough memory allocated for sine table!", __FILE__, 427);
+        table[i] = (int)(sin(a) * max_d);
+        i++;
+        double next = step + a;
+        a = next;
+    }
+    table[i - 1] = max_val;
+}
+
+// FUNCTION: MENU 0x40cef0
+void calc_car_stats(int *out, int count)
+{
+    int car = save_slots[check_slot(__FILE__, 1401, active_slot)].car;
+    for (int i = 0; i < count; i++)
+        out[i] = car_base_stats[car].stats[i];
+    for (int item = 0; item < 6; item++) {
+        if (save_slots[check_slot(__FILE__, 1413, active_slot)].upgrades[item]) {
+            for (int j = 0; j < count; j++) {
+                if (garage_items[item].deltas[j]) {
+                    out[j] += garage_items[item].deltas[j];
+                    if (out[j] > 100)
+                        out[j] = 100;
+                    if (out[j] < 1)
+                        out[j] = 1;
+                }
+            }
+        }
+    }
 }
 
 // FUNCTION: MENU 0x40d0f0
@@ -250,24 +595,43 @@ void txt_get_word(const unsigned char *src, char *dst)
     }
 }
 
+// FUNCTION: MENU 0x40d330
+int txt_has_leading_newline(const unsigned char *s)
+{
+    short i = 0;
+    for (;;) {
+        switch (s[i]) {
+        case '\0':
+            break;
+        case '\t':
+            break;
+        case '\n':
+            return 1;
+        case ' ':
+            break;
+        default:
+            return 0;
+        }
+        i++;
+    }
+}
+
 // FUNCTION: MENU 0x40d3a0
 const unsigned char *txt_skip_whitespace(const unsigned char *s)
 {
     for (;;) {
         switch (*s) {
         case '\0':
-            s++;
             break;
         case '\t':
         case '\n':
-            s++;
             break;
         case ' ':
-            s++;
             break;
         default:
             return s;
         }
+        s++;
     }
 }
 
@@ -281,18 +645,17 @@ int txt_count_lines(const unsigned char *text)
         switch (*s) {
         case '\n':
             count++;
+            break;
         case '\0':
-            s++;
             break;
         case '\t':
-            s++;
             break;
         case ' ':
-            s++;
             break;
         default:
             trace("counted txt_count_lines ( %s ) = %d", text, count);
             return count;
         }
+        s++;
     }
 }

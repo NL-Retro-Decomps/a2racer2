@@ -1,4 +1,6 @@
 // m_main.cpp: main menu screen and music/input helpers.
+#include <string.h>
+
 #pragma auto_inline(off)
 
 // FUNCTION: MENU 0x40d4b0
@@ -9,14 +11,25 @@ void fatal_error(const char *fmt, ...);
 void flip();
 // FUNCTION: MENU 0x409c80
 int m_af_image(const char *file, int line, int anim, int frame);
+// FUNCTION: MENU 0x40a080
+void play_lose_movie();
+// FUNCTION: MENU 0x40a090
+void play_win_movie();
 // FUNCTION: MENU 0x40a0e0
 void stop_sound_buffer(int *buf);
 // FUNCTION: MENU 0x40a1c0
 void play_music_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40b060
+unsigned char check_highscore_etappe(unsigned char etappe, const char *file, int line);
+// FUNCTION: MENU 0x40b090
+unsigned char check_highscore_place(unsigned char place, const char *file, int line);
 // FUNCTION: MENU 0x40b0f0
 int check_slot(const char *file, int line, int slot);
+// FUNCTION: MENU 0x40c430
+void init_animated_buttons(void *ab);
 // FUNCTION: MENU 0x40c890
 void handle_animated_buttons(void *ab);
+void add_animated_button(void *ab, int anim, int x0, int y0, int x1, int y1, int idx, int flags);
 // FUNCTION: MENU 0x40e420
 void clear_screen(int focus, int colour);
 // FUNCTION: MENU 0x410830
@@ -53,20 +66,29 @@ struct Options {
     int resolution;
     int difficulty;
 };
+struct HighscoreEntry {
+    char name[10];
+    int time;
+};
 struct SaveSlot {
-    char pad00[0x16];
+    char pad00[0x08];
+    char name[10];           // +0x08 (0x43ec30 - 0x43ec28)
+    char pad12[0x04];
     int etappe;              // +0x16 (0x43ec3e - 0x43ec28)
     char pad1a[0x08];
     unsigned char device;    // +0x22 (0x43ec4a - 0x43ec28)
     char pad23[0x08];
     int damage;              // +0x2b (0x43ec53 - 0x43ec28)
-    char pad2f[0x218 - 0x2f];
+    char pad2f[0x2a];
+    HighscoreEntry highscores[7][4]; // +0x59 (0x43ec81 - 0x43ec28)
+    char pad[0x218 - 0x59 - 7 * 4 * 14];
 };
 #pragma pack(pop)
 
 extern Options options;
 extern int menu_music_buf;
 extern int active_slot;
+extern int won_game_flag;
 // GLOBAL: MENU 0x43ec28
 extern SaveSlot save_slots[];
 extern const char *etappe_music[];
@@ -133,6 +155,38 @@ void mm_close_screen(int clear_third)
     trace("exit () mm_close_screen ( ) ,destroy form\n");
 }
 
+#pragma pack(push, 1)
+struct ButtonDef {
+    int anim;
+    char pad04[9];
+    int flags;
+    char pad11[0x25 - 0x11];
+};
+#pragma pack(pop)
+struct Control {
+    int x, y;
+    int type;
+    void *data;
+    int state;
+    int old_state;
+    void *window;
+};
+extern ButtonDef main_btns[];
+extern Control main_form[];
+
+// FUNCTION: MENU 0x407190
+void init_main_anim_buttons(void *ab)
+{
+    init_animated_buttons(ab);
+    add_animated_button(ab, main_btns[0].anim, -100, main_form[0].y, main_form[0].x, main_form[0].y, 0, main_btns[0].flags);
+    add_animated_button(ab, main_btns[1].anim, -100, main_form[1].y, main_form[1].x, main_form[1].y, 2, main_btns[1].flags);
+    add_animated_button(ab, main_btns[2].anim, -100, main_form[2].y, main_form[2].x, main_form[2].y, 2, main_btns[2].flags);
+    add_animated_button(ab, main_btns[3].anim, -100, main_form[3].y, main_form[3].x, main_form[3].y, 4, main_btns[3].flags);
+    add_animated_button(ab, main_btns[4].anim, -100, main_form[4].y, main_form[4].x, main_form[4].y, 6, main_btns[4].flags);
+    add_animated_button(ab, main_btns[5].anim, -100, main_form[5].y, main_form[5].x, main_form[5].y, 8, main_btns[5].flags);
+    add_animated_button(ab, main_btns[6].anim, -100, main_form[6].y, main_form[6].x, main_form[6].y, 10, main_btns[6].flags);
+}
+
 // FUNCTION: MENU 0x4072c0
 void mm_handle_anims(void *a, void *ab, void *b)
 {
@@ -160,5 +214,23 @@ void start_menu_music_buf()
         if (etappe < 0 || etappe >= 7)
             fatal_error("%s (%d) Incorrect etappe nr! Etappe was:%d", __FILE__, 617, etappe);
         play_music_buffer(&menu_music_buf, etappe_music[etappe]);
+    }
+}
+
+// FUNCTION: MENU 0x407580
+void check_won_game()
+{
+    if (won_game_flag) {
+        stop_menu_music_buf();
+        if (!strcmp(save_slots[check_slot(__FILE__, 640, active_slot)]
+                        .highscores[check_highscore_etappe(0, __FILE__, 640)]
+                                   [check_highscore_place(0, __FILE__, 640)]
+                        .name,
+                    save_slots[check_slot(__FILE__, 640, active_slot)].name))
+            play_win_movie();
+        else
+            play_lose_movie();
+        save_slots[check_slot(__FILE__, 651, active_slot)].etappe = 0;
+        start_menu_music_buf();
     }
 }

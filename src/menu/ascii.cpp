@@ -51,8 +51,13 @@ struct Font {
 };
 extern Font *current_font;
 extern int font_set;
+extern int font_cur_x;
+extern int font_cur_y;
 extern int font_f8c;
 extern int font_f88;
+extern int display_width;
+extern int display_height;
+void blit_glyph(int surface, int c, int x, int y, int flags);
 
 // FUNCTION: MENU 0x40f580
 void draw_text(int surface, int x, int y, const char *text);
@@ -154,6 +159,44 @@ void set_font_color3(int color)
     if (color != current_font->color3) {
         recolor_font(current_font->color3, color);
         current_font->color3 = color;
+    }
+}
+
+// FUNCTION: MENU 0x40f580
+void draw_text(int surface, int x, int y, const char *text)
+{
+    font_cur_y = y;
+    font_cur_x = x;
+    while (*text) {
+        int c = (unsigned char)*text;
+        if (c < current_font->count) {
+            int h = current_font->glyphs[c].image->height;
+            int w = current_font->glyphs[c].image->width;
+            switch (c) {
+            case '\t':
+                font_cur_x += w + font_f88;
+                text++;
+                break;
+            case '\n':
+                text++;
+                if (font_cur_y + h + font_f8c >= display_height)
+                    return;
+                font_cur_y += h + font_f8c;
+                font_cur_x = 0;
+                break;
+            default:
+                if (current_font->glyphs[c].kind == 1) {
+                    text++;
+                    blit_glyph(surface, c, font_cur_x, font_cur_y, 0);
+                } else
+                    text++;
+                font_cur_x += w + font_f88;
+                break;
+            }
+            if (font_cur_x > display_width)
+                return;
+        } else
+            text++;
     }
 }
 

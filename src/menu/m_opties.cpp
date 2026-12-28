@@ -125,6 +125,19 @@ void init_opties_anim_buttons(void *ab)
     add_animated_button(ab, opties_btns[1].anim, -100, opties_form[1].y, opties_form[1].x, opties_form[1].y, 2, opties_btns[1].flags);
 }
 
+// FUNCTION: MENU 0x408c60
+void draw_opties_gfx_radio(int focus, int ctrl0, int ctrl1, int ctrl2, int res)
+{
+    if (res != 0 && res != 1 && res != 3)
+        fatal_error("%s (%d) No graphics radio button selected! \nResolution was %d", __FILE__, 205, res);
+    int img0 = m_af_image(__FILE__, 208, 45, res == 0);
+    clip_blit_centered(focus, img0, opties_form[ctrl0].x, opties_form[ctrl0].y, 2);
+    int img1 = m_af_image(__FILE__, 211, 45, res == 1);
+    clip_blit_centered(focus, img1, opties_form[ctrl1].x, opties_form[ctrl1].y, 2);
+    int img2 = m_af_image(__FILE__, 214, 44, res == 3);
+    clip_blit_centered(focus, img2, opties_form[ctrl2].x, opties_form[ctrl2].y, 2);
+}
+
 // FUNCTION: MENU 0x408d70
 void draw_opties_radio(int focus, int ctrl_a, int ctrl_b, int on)
 {

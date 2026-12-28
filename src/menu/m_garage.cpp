@@ -13,8 +13,12 @@ void wait_esc_up();
 void wait_enter_up();
 // FUNCTION: MENU 0x40a170
 void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40b0f0
+int check_slot(const char *file, int line, int slot);
 // FUNCTION: MENU 0x40bb20
 int point_in_rect(int x, int y, int w, int h, int px, int py);
+// FUNCTION: MENU 0x40bb60
+void get_anim_size(int anim, int *w, int *h);
 // FUNCTION: MENU 0x40c430
 void init_animated_buttons(void *ab);
 // FUNCTION: MENU 0x40c890
@@ -39,10 +43,22 @@ void create_form(void *form);
 void wait_vblank_or_input();
 void add_animated_button(void *ab, int anim, int x0, int y0, int x1, int y1, int idx, int flags);
 void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
+void stretch_blit(int dst, int src, int sx0, int sy0, int sx1, int sy1, int dx0, int dy0, int dx1, int dy1, int flags);
 void step_anim_a(void *a);
 void step_anim_b(void *b);
 void draw_garage_items(int mode);
 void draw_garage_info(int focus);
+
+extern int active_slot;
+#pragma pack(push, 1)
+struct SaveSlot {
+    char pad00[0x23];
+    int upgrades[6];         // +0x23 (0x43ec4b - 0x43ec28); upgrades[2] at +0x2b is damage!
+    char pad3b[0x218 - 0x3b];
+};
+#pragma pack(pop)
+// GLOBAL: MENU 0x43ec28
+extern SaveSlot save_slots[];
 
 extern int display_width;
 extern int display_height;
@@ -162,6 +178,34 @@ void mr_redraw_screen()
     redraw_mouse(1);
     draw_garage_items(1);
     garage_selected_item = -1;
+    draw_garage_info(1);
+    show_mouse(1);
+    flip();
+}
+
+// FUNCTION: MENU 0x4045b0
+void select_garage_item(int item)
+{
+    if (item < 0 || item >= 6)
+        fatal_error("%s (%d) Incorrect item nr:%d!", __FILE__, 632, item);
+    if (item == 2) {
+        if (!save_slots[check_slot(__FILE__, 638, active_slot)].upgrades[2]) {
+            mr_redraw_screen();
+            return;
+        }
+    } else {
+        if (save_slots[check_slot(__FILE__, 648, active_slot)].upgrades[item]) {
+            mr_redraw_screen();
+            return;
+        }
+    }
+    blit_screen_rect(0, 1, 0, 0, display_width, display_height, 0);
+    redraw_mouse(1);
+    draw_garage_items(1);
+    int w, h;
+    get_anim_size(35, &w, &h);
+    stretch_blit(1, 2, 186, 102, w + 186, h + 102, 0, display_height - h, w, display_height, 0);
+    garage_selected_item = item;
     draw_garage_info(1);
     show_mouse(1);
     flip();

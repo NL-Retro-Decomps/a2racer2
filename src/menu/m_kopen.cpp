@@ -34,6 +34,8 @@ void destroy_form();
 // FUNCTION: MENU 0x411ba0
 void create_form(void *form);
 
+extern "C" __declspec(dllimport) int __cdecl wsprintfA(char *out, const char *fmt, ...);
+void init_anim_text(const char *text, int x, int y, int col1, int col2, void *at);
 void add_animated_button(void *ab, int anim, int x0, int y0, int x1, int y1, int idx, int flags);
 void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
 void clip_blit_centered(int focus, int img, int x, int y, int flags);
@@ -73,7 +75,8 @@ extern char font_stdfont[];
 struct CarInfo {
     int f00;
     int anim;                // +0x04
-    char name[32];           // +0x08
+    char name[36];           // +0x08
+    int price;               // +0x2c
 };
 
 // FUNCTION: MENU 0x405880
@@ -109,6 +112,28 @@ void mk_handle_anims(void *a, void *b, void *ab, void *c)
     step_anim_2(c);
     show_mouse(1);
     flip();
+}
+
+// FUNCTION: MENU 0x4059c0
+void start_new_car_text(CarInfo *car, void *at, int *step)
+{
+    char buf[256];
+    trace("Entry start_new_car_text\n");
+    if (*step >= 2)
+        return;
+    int img = m_af_image(__FILE__, 163, 27, 0);
+    clip_blit_centered(1, img, 432, 276, 2);
+    switch (*step) {
+    case 0:
+        wsprintfA(buf, "%s", car->name);
+        init_anim_text(buf, 434, 278, 143, 133, at);
+        break;
+    case 1:
+        wsprintfA(buf, "Prijs : Fl %d", car->price);
+        init_anim_text(buf, 434, 290, 143, 133, at);
+        break;
+    }
+    (*step)++;
 }
 
 // FUNCTION: MENU 0x405c20

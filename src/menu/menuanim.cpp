@@ -1,11 +1,23 @@
 // menuanim.cpp: menu animation loading, movie wrappers, and sound buffer helpers.
 // COMPILED AS: C:\work\A2racII\menu\Ned\prog\Menuanim.cpp
+#include <stdlib.h>
+
 #pragma auto_inline(off)
 
 // FUNCTION: MENU 0x40d4b0
 void trace(const char *fmt, ...);
 // FUNCTION: MENU 0x40d650
 void fatal_error(const char *fmt, ...);
+// FUNCTION: MENU 0x40d6f0
+void flip();
+// FUNCTION: MENU 0x40e420
+void clear_screen(int focus, int colour);
+// FUNCTION: MENU 0x410120
+void mouse_on();
+// FUNCTION: MENU 0x410160
+void mouse_off();
+// FUNCTION: MENU 0x4130b0
+int handle_messages_2();
 
 int alloc_anim_table(void *table);
 int load_anim_data(const char *img, int flags);
@@ -14,6 +26,8 @@ void reset_sprites();
 void set_sprite_tables(void *a, void *b);
 const char *find_file_path(char *out, const char *name);
 int load_anim_resource(const char *img, const char *ind, void *table);
+void play_smk(const char *path, int x0, int y0, int x1, int y1, int a, int b);
+// FUNCTION: MENU 0x409f70
 void play_movie(const char *name);
 int is_sound_busy(int buf);
 void stop_sound(int buf);
@@ -77,6 +91,36 @@ int unload_menu_anims()
     set_sprite_tables(sprite_table_a, sprite_table_b);
     release_anims(menu_anim_table);
     return 0;
+}
+
+extern int movies_enabled;
+extern int movie_fullscreen;
+extern char movie_drive[];
+extern int display_width;
+extern int display_height;
+
+// FUNCTION: MENU 0x409f70
+void play_movie(const char *name)
+{
+    char path[260];
+    if (!movies_enabled)
+        return;
+    mouse_off();
+    handle_messages_2();
+    clear_screen(1, 0);
+    flip();
+    clear_screen(1, 0);
+    flip();
+    _makepath(path, movie_drive, "\\data", name, "smk");
+    if (movie_fullscreen)
+        play_smk(path, 0, 0, display_width, display_height, 1, 0);
+    else
+        play_smk(path, (display_width - 320) / 2, (display_height - 240) / 2, (display_width + 320) / 2, (display_height + 240) / 2, 1, 0);
+    mouse_on();
+    clear_screen(1, 0);
+    flip();
+    clear_screen(1, 0);
+    flip();
 }
 
 // FUNCTION: MENU 0x40a080
