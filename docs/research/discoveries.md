@@ -9731,7 +9731,9 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - CONFIRMED so: the start of what was `pth_objs.cpp` (0x431f10 to 0x432590, 0x432990) is `prt_main.cpp` (0x47f920); `bearing` and the three tests behind it (0x401690 to
   0x401960) are `ai_cfun.cpp` (0x47f064); `tune_racers` 0x4108d0 is in the file of `plr_mot.cpp` (0x47f368; its list 0.6 to 1.5 at 0x47f428 leaves out 0.8 and 1.0, which that
   table has already). LIKELY `faces_road` 0x410a10 too: it has no constants, but follows directly, and `car_main.cpp` starts behind it. All moved.
-- Still split in ours: `plr_car.cpp`, `plr_tick.cpp` and `plr_smok.cpp` (0x47f798 to 0x47f808), and `bbox.cpp`, `bbox2d.cpp` and `bboxmove.cpp` (0x47fc28 to 0x47fc3c).
+- `plr_car.cpp`, `plr_tick.cpp` and `plr_smok.cpp` (0x47f798 to 0x47f808) are one file too, now merged. CONFIRMED (experiment): `/Ob2` also takes in a function that stands
+  later in the file. Without `#pragma auto_inline(off)` `drive_by_joystick` 0x426f50 goes into `player_tick` 0x425e20 (126 rows), where the game calls it; with it, all 18 match.
+- Still split in ours: `bbox.cpp`, `bbox2d.cpp` and `bboxmove.cpp` (0x47fc28 to 0x47fc3c).
 - CONFIRMED (experiment): the number of names before a function can matter with a period of 16,384, not only 64 or less. `move_emitter` matches with about 3,000 to 11,000
   names in front (steps of 250 tried, without `<windows.h>`), not with 11,250 to 19,000, and again from 19,250. So in `prt_main.cpp` the choice of `<windows.h>` and what it
   leaves out decides it: `WIN32_LEAN_AND_MEAN` with `<objbase.h>` fits, LIKELY not exactly what the game had.

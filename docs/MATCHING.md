@@ -53,7 +53,8 @@ comes later; it shares `C:\work\winlib\` with spel.dat.
   - `/Ob2` (inline any suitable function): STRONGLY SUPPORTED. `ai_drive` (0x4013c0) has
     `CalculateStearing` inlined, which other files call out of line (0x40a30a, 0x40a7cb,
     0x40abdb), so it is not an `inline` function; `/Ob1` does not inline it, `/Ob2` matches.
-    So a function is inlined into the ones after it in its file: keep the address order.
+    A function is inlined into the others of its file, also into
+    ones before it (`drive_by_joystick` 0x426f50 into `player_tick` 0x425e20), unless `#pragma auto_inline(off)`: keep the address order.
   - `/Gy` (a section per function): CONFIRMED by where the linker put the compiler's vector
     constructor iterator, between `ai_fsm.cpp`'s two initialisers (discoveries). It changes no
     function's bytes, only the layout, which the per-function check does not see.
