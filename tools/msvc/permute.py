@@ -22,7 +22,8 @@ original gives the same rows in every place, which is tested first: otherwise ea
 like a class's members. An improvement counts after it is confirmed in the whole file, in place. One that makes
 another function of that file stop matching is written as well, but marked BREAKS and not built upon.
 Some choices of the compiler depend on how many names it has seen before the function. --names N searches
-with N more of them, and --sweep prints the rows for 0 to 63 more. A match found so still needs real declarations that put the function in that place.
+with N more of them, and --sweep prints the rows for 0 to 63 more and for
+steps up to 15,360 (move_emitter changes every 8,192 names). A match found so still needs real declarations that put the function in that place.
 At the end the changes that the score does not need are taken back (--no-cleanup keeps them).
 
 The rewrites, the search and the clean-up come from tools/permute.py of the Grachten Racer decompilation,
@@ -1604,6 +1605,9 @@ REWRITES = [(rw_swap_statements, 3), (rw_commute, 3), (rw_flip, 1), (rw_add_pare
             (rw_leaf_parens, 3), (rw_flag_if, 1), (rw_float_double, 1), (rw_declarators, 1)]
 
 
+# --sweep: most choices repeat after 64 names or fewer, a few only after 16,384.
+COUNTS = [*range(64), 64, 128, 256, 512, *range(1024, 16384, 1024)]
+
 # These put a local in or take one out, which moves the functions after it to another place (--same-names).
 NEW_NAMES = (rw_temp, rw_bool_cond)
 
@@ -2063,7 +2067,7 @@ def main():
     ap.add_argument('--same-names', action='store_true', help='no rewrites that add or remove a local')
     ap.add_argument('--no-cleanup', action='store_true')
     ap.add_argument('--score', action='store_true', help='only print the score of the source as it is')
-    ap.add_argument('--sweep', action='store_true', help='only print the rows with 0 to 63 more names before the function')
+    ap.add_argument('--sweep', action='store_true', help='only print the rows with 0 to 63 and with up to 15,360 more names before the function')
     a = ap.parse_args()
     out = OUT / f'{a.addr:x}'
     OUT.mkdir(parents=True, exist_ok=True)
@@ -2081,7 +2085,7 @@ def main():
         if a.sweep:
             pool = ProcessPoolExecutor(a.jobs, multiprocessing.get_context('fork'), start_worker)
             rows = {}
-            for n, s in enumerate(pool.map(work_names, range(64))):
+            for n, s in zip(COUNTS, pool.map(work_names, COUNTS)):
                 rows.setdefault(s, []).append(n)
             for s in sorted(rows, key=lambda x: (x is None, x)):
                 print(f'{s} rows with', *rows[s], 'more names')

@@ -9723,3 +9723,18 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - `add_particle` (0x432150) stays at 9 rows (8 with a `bool` for the test): not the number of names, and not 154 forms with a helper, pointer or reference for the list. The
   game keeps the address of `p->next` from the first read to the write. It shares the constant at 0x47f920 with `move_emitter`, so `prt_main.cpp` and the start of
   `pth_objs.cpp` are one file. `fade_skid` does not depend on the number of names either.
+
+## Session 87: which file a function is from, by the constants
+
+- Method: a constant that functions of two of our files share (one address, in the range 0x47f000 to 0x480800) means that those are one file in the game, as each object has
+  a table of its own. The exceptions are the constants of the libraries, which are shared by the linker (0x47fc6c and 0x47fc70, and 0x47fc88 on).
+- CONFIRMED so: the start of what was `pth_objs.cpp` (0x431f10 to 0x432590, 0x432990) is `prt_main.cpp` (0x47f920); `bearing` and the three tests behind it (0x401690 to
+  0x401960) are `ai_cfun.cpp` (0x47f064); `tune_racers` 0x4108d0 is in the file of `plr_mot.cpp` (0x47f368; its list 0.6 to 1.5 at 0x47f428 leaves out 0.8 and 1.0, which that
+  table has already). LIKELY `faces_road` 0x410a10 too: it has no constants, but follows directly, and `car_main.cpp` starts behind it. All moved.
+- Still split in ours: `plr_car.cpp`, `plr_tick.cpp` and `plr_smok.cpp` (0x47f798 to 0x47f808), and `bbox.cpp`, `bbox2d.cpp` and `bboxmove.cpp` (0x47fc28 to 0x47fc3c).
+- CONFIRMED (experiment): the number of names before a function can matter with a period of 16,384, not only 64 or less. `move_emitter` matches with about 3,000 to 11,000
+  names in front (steps of 250 tried, without `<windows.h>`), not with 11,250 to 19,000, and again from 19,250. So in `prt_main.cpp` the choice of `<windows.h>` and what it
+  leaves out decides it: `WIN32_LEAN_AND_MEAN` with `<objbase.h>` fits, LIKELY not exactly what the game had.
+- That made "0 to 63 names" too short a test in the notes above. With 13 counts from 0 to 14,336 for all 19 near misses: 15 do not change; `in_reach` has 12 rows instead of 14
+  with some counts (128, 256, 2048 and others), the two contact functions get worse with some, `c_mesh::prepare` 128 instead of 129 with one. `permute.py --sweep` now tries
+  large counts too.

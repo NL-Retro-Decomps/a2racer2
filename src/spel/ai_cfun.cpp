@@ -5,6 +5,88 @@
 #include <stdlib.h>
 #include "spel.h"
 
+// The bearing of a point from an object, 0..4096 (0 = dead ahead, 2048 = behind). The x
+// distance is kept 0.1 away from 0 so the division cannot blow up. The name is ours
+// (port/src/ai_car.c a2_ai_bearing).
+// FUNCTION: SPEL 0x401690
+int bearing(int object, const float *point)
+{
+    float dx = point[0] - d3d_objects[vehicles[object].d3d].pos.x;
+    float dz = point[2] - d3d_objects[vehicles[object].d3d].pos.z;
+    C3dObject *o = &d3d_objects[vehicles[object].d3d];
+    if (dx > 0 && dx < 0.1f)
+        dx = 0.1f;
+    if (dx < 0 && dx > -0.1f)
+        dx = -0.1f;
+    float a = (float)atan(dz / dx) * 0.15915494f;
+    a *= 4096;
+    if (dx > 0)
+        a -= -3072;
+    else
+        a -= -1024;
+    a -= o->yaw;
+    if (a > 4096)
+        a -= 4096;
+    if (a < 0)
+        a -= -4096;
+    return (int)a;
+}
+
+// The FSM test for 0 -> 1 (discoveries "The state machine is table-driven"): once a second,
+// is the player within 100 units and behind the racer (bearing 1500..2500), with the racer
+// leading the race? It also makes the player the racer's target. The name is ours.
+// FUNCTION: SPEL 0x401780
+int ai_player_behind(int idx)
+{
+    if (ai_records[idx].timer > 1.0f) {
+        ai_records[idx].timer = 0;
+        return 0;
+    }
+    int object = ai_records[idx].object;
+    float p[3];
+    p[0] = d3d_objects[vehicles[player_object].d3d].pos.x;
+    p[1] = d3d_objects[vehicles[player_object].d3d].pos.y;
+    p[2] = d3d_objects[vehicles[player_object].d3d].pos.z;
+    float dx = d3d_objects[vehicles[object].d3d].pos.x - p[0];
+    float dz = d3d_objects[vehicles[object].d3d].pos.z - p[2];
+    if (dx * dx + dz * dz < 10000) {
+        int b = bearing(object, p);
+        if (b > 1500 && b < 2500) {
+            ai_records[idx].target = player_object;
+            if (racer_slots[idx].position == 0)
+                return 1;
+        }
+    }
+    return 0;
+}
+
+// The FSM test for 1 -> 2: the racer leads, goes at least 30, and with a chance of
+// 50 * dt per cent while its timer is under 1 s. Otherwise the timer restarts. The name is ours.
+// FUNCTION: SPEL 0x4018b0
+int ai_lead_chance(int idx)
+{
+    if (racer_slots[idx].position == 0 && vehicles[ai_records[idx].object].speed >= 30) {
+        float chance = game_timer.get_dt() * 50;
+        if (rand() % 100 < chance && ai_records[idx].timer < 1.0f)
+            return 1;
+        ai_records[idx].timer = 0;
+    }
+    return 0;
+}
+
+// Is the record's target behind it (bearing 1700..2300 of 4096)? The name is ours.
+// FUNCTION: SPEL 0x401960
+int ai_target_behind(int idx)
+{
+    float p[3];
+    p[0] = d3d_objects[vehicles[ai_records[idx].target].d3d].pos.x;
+    p[2] = d3d_objects[vehicles[ai_records[idx].target].d3d].pos.z;
+    int b = bearing(ai_records[idx].object, p);
+    if (b > 1700 && b < 2300)
+        return 1;
+    return 0;
+}
+
 // The FSM test for cops catching their target: is the target standing (|lateral| + |speed|
 // under 7) within sqrt(5000) of the car? Never for the player while the game mode is 3, nor
 // for a racer in state 9. The name is ours.
