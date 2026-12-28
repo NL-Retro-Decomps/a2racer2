@@ -9733,7 +9733,10 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   table has already). LIKELY `faces_road` 0x410a10 too: it has no constants, but follows directly, and `car_main.cpp` starts behind it. All moved.
 - `plr_car.cpp`, `plr_tick.cpp` and `plr_smok.cpp` (0x47f798 to 0x47f808) are one file too, now merged. CONFIRMED (experiment): `/Ob2` also takes in a function that stands
   later in the file. Without `#pragma auto_inline(off)` `drive_by_joystick` 0x426f50 goes into `player_tick` 0x425e20 (126 rows), where the game calls it; with it, all 18 match.
-- Still split in ours: `bbox.cpp`, `bbox2d.cpp` and `bboxmove.cpp` (0x47fc28 to 0x47fc3c).
+- So are `bbox.cpp`, `bbox2d.cpp` and `bboxmove.cpp` (0x47fc28 to 0x47fc3c): one file, now merged, in address order. All 31 functions match (CONFIRMED). Five of them (`crosses`,
+  `may_touch`, `rotated_corners`, `side_normal`, `against_velocity`) want a number of names in front that all allow only in places: a window of about 58 names, 3 of every 8.
+  `<windows.h>`, `<ddraw.h>`, `<dsound.h>`, `<math.h>`, `<time.h>` and `d3dev.h` land in it, but other sets do too, so which headers the game had is SPECULATIVE.
+- With that no constant of the game's own code is shared by two of our files any more; only those of the libraries are.
 - CONFIRMED (experiment): the number of names before a function can matter with a period of 16,384, not only 64 or less. `move_emitter` matches with about 3,000 to 11,000
   names in front (steps of 250 tried, without `<windows.h>`), not with 11,250 to 19,000, and again from 19,250. So in `prt_main.cpp` the choice of `<windows.h>` and what it
   leaves out decides it: `WIN32_LEAN_AND_MEAN` with `<objbase.h>` fits, LIKELY not exactly what the game had.

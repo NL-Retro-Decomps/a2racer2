@@ -1,11 +1,16 @@
-// bbox.cpp: the collision candidates and small helpers of the bounding boxes. The file is named by
-// its __FILE__; the names are ours.
+// bbox.cpp: what a vehicle hits: the candidates near it, how far it can move, and the boxes seen from
+// above. The file is named by its __FILE__; the names are ours.
 // COMPILED WITH: /Ox /Ob2 /Gy
-#include <ddraw.h>   // may_touch and 0x44aef0 do not match without it
-#include <malloc.h>  // side_normal does not match without it
+// crosses, may_touch, rotated_corners, side_normal and against_velocity depend on how many names stand
+// before them, so on these headers.
+#include <windows.h>
+#include <ddraw.h>
+#include <dsound.h>
 #include <math.h>
+#include <time.h>
 #include "rail.h"
 #include "bbox.h"
+#include "d3dev.h"
 
 #pragma auto_inline(off)
 
@@ -24,13 +29,14 @@ int clip_parameter(float p, float q, float *from, float *to);
 int side_in_box(D3DVECTOR p, D3DVECTOR low, D3DVECTOR high);
 // GLOBAL: SPEL 0x49b010
 extern int angle_steps;
+
 struct PhysicsEntry {
     int used;
     int object;
 };
+
 // GLOBAL: SPEL 0x4e4988
 extern PhysicsEntry physics_list[500];
-
 // GLOBAL: SPEL 0x4e6678
 extern Hit hit_record;
 // GLOBAL: SPEL 0x4ea2f0
@@ -45,8 +51,62 @@ extern int candidate_count;
 // GLOBAL: SPEL 0x4e6790
 Candidate candidates[200];
 
+inline int object_mesh(int object)
+{
+    return frame3d_ptr[anims3d_ptr[d3d_objects[vehicles[object].d3d].anim].frames[d3d_objects[vehicles[object].d3d].f08]].mesh;
+}
+
+// The speed of a point of something that turns.
+inline D3DVECTOR turning_speed(D3DVECTOR r, float w)
+{
+    return D3DVECTOR(-r.z, 0.0f, r.x) * w;
+}
+
+// GLOBAL: SPEL 0x47fc6c
+extern const float pi;
+// GLOBAL: SPEL 0x47fc70
+extern const float two_pi;
 // FUNCTION: SPEL 0x4499c0
-void fn_4499c0()
+void fn_4499c0(const Candidate *a, const Candidate *b, const Hit *hit);
+// FUNCTION: SPEL 0x4499d0
+void clear_contact();
+// FUNCTION: SPEL 0x4499e0
+int get_contact();
+// FUNCTION: SPEL 0x44a0e0
+void clear_candidates();
+// FUNCTION: SPEL 0x44a010
+void collect_candidates(int object);
+// FUNCTION: SPEL 0x449de0
+void get_box(int object, Candidate *c);
+// FUNCTION: SPEL 0x44a520
+float sweep(const Candidate *a, const Candidate *b, const D3DVECTOR *move);
+// FUNCTION: SPEL 0x44acf0
+int corner_inside(const Candidate *a, const Candidate *b);
+// FUNCTION: SPEL 0x449840
+void set_contact(const Candidate *a, const Candidate *b, const Hit *hit);
+// GLOBAL: SPEL 0x4ea2f4
+extern int g_4ea2f4;
+// FUNCTION: SPEL 0x44b360
+int smallest_of_4(const float *v);
+// GLOBAL: SPEL 0x4eabdc
+extern IDirectDrawSurface *front_buffer;
+// GLOBAL: SPEL 0x49e72c
+extern int display_width;
+// GLOBAL: SPEL 0x49e730
+extern int display_height;
+// FUNCTION: SPEL 0x44aa70
+int crosses(float distance, int turn, int corner, int turned, float radius, int side);
+// FUNCTION: SPEL 0x44ab40
+int may_touch(const D3DVECTOR *a, const D3DVECTOR *b, const D3DVECTOR *move);
+// FUNCTION: SPEL 0x44aef0
+void rotated_corners(D3DVECTOR *to, const Candidate *c);
+// FUNCTION: SPEL 0x44b070
+void move_corners(D3DVECTOR *corners, const D3DVECTOR *by);
+// FUNCTION: SPEL 0x44b6f0
+float clip_corners(const D3DVECTOR *b, const D3DVECTOR *a, D3DVECTOR move, int *corner, int *side);
+
+// FUNCTION: SPEL 0x4499c0
+void fn_4499c0(const Candidate *a, const Candidate *b, const Hit *hit)
 {
 }
 
@@ -62,42 +122,6 @@ int get_contact()
     return contact_record.hit;
 }
 
-// FUNCTION: SPEL 0x44a0e0
-void clear_candidates()
-{
-    candidate_count = 0;
-}
-
-// FUNCTION: SPEL 0x44b070
-void move_corners(D3DVECTOR *corners, const D3DVECTOR *by)
-{
-    for (int i = 0; i < 4; i++) {
-        corners[i] += *by;
-    }
-}
-
-// FUNCTION: SPEL 0x44b0b0
-void fn_44b0b0()
-{
-}
-
-// FUNCTION: SPEL 0x44b360
-int smallest_of_4(const float *v)
-{
-    int found = -1;
-    float least = 1e10f;
-    for (int i = 0; i < 4; i++)
-        if (least > v[i]) {
-            least = v[i];
-            found = i;
-        }
-    return found;
-}
-
-inline int object_mesh(int object)
-{
-    return frame3d_ptr[anims3d_ptr[d3d_objects[vehicles[object].d3d].anim].frames[d3d_objects[vehicles[object].d3d].f08]].mesh;
-}
 // FUNCTION: SPEL 0x449a30
 void add_vehicle_candidate(int object)
 {
@@ -197,19 +221,177 @@ void collect_candidates(int object)
             add_vehicle_candidate(physics_list[i].object);
 }
 
-// FUNCTION: SPEL 0x44aef0
-void rotated_corners(D3DVECTOR *to, const Candidate *c)
+// FUNCTION: SPEL 0x44a0e0
+void clear_candidates()
 {
-    float s = sine(c->heading);
-    float co = cosine(c->heading);
-    to[0].x = c->corners[0].x * co - c->corners[0].z * s;
-    to[0].z = c->corners[0].x * s + c->corners[0].z * co;
-    to[1].x = c->corners[1].x * co - c->corners[1].z * s;
-    to[1].z = c->corners[1].x * s + c->corners[1].z * co;
-    to[2].x = c->corners[2].x * co - c->corners[2].z * s;
-    to[2].z = c->corners[2].x * s + c->corners[2].z * co;
-    to[3].x = c->corners[3].x * co - c->corners[3].z * s;
-    to[3].z = c->corners[3].x * s + c->corners[3].z * co;
+    candidate_count = 0;
+}
+
+// The part of its way in dt seconds that a vehicle can go before it hits something; and whether it is in
+// something at the end of it.
+// FUNCTION: SPEL 0x44a0f0
+float move_until_hit(int object, int *in, float dt)
+{
+    float best = 1.0f;
+    int inside = 0;
+    int i;
+    Candidate box;
+    clear_contact();
+    hit_record.hit = 0;
+    if (vehicles[object].lateral == 0.0f && vehicles[object].speed == 0.0f && vehicles[object].yaw_rate == 0.0f) {
+        *in = 1;
+        return 0.0f;
+    }
+    if (!vehicles[object].on) {
+        *in = 0;
+        return 1.0f;
+    }
+    clear_candidates();
+    collect_candidates(object);
+    get_box(object, &box);
+    for (i = 0; i < candidate_count; i++) {
+        D3DVECTOR v;
+        float t;
+        rotate_point(&v, (D3DVECTOR *)&vehicles[object].lateral, box.heading - candidates[i].heading);
+        D3DVECTOR way = v * dt * 10.0f;
+        g_4ea2f4 = 0;
+        hit_record.hit = 0;
+        t = sweep(&candidates[i], &box, &way);
+        if (t < best) {
+            best = t;
+            set_contact(&candidates[i], &box, &hit_record);
+        }
+        hit_record.hit = 0;
+        D3DVECTOR back = -(*(D3DVECTOR *)&vehicles[object].lateral * dt * 10.0f);
+        t = sweep(&box, &candidates[i], &back);
+        if (t < best) {
+            best = t;
+            set_contact(&box, &candidates[i], &hit_record);
+        }
+    }
+    D3DVECTOR move;
+    rotate_point(&move, (D3DVECTOR *)&vehicles[object].lateral, box.heading);
+    box.pos += move * (best * dt * 10.0f);
+    if (vehicles[object].yaw_rate > 0.0f) {
+        float rate = vehicles[object].yaw_rate;
+        box.heading += (int)ceil(dt * angle_units * rate / two_pi);
+    } else {
+        float rate = vehicles[object].yaw_rate;
+        box.heading += (int)floor(dt * angle_units * rate / two_pi);
+    }
+    if (vehicles[object].yaw_rate != 0.0f) {
+        for (i = 0; i < candidate_count; i++) {
+            hit_record.hit = 0;
+            if (corner_inside(&candidates[i], &box)) {
+                if (!get_contact())
+                    fn_4499c0(&candidates[i], &box, &hit_record);
+                inside = 1;
+            }
+            hit_record.hit = 0;
+            if (corner_inside(&box, &candidates[i])) {
+                if (!get_contact())
+                    fn_4499c0(&box, &candidates[i], &hit_record);
+                inside = 1;
+            }
+        }
+    } else
+        inside = 0;
+    *in = inside;
+    return best;
+}
+
+// The part of its way that box b can go before a corner of it touches box a.
+// FUNCTION: SPEL 0x44a520
+float sweep(const Candidate *a, const Candidate *b, const D3DVECTOR *move)
+{
+    D3DVECTOR ca[4], cb[4];
+    int corner, side;
+    copy_corners(ca, a->corners);
+    rotated_corners(cb, b);
+    D3DVECTOR d;
+    d = b->pos - a->pos;
+    move_corners(cb, &d);
+    rotate_corners(cb, -a->heading);
+    if (!may_touch(ca, cb, move))
+        return 1.0f;
+    float t = clip_corners(cb, ca, *move, &corner, &side);
+    if (corner != -1) {
+        hit_record.hit = 1;
+        hit_record.point = b->corners[corner];
+        hit_record.side = side;
+    }
+    if (t > 1.0f || t < 0.0f)
+        fatal_error("%s[%d] : Clip cannot be [%f]\n", "bbox.cpp", 359, t);
+    return t;
+}
+
+// Does box b, turned by an angle, run a corner into a side of box a? The turned corners are not used.
+// FUNCTION: SPEL 0x44a6a0
+int turns_into(const Candidate *a, const Candidate *b, float turned)
+{
+    D3DVECTOR own[4], turned_box[4], corners[4];
+    D3DVECTOR move, rotated;
+    int angles[4];
+    int hit = 0;
+    copy_corners(own, b->corners);
+    for (int i = 0; i < 4; i++)
+        angles[i] = (int)((atan2(own[i].z, own[i].x) - pi * 0.5f) * angle_units / two_pi) & angle_mask;
+    copy_corners(corners, a->corners);
+    rotated_corners(turned_box, b);
+    move = b->pos - a->pos;
+    move_corners(turned_box, &move);
+    rotate_corners(turned_box, -a->heading);
+    int turn = b->heading - a->heading;
+    rotate_point(&rotated, &move, -a->heading);
+    double z = rotated.z;
+    float front = z - corners[0].z;
+    float right = rotated.x - corners[1].x;
+    double z2 = rotated.z;
+    float back = z2 - corners[2].z;
+    float left = rotated.x - corners[0].x;
+    float reach = b->radius * 1.2f;
+    float reach2;
+    reach2 = reach * reach;
+    if ((front > 0.0f && back < 0.0f) || front * front < reach2 || back * back < reach2) {
+        if (crosses(left, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+        if (crosses(left, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+        if (crosses(right, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+        if (crosses(right, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
+            hit = 1;
+    }
+    if ((left > 0.0f && right < 0.0f) || left * left < reach2 || right * right < reach2) {
+        if (crosses(front, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+        if (crosses(front, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+        if (crosses(back, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+        if (crosses(back, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
+            hit = 1;
+    }
+    return hit;
+}
+
+// Does a corner of a turned box cross a line at a distance?
+// FUNCTION: SPEL 0x44aa70
+int crosses(float distance, int turn, int corner, int turned, float radius, int side)
+{
+    if (distance <= radius) {
+        int angle = (side - turn - corner - turned) & angle_mask;
+        float s = sine(angle);
+        float c = cosine(angle);
+        if (c == 0.0f)
+            return 0;
+        float h = s / c * distance;
+        if (h == 0.0f)
+            return 0;
+        angle -= (int)(((radius * radius) - distance * distance) / (h * h) * angle);
+        return angle < 0;
+    }
+    return 0;
 }
 
 // Can box b touch box a on its way?
@@ -254,6 +436,174 @@ int may_touch(const D3DVECTOR *a, const D3DVECTOR *b, const D3DVECTOR *move)
     if (low.z > a[2].z)
         return 0;
     return 1;
+}
+
+// Is a corner of box b inside box a?
+// FUNCTION: SPEL 0x44acf0
+int corner_inside(const Candidate *a, const Candidate *b)
+{
+    D3DVECTOR ca[4], cb[4];
+    copy_corners(ca, a->corners);
+    rotated_corners(cb, b);
+    D3DVECTOR d;
+    d = b->pos - a->pos;
+    move_corners(cb, &d);
+    rotate_corners(cb, -a->heading);
+    for (int i = 0; i < 4; i++)
+        if (cb[i].x > ca[0].x && cb[i].x < ca[1].x && cb[i].z > ca[0].z && cb[i].z < ca[2].z) {
+            hit_record.hit = 1;
+            hit_record.side = 0;
+            hit_record.point = cb[i];
+            return 1;
+        }
+    return 0;
+}
+
+// FUNCTION: SPEL 0x44ae10
+void rotate_point(D3DVECTOR *to, const D3DVECTOR *from, int angle)
+{
+    to->x = cosine(angle) * from->x - sine(angle) * from->z;
+    to->y = 0.0f;
+    float x = sine(angle) * from->x;
+    float sum = x + cosine(angle) * from->z;
+    to->z = sum;
+}
+
+// FUNCTION: SPEL 0x44ae80
+void copy_corners(D3DVECTOR *to, const D3DVECTOR *from)
+{
+    to[0] = from[0];
+    to[1] = from[1];
+    to[2] = from[2];
+    to[3] = from[3];
+}
+
+// FUNCTION: SPEL 0x44aef0
+void rotated_corners(D3DVECTOR *to, const Candidate *c)
+{
+    float s = sine(c->heading);
+    float co = cosine(c->heading);
+    to[0].x = c->corners[0].x * co - c->corners[0].z * s;
+    to[0].z = c->corners[0].x * s + c->corners[0].z * co;
+    to[1].x = c->corners[1].x * co - c->corners[1].z * s;
+    to[1].z = c->corners[1].x * s + c->corners[1].z * co;
+    to[2].x = c->corners[2].x * co - c->corners[2].z * s;
+    to[2].z = c->corners[2].x * s + c->corners[2].z * co;
+    to[3].x = c->corners[3].x * co - c->corners[3].z * s;
+    to[3].z = c->corners[3].x * s + c->corners[3].z * co;
+}
+
+// FUNCTION: SPEL 0x44aff0
+void rotate_corners(D3DVECTOR *corners, int angle)
+{
+    D3DVECTOR t[4];
+    for (int i = 0; i < 4; i++) {
+        t[i].x = cosine(angle) * corners[i].x - sine(angle) * corners[i].z;
+        t[i].z = cosine(angle) * corners[i].z + sine(angle) * corners[i].x;
+        corners[i] = t[i];
+    }
+}
+
+// FUNCTION: SPEL 0x44b070
+void move_corners(D3DVECTOR *corners, const D3DVECTOR *by)
+{
+    for (int i = 0; i < 4; i++) {
+        corners[i] += *by;
+    }
+}
+
+// FUNCTION: SPEL 0x44b0b0
+void fn_44b0b0()
+{
+}
+
+// Draws a side of a box on the screen, seen from above, when all of it is on it.
+// FUNCTION: SPEL 0x44b0c0
+void clip_edge(D3DVECTOR *a, D3DVECTOR *b, int red, int green, int blue)
+{
+    D3DVECTOR p, q;
+    p.x = a->x - -320.0f;
+    p.z = 240.0f - a->z;
+    q.x = b->x - -320.0f;
+    q.z = 240.0f - b->z;
+    if (p.x < display_width && q.x < display_width && p.z < display_height && q.z < display_height
+        && p.x >= 0.0f && q.x >= 0.0f && p.z >= 0.0f && q.z >= 0.0f) {
+        HPEN pen = CreatePen(0, 0, RGB(red, green, blue));
+        HDC dc;
+        if (front_buffer->GetDC(&dc) == 0) {
+            SelectObject(dc, pen);
+            MoveToEx(dc, (int)p.x, (int)p.z, 0);
+            LineTo(dc, (int)q.x, (int)q.z);
+            front_buffer->ReleaseDC(dc);
+        }
+        DeleteObject(pen);
+    }
+}
+
+// FUNCTION: SPEL 0x44b260
+void clip_edges(D3DVECTOR *corners, int red, int green, int blue)
+{
+    for (int i = 0; i < 4; i++) {
+        int next = i + 1;
+        if (next >= 4)
+            next = 0;
+        clip_edge(&corners[i], &corners[next], red, green, blue);
+    }
+}
+
+// FUNCTION: SPEL 0x44b2b0
+int clip_parameter(float p, float q, float *from, float *to)
+{
+    int visible = 1;
+    if (p > 0.0f) {
+        float r = q / p;
+        if (r > *to)
+            visible = 0;
+        else if (r > *from)
+            *from = r;
+    } else if (p < 0.0f) {
+        float r = q / p;
+        if (r < *from)
+            visible = 0;
+        else if (r < *to)
+            *to = r;
+    } else if (q > 0.0f)
+        visible = 0;
+    return visible;
+}
+
+// FUNCTION: SPEL 0x44b360
+int smallest_of_4(const float *v)
+{
+    int found = -1;
+    float least = 1e10f;
+    for (int i = 0; i < 4; i++)
+        if (least > v[i]) {
+            least = v[i];
+            found = i;
+        }
+    return found;
+}
+
+// FUNCTION: SPEL 0x44b390
+int side_in_box(D3DVECTOR p, D3DVECTOR low, D3DVECTOR high)
+{
+    float d[4];
+    d[3] = p.x - low.x;
+    d[1] = high.x - p.x;
+    d[0] = p.z - low.z;
+    d[2] = high.z - p.z;
+    if (d[3] > 0.0f && d[1] > 0.0f && d[0] > 0.0f && d[2] > 0.0f)
+        return smallest_of_4(d);
+    return -1;
+}
+
+// FUNCTION: SPEL 0x44b430
+int point_in_box(D3DVECTOR p, D3DVECTOR low, D3DVECTOR high)
+{
+    if (p.x > low.x && p.x < high.x && p.z > low.z && p.z < high.z)
+        return 1;
+    return 0;
 }
 
 // The part of the way from p to q before it reaches a box, 1 when it does not.
@@ -332,71 +682,6 @@ float clip_corners(const D3DVECTOR *b, const D3DVECTOR *a, D3DVECTOR move, int *
     return best;
 }
 
-// The part of its way that box b can go before a corner of it touches box a.
-// FUNCTION: SPEL 0x44a520
-float sweep(const Candidate *a, const Candidate *b, const D3DVECTOR *move)
-{
-    D3DVECTOR ca[4], cb[4];
-    int corner, side;
-    copy_corners(ca, a->corners);
-    rotated_corners(cb, b);
-    D3DVECTOR d;
-    d = b->pos - a->pos;
-    move_corners(cb, &d);
-    rotate_corners(cb, -a->heading);
-    if (!may_touch(ca, cb, move))
-        return 1.0f;
-    float t = clip_corners(cb, ca, *move, &corner, &side);
-    if (corner != -1) {
-        hit_record.hit = 1;
-        hit_record.point = b->corners[corner];
-        hit_record.side = side;
-    }
-    if (t > 1.0f || t < 0.0f)
-        fatal_error("%s[%d] : Clip cannot be [%f]\n", "bbox.cpp", 359, t);
-    return t;
-}
-
-// Is a corner of box b inside box a?
-// FUNCTION: SPEL 0x44acf0
-int corner_inside(const Candidate *a, const Candidate *b)
-{
-    D3DVECTOR ca[4], cb[4];
-    copy_corners(ca, a->corners);
-    rotated_corners(cb, b);
-    D3DVECTOR d;
-    d = b->pos - a->pos;
-    move_corners(cb, &d);
-    rotate_corners(cb, -a->heading);
-    for (int i = 0; i < 4; i++)
-        if (cb[i].x > ca[0].x && cb[i].x < ca[1].x && cb[i].z > ca[0].z && cb[i].z < ca[2].z) {
-            hit_record.hit = 1;
-            hit_record.side = 0;
-            hit_record.point = cb[i];
-            return 1;
-        }
-    return 0;
-}
-
-// Does a corner of a turned box cross a line at a distance?
-// FUNCTION: SPEL 0x44aa70
-int crosses(float distance, int turn, int corner, int turned, float radius, int side)
-{
-    if (distance <= radius) {
-        int angle = (side - turn - corner - turned) & angle_mask;
-        float s = sine(angle);
-        float c = cosine(angle);
-        if (c == 0.0f)
-            return 0;
-        float h = s / c * distance;
-        if (h == 0.0f)
-            return 0;
-        angle -= (int)(((radius * radius) - distance * distance) / (h * h) * angle);
-        return angle < 0;
-    }
-    return 0;
-}
-
 // The normal of a side of a box, turned by an angle.
 // FUNCTION: SPEL 0x44b860
 void side_normal(D3DVECTOR *to, int side, const Candidate *c, int angle)
@@ -418,12 +703,6 @@ void side_normal(D3DVECTOR *to, int side, const Candidate *c, int angle)
     to->z = -turned.x;
 }
 
-// The speed of a point of something that turns.
-inline D3DVECTOR turning_speed(D3DVECTOR r, float w)
-{
-    return D3DVECTOR(-r.z, 0.0f, r.x) * w;
-}
-
 // The direction against which a point of a vehicle moves.
 // FUNCTION: SPEL 0x44b980
 void against_velocity(D3DVECTOR *to, int object, const D3DVECTOR *point)
@@ -441,61 +720,4 @@ void against_velocity(D3DVECTOR *to, int object, const D3DVECTOR *point)
         to->y = 0.0f;
         to->z = 0.0f;
     }
-}
-
-// GLOBAL: SPEL 0x47fc6c
-extern const float pi;
-// GLOBAL: SPEL 0x47fc70
-extern const float two_pi;
-// GLOBAL: SPEL 0x49b014
-extern float angle_units;
-
-// Does box b, turned by an angle, run a corner into a side of box a? The turned corners are not used.
-// FUNCTION: SPEL 0x44a6a0
-int turns_into(const Candidate *a, const Candidate *b, float turned)
-{
-    D3DVECTOR own[4], turned_box[4], corners[4];
-    D3DVECTOR move, rotated;
-    int angles[4];
-    int hit = 0;
-    copy_corners(own, b->corners);
-    for (int i = 0; i < 4; i++)
-        angles[i] = (int)((atan2(own[i].z, own[i].x) - pi * 0.5f) * angle_units / two_pi) & angle_mask;
-    copy_corners(corners, a->corners);
-    rotated_corners(turned_box, b);
-    move = b->pos - a->pos;
-    move_corners(turned_box, &move);
-    rotate_corners(turned_box, -a->heading);
-    int turn = b->heading - a->heading;
-    rotate_point(&rotated, &move, -a->heading);
-    double z = rotated.z;
-    float front = z - corners[0].z;
-    float right = rotated.x - corners[1].x;
-    double z2 = rotated.z;
-    float back = z2 - corners[2].z;
-    float left = rotated.x - corners[0].x;
-    float reach = b->radius * 1.2f;
-    float reach2;
-    reach2 = reach * reach;
-    if ((front > 0.0f && back < 0.0f) || front * front < reach2 || back * back < reach2) {
-        if (crosses(left, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
-            hit = 1;
-        if (crosses(left, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
-            hit = 1;
-        if (crosses(right, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
-            hit = 1;
-        if (crosses(right, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 4) == 1)
-            hit = 1;
-    }
-    if ((left > 0.0f && right < 0.0f) || left * left < reach2 || right * right < reach2) {
-        if (crosses(front, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
-            hit = 1;
-        if (crosses(front, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
-            hit = 1;
-        if (crosses(back, angles[3], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
-            hit = 1;
-        if (crosses(back, angles[0], turn, (int)turned, b->radius * 1.2f, angle_steps / 2) == 1)
-            hit = 1;
-    }
-    return hit;
 }
