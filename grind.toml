@@ -1,0 +1,24 @@
+[engine]
+kind = "command"
+files = ["src", "tools", "data"]
+extra = [".work/game/menu.dat", ".work/game/spel.dat"]
+annotation = '//\s*FUNCTION:\s*MENU\s+0x0*{addr:x}\b'
+command = ["{python}", "-I", "tools/msvc/permute.py", "{addr:#x}", "--target", "menu", "--minutes", "{minutes}", "--jobs", "{jobs}"]
+results = ".work/permute/menu-{addr:x}"
+base = ': (\d+) rows'
+score_command = ["{python}", "-I", "tools/msvc/permute.py", "{addr:#x}", "--target", "menu", "--score"]
+
+[compiler]
+id = "msvc-5.0"
+path = ".work/toolchains"
+env = "MSVC5_ROOT"
+
+[grind]
+work = ".work/perm"
+
+[remote]
+hub = "https://grindmachine.retrodecomps.nl"
+
+[volunteers]
+allow = true
+name = "a2racer2"

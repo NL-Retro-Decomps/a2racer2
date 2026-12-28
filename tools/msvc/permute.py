@@ -1673,11 +1673,11 @@ class Job:
         self.flags = flags_for(check_sh).replace('/O2 /Ob2', line_of(self.text, 'COMPILED WITH', '/O2 /Ob2')).split()
         as_path = line_of(self.text, 'COMPILED AS', default_as + self.path.name)
         self.line1 = '#line 1 "%s"\n' % as_path.replace('\\', '\\\\')      # what __FILE__ gives
-        tc = ROOT / '.work' / 'toolchains'
-        prefix = dict(os.environ, WINEPREFIX=str(tc / 'wineprefix-vc50'), WINEDEBUG='-all')
-        win = subprocess.run(['winepath', '-w', str(tc / 'vc50'), str(self.src)], env=prefix, capture_output=True,
+        self.tc = Path(os.environ.get('MSVC5_ROOT') or (ROOT / '.work' / 'toolchains'))
+        prefix = dict(os.environ, WINEPREFIX=os.environ.get('WINEPREFIX') or str(self.tc / 'wineprefix-vc50'), WINEDEBUG='-all')
+        win = subprocess.run(['winepath', '-w', str(self.tc / 'vc50'), str(self.src)], env=prefix, capture_output=True,
                              text=True).stdout.split('\n')
-        self.env = dict(prefix, MSVC5_WIN=win[0].strip(), MSVC5=line_of(self.text, 'COMPILED BY', 'vc50'))
+        self.env = dict(prefix, MSVC5_ROOT=str(self.tc), MSVC5_WIN=win[0].strip(), MSVC5=line_of(self.text, 'COMPILED BY', 'vc50'))
         self.src_dir = win[1].strip()
 
     def cl(self, stem, text, *args):
@@ -1744,7 +1744,7 @@ class Job:
         if len(parts) != 4:
             return 'compiling the whole file for each version: the preprocessor failed'
         before, sig, expanded, after = parts
-        inc = [self.src, ROOT / '.work' / 'toolchains' / 'vc50' / 'include']
+        inc = [self.src, self.tc / 'vc50' / 'include']
         if self.target == 'spel':
             inc.insert(1, ROOT / 'src' / 'win3ddp' / 'include')
         defines, why = macro_defines(self.body0, expanded, t[:self.b0], inc)
