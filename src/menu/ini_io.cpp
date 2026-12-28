@@ -16,14 +16,27 @@ void write_ini_value_setting(const char *section, const char *key, int value);
 int read_ini_value_setting(const char *section, const char *key);
 // FUNCTION: MENU 0x410b80
 int read_ini_string_setting(const char *section, const char *key, char *out, int size);
+// FUNCTION: MENU 0x410bd0
+int get_ini_arguments_online(char *line, int flag);
+// FUNCTION: MENU 0x410d30
+int get_ini_argument_value(int idx);
 // FUNCTION: MENU 0x403a30
 int check_item(const char *file, int line, int index);
 // FUNCTION: MENU 0x403a60
 int check_car(const char *file, int line, int index);
+// FUNCTION: MENU 0x40b060
+unsigned char check_highscore_etappe(unsigned char i, const char *file, int line);
+// FUNCTION: MENU 0x40b090
+unsigned char check_highscore_place(unsigned char i, const char *file, int line);
 int check_slot(const char *file, int line, int slot);
 int check_key(const char *file, int line, int key);
 
 #pragma pack(push, 1)
+struct HighscoreEntry {
+    unsigned char car;       // +0x00 (0x43ec80)
+    char name[9];            // +0x01 (0x43ec81)
+    int time;                // +0x0a (0x43ec8a)
+};
 struct SaveSlot {
     int f00;                 // +0x00 (0x43ec28)
     int order;               // +0x04 (0x43ec2c)
@@ -36,7 +49,8 @@ struct SaveSlot {
     int upgrades[6];         // +0x23 (0x43ec4b; upgrades[2] is damage at +0x2b)
     int keys[6];             // +0x3b (0x43ec63)
     int sensitivity;         // +0x53 (0x43ec7b)
-    char pad57[0x218 - 0x57];
+    unsigned char max_etappe; // +0x57 (0x43ec7f)
+    HighscoreEntry highscores[8][4]; // +0x58 (0x43ec80)
 };
 struct Options {
     int sfx_on;              // +0x00 (0x43e7d8)
@@ -250,6 +264,43 @@ void read_player_damage()
     set_ini_filename("game.ini");
     int dmg = read_ini_value_setting("PLAYER", "damage");
     save_slots[check_slot(__FILE__, 478, active_slot)].upgrades[2] = dmg;
+}
+
+// FUNCTION: MENU 0x401d30
+void read_racers_ini()
+{
+    char key[4];
+    char line[200];
+    int etappe = save_slots[check_slot(__FILE__, 498, active_slot)].etappe + 1;
+    set_ini_filename("game.ini");
+    int count = read_ini_value_setting("racers", "COUNT");
+    if (count != 3)
+        fatal_error("%s (%d) Number of racers changed! \nRacers stored: %d, racers expected:%d", __FILE__, 507, count, 3);
+    for (int i = 0; i < 3; i++) {
+        wsprintfA(key, "%d", i);
+        read_ini_string_setting("racers", key, line, 199);
+        if (!strlen(line))
+            fatal_error("%s (%d) No valid ini settings for racer %d", __FILE__, 520, i);
+        int nargs = get_ini_arguments_online(line, 0);
+        if (nargs != 3)
+            fatal_error("%s (%d) Invalid number of arguments for racer %d\nnr_args=%d, INI ARGS=%d", __FILE__, 528, i, nargs, 3);
+        int car = get_ini_argument_value(0);
+        int place = get_ini_argument_value(1);
+        int time_ms = get_ini_argument_value(2);
+        save_slots[check_slot(__FILE__, 537, active_slot)]
+            .highscores[check_highscore_etappe(etappe, __FILE__, 537)]
+                       [check_highscore_place(place, __FILE__, 537)]
+            .car = (unsigned char)car;
+        wsprintfA(save_slots[check_slot(__FILE__, 538, active_slot)]
+                      .highscores[check_highscore_etappe(etappe, __FILE__, 538)]
+                                 [check_highscore_place(place, __FILE__, 538)]
+                      .name,
+                  "racer %d", i + 1);
+        save_slots[check_slot(__FILE__, 539, active_slot)]
+            .highscores[check_highscore_etappe(etappe, __FILE__, 539)]
+                       [check_highscore_place(place, __FILE__, 539)]
+            .time = time_ms / 1000;
+    }
 }
 
 // FUNCTION: MENU 0x402330

@@ -30,9 +30,10 @@ struct SaveSlot {
     int f00;                 // +0x00 (0x43ec28)
     int order;               // +0x04 (0x43ec2c)
     char name[10];           // +0x08 (0x43ec30)
-    char pad12[0x46];        // +0x12..+0x57
-    RacerScore highscores[7][4]; // +0x58 (0x43ec80: flag at +0x58, name at +0x59=0x43ec81, time at +0x62=0x43ec8a!)
-    char pad[0x218 - 0x58 - 7 * 4 * 14];
+    char pad12[0x04];
+    int etappe;              // +0x16 (0x43ec3e)
+    char pad1a[0x3e];        // +0x1a..+0x57
+    RacerScore highscores[8][4]; // +0x58 (0x43ec80: flag at +0x58, name at +0x59=0x43ec81, time at +0x62=0x43ec8a)
 };
 #pragma pack(pop)
 
@@ -50,6 +51,38 @@ unsigned char check_highscore_etappe(unsigned char i, const char *file, int line
 unsigned char check_highscore_place(unsigned char i, const char *file, int line);
 // FUNCTION: MENU 0x40b0f0
 int check_slot(const char *file, int line, int slot);
+
+// FUNCTION: MENU 0x40a6e0
+void calc_racer_total(int slot, char *name, int *total_time, int *car_out)
+{
+    int max_e = save_slots[check_slot(__FILE__, 71, slot)].etappe;
+    *total_time = 0;
+    for (int e = 1; e < max_e + 1; e++) {
+        for (int p = 0; p < 4; p++) {
+            if (!strcmp(name, save_slots[check_slot(__FILE__, 83, slot)]
+                                  .highscores[check_highscore_etappe(e, __FILE__, 83)]
+                                             [check_highscore_place(p, __FILE__, 83)]
+                                  .name)) {
+                *total_time += save_slots[check_slot(__FILE__, 88, slot)]
+                                   .highscores[check_highscore_etappe(e, __FILE__, 88)]
+                                              [check_highscore_place(p, __FILE__, 88)]
+                                   .time;
+            }
+        }
+    }
+    *car_out = 0;
+    for (int p2 = 0; p2 < 4; p2++) {
+        if (!strcmp(name, save_slots[check_slot(__FILE__, 100, slot)]
+                              .highscores[check_highscore_etappe(max_e, __FILE__, 100)]
+                                         [check_highscore_place(p2, __FILE__, 100)]
+                              .name)) {
+            *car_out = save_slots[check_slot(__FILE__, 105, slot)]
+                           .highscores[check_highscore_etappe(max_e, __FILE__, 105)]
+                                      [check_highscore_place(p2, __FILE__, 105)]
+                           .flag;
+        }
+    }
+}
 
 // FUNCTION: MENU 0x40aeb0
 void sort_slot_highscores()

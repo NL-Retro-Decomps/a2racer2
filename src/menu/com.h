@@ -42,7 +42,7 @@ struct IDirectDrawSurface_ : IUnknown_ {
     virtual void __stdcall m68() = 0;
     virtual long __stdcall Restore() = 0;                                        // +0x6c
     virtual void __stdcall m70() = 0;
-    virtual void __stdcall m74() = 0;
+    virtual long __stdcall SetColorKey(unsigned long flags, void *ck) = 0;       // +0x74
     virtual void __stdcall m78() = 0;
     virtual void __stdcall m7c() = 0;
     virtual long __stdcall Unlock(void *data) = 0;                               // +0x80

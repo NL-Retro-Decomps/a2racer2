@@ -15,6 +15,15 @@ void wait_esc_up();
 void wait_enter_up();
 // FUNCTION: MENU 0x409c80
 int m_af_image(const char *file, int line, int anim, int frame);
+// FUNCTION: MENU 0x40a170
+void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40bae0
+void copy_screen_to_front();
+// FUNCTION: MENU 0x40bb10
+void show_mouse_and_flip();
+// FUNCTION: MENU 0x410970
+void handle_mouse();
+extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime();
 // FUNCTION: MENU 0x40b0c0
 int check_key(const char *file, int line, int key);
 // FUNCTION: MENU 0x40b0f0
@@ -304,6 +313,54 @@ void show_key_help_text(int focus, int index)
     wsprintfA(buf, "%s%s", "Druk op een toets voor ", labels[index]);
     copy_sensitivity_bg(focus);
     draw_wrapped_text(focus, 438, 373, 163, buf);
+}
+
+// FUNCTION: MENU 0x402fa0
+void configure_keys()
+{
+    int sfx = -1;
+    SaveSlot backup = save_slots[active_slot];
+    int idx = 0;
+    int cancelled = 0;
+    draw_bediening_panel();
+    do {
+        copy_screen_to_front();
+        show_key_help_text(1, idx);
+        if ((timeGetTime() / 200) & 1) {
+            restore_key_background(1, idx);
+        } else {
+            show_key(1, idx, save_slots[check_slot(__FILE__, 527, active_slot)].keys[check_key(__FILE__, 527, idx)], 1);
+        }
+        int k = poll_key_press();
+        if (k == 27) {
+            save_slots[active_slot] = backup;
+            draw_bediening_keyboard_panel(1, 1);
+            cancelled = 1;
+        } else if (k != -1) {
+            int dup = get_possible_double_key(idx, k);
+            if (dup == -1) {
+                set_key(idx, k);
+                restore_key_background(1, idx);
+                show_key(1, idx, k, 1);
+                idx++;
+            } else if (dup < idx) {
+                play_sfx_buffer(&sfx, "fout.wav");
+            } else {
+                swap_keys(dup, idx);
+                restore_key_background(1, idx);
+                restore_key_background(1, dup);
+                show_key(1, dup, save_slots[check_slot(__FILE__, 579, active_slot)].keys[check_key(__FILE__, 579, dup)], 1);
+                show_key(1, idx, save_slots[check_slot(__FILE__, 580, active_slot)].keys[check_key(__FILE__, 580, idx)], 1);
+                idx++;
+            }
+        }
+        show_mouse_and_flip();
+        handle_messages_2();
+        handle_mouse();
+    } while (idx < 6 && !cancelled);
+    copy_screen_to_front();
+    copy_sensitivity_bg(1);
+    show_mouse_and_flip();
 }
 
 // FUNCTION: MENU 0x403200

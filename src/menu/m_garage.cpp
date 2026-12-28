@@ -21,12 +21,20 @@ int check_slot(const char *file, int line, int slot);
 int point_in_rect(int x, int y, int w, int h, int px, int py);
 // FUNCTION: MENU 0x40bb60
 void get_anim_size(int anim, int *w, int *h);
+// FUNCTION: MENU 0x40c250
+void init_anim_text(const char *str, int x, int y, int f14, int f18, void *at);
+// FUNCTION: MENU 0x40c320
+void init_animated_header(void *h, int frame);
 // FUNCTION: MENU 0x40c430
 void init_animated_buttons(void *ab);
 // FUNCTION: MENU 0x40c890
 void handle_animated_buttons(void *ab);
+// FUNCTION: MENU 0x40c8f0
+void draw_bar_panel(int focus, int x, int y, int anim, int *vals, int count);
 // FUNCTION: MENU 0x40cef0
 void calc_car_stats(int *out, int count);
+// FUNCTION: MENU 0x40e200
+void copy_third_to_front();
 // FUNCTION: MENU 0x40ecb0
 int get_font_color();
 // FUNCTION: MENU 0x40ecf0
@@ -35,6 +43,17 @@ void set_font(void *font);
 void set_font_color(int color);
 // FUNCTION: MENU 0x40f670
 int print_text(int surface, int x, int y, const char *fmt, ...);
+// FUNCTION: MENU 0x410060
+void mouse_hide();
+// FUNCTION: MENU 0x4100c0
+void mouse_show();
+void load_pcx(int focus, const char *name, int flags);
+// FUNCTION: MENU 0x405c20
+void draw_kopen_car_info(int focus, void *car);
+struct CarInfo {
+    char pad[0x30];
+};
+extern CarInfo car_infos[];
 extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime();
 extern "C" __declspec(dllimport) int __cdecl wsprintfA(char *out, const char *fmt, ...);
 
@@ -239,6 +258,48 @@ void draw_garage_info(int focus)
         }
         draw_garage_item_btn(focus, i, state, price);
     }
+}
+
+// FUNCTION: MENU 0x403fc0
+void mr_open_screen(void *ab, void *hdr, void *at1, void *at2, int full_init)
+{
+    Rect r_budget = { 301, 74, 401, 92 };
+    Rect r_damage = { 498, 74, 598, 92 };
+    Rect out1, out2;
+    int stats[4];
+    char buf[64];
+    if (full_init) {
+        load_pcx(1, "garage.pcx", 31);
+        set_font(font_stdfont);
+        int old_color = get_font_color();
+        set_font_color(31);
+        print_text(1, 238, 76, "BUDGET");
+        print_text(1, 430, 76, "SCHADE");
+        set_font_color(old_color);
+    } else {
+        copy_third_to_front();
+        load_pcx(2, "garage.pcx", 31);
+        blit_screen_rect(2, 1, 186, 66, 618, 462, 0);
+    }
+    mouse_hide();
+    garage_selected_item = -1;
+    draw_garage_info(1);
+    int car = save_slots[check_slot(__FILE__, 361, active_slot)].car;
+    calc_car_stats(stats, 4);
+    draw_bar_panel(1, 186, 102, 35, stats, 4);
+    draw_kopen_car_info(1, &car_infos[car]);
+    flip();
+    mouse_show();
+    if (full_init) {
+        init_garage_anim_buttons(ab);
+        init_animated_header(hdr, 2);
+    }
+    wsprintfA(buf, "Fl %d", save_slots[check_slot(__FILE__, 386, active_slot)].money);
+    get_centered_text(r_budget, &out1, font_stdfont, buf);
+    init_anim_text(buf, out1.left, out1.top, 58, 62, at1);
+    wsprintfA(buf, "%d %%", save_slots[check_slot(__FILE__, 392, active_slot)].upgrades[2]);
+    get_centered_text(r_damage, &out2, font_stdfont, buf);
+    init_anim_text(buf, out2.left, out2.top, 58, 62, at2);
 }
 
 // FUNCTION: MENU 0x404280

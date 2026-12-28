@@ -587,6 +587,61 @@ void add_animated_button(AnimBtnSet *ab, int anim, int x0, int y0, int x1, int y
     ab->count++;
 }
 
+// FUNCTION: MENU 0x40cc80
+void show_part_of_property_bar(int focus, int x, int y, int bar, int pct, int delta, int frame)
+{
+    Rect bars[4] = {
+        { x + 11, y + 24 },
+        { x + 11, y + 59 },
+        { x + 11, y + 94 },
+        { x + 11, y + 129 }
+    };
+    trace("Entry show_part_of_property_bar\n");
+    for (int i = 0; i < 4; i++) {
+        bars[i].right = bars[i].left + 121;
+        bars[i].bottom = bars[i].top + 18;
+    }
+    if (bar < 0 || bar > 3)
+        fatal_error("%s(%d) Illegal bar number :%d", __FILE__, 1285, bar);
+    if (pct < 1 || pct > 100)
+        fatal_error("%s (%d) Percent slider=%d", __FILE__, 1291, pct);
+    int end_pct = pct + delta;
+    if (end_pct > 100)
+        end_pct = 100;
+    if (end_pct < 1)
+        end_pct = 1;
+    int max_frames = anims[54].count;
+    if (frame < 0 || frame >= max_frames)
+        fatal_error("%s (%d) Illegal frame nr:%d!", __FILE__, 1311, frame);
+    int img = get_anim_image(__FILE__, 1315, 54, frame);
+    if (track_data[img].width != 121)
+        fatal_error(" %s(%d) : error width != BAR_WIDTH (%d!=%d)", __FILE__, 1319, 121, track_data[img].width);
+    if (track_data[img].height != 18)
+        fatal_error(" %s(%d) : error width != BAR_WIDTH (%d!=%d)", __FILE__, 1322, 18, track_data[img].height);
+    int img_w = track_data[img].width;
+    int img_h = track_data[img].height;
+    int bar_w = bars[bar].right - bars[bar].left;
+    int x0 = (pct * bar_w) / 100;
+    int x1 = (end_pct * bar_w) / 100;
+    if (x0 < 0)
+        x0 = 0;
+    if (x0 >= img_w)
+        x0 = img_w - 1;
+    if (x1 > x0) {
+        if (x1 < x0 + 4)
+            x1 = x0 + 4;
+        if (x1 < 0)
+            x1 = 0;
+        if (x1 >= img_w)
+            x1 = img_w - 1;
+        if (x1 >= x0 + 4) {
+            int tmp = (focus == 1) ? 2 : 1;
+            clip_blit_centered(tmp, img, 0, 0, 2);
+            stretch_blit(tmp, focus, x0, 0, x1, img_h, bars[bar].left + x0, bars[bar].top, bars[bar].left + x1, bars[bar].bottom, 0);
+        }
+    }
+}
+
 // FUNCTION: MENU 0x40cef0
 void calc_car_stats(int *out, int count)
 {
