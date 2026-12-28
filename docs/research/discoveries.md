@@ -9689,3 +9689,11 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - `drive_sideways` stays at 2 rows: `slide_time` is loaded before the parameter `steering`, ours the other way round. Not the number of names (0 to 63 tried) and not
   one of 35 spellings of that line.
 - Unused constants in the table that our source does not explain: 0.125 at 0x47f35c.
+- CONFIRMED (constants): `rotate_around_y`, the two contact functions, `handle_contact` and `set_contact` (0x448e10 to 0x4499bf) are a file of their own, `obj_phys.cpp` by its
+  messages: their table is 0x47fbf8 to 0x47fc27, and the next one, of `bbox.cpp`, starts at 0x47fc28 with 0, 0.5 and 1 of its own. They were in our `bbox2d.cpp`, whose other
+  functions use the table of `bbox.cpp`. What we called `obj_phys.cpp` is part of the game's `obj_main.cpp` and is now `obj_main2.cpp`.
+- LIKELY: the game's `obj_phys.cpp` includes `<malloc.h>`, or something with as many names. Of 186 sets and places of up to three standard headers, those with
+  `<malloc.h>` in front are among the best for all three near misses at once: `rotate_around_y` 3, `handle_car_contact` 34 (39 before), `handle_wall_contact` 24.
+- Constants of the game that no code uses, for whoever works on these files next: 2, 0.5, 0.75 and -0.25 at 0x47f1c4 to 0x47f1d3 (`ai_main.cpp`, first used after
+  `check_for_new_target_waypoint` and before `handle_basic_ai`, so by `calc_speed` or a neighbour; 0.5 is also used by `check_collision`), -10 and 9999.9 at 0x47fc2c
+  and 0x47fc44 and 1e8 at 0x47fc58 (`bbox.cpp`).
