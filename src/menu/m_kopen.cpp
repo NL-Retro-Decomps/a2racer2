@@ -19,12 +19,30 @@ void set_font(void *font);
 void set_font_color(int color);
 // FUNCTION: MENU 0x40f670
 int print_text(int surface, int x, int y, const char *fmt, ...);
+// FUNCTION: MENU 0x403a30
+int check_item(const char *file, int line, int index);
+// FUNCTION: MENU 0x403a60
+int check_car(const char *file, int line, int index);
+// FUNCTION: MENU 0x40b0f0
+int check_slot(const char *file, int line, int slot);
 // FUNCTION: MENU 0x409c80
 int m_af_image(const char *file, int line, int anim, int frame);
+// FUNCTION: MENU 0x40bd00
+void init_anim_data(int x, int y, int anim, void *a, int bg_anim);
+// FUNCTION: MENU 0x40c320
+void init_animated_header(void *h, int frame);
 // FUNCTION: MENU 0x40c430
 void init_animated_buttons(void *ab);
 // FUNCTION: MENU 0x40c890
 void handle_animated_buttons(void *ab);
+// FUNCTION: MENU 0x40c8f0
+void draw_bar_panel(int focus, int x, int y, int anim, int *vals, int count);
+// FUNCTION: MENU 0x40cef0
+void calc_car_stats(int *out, int count);
+// FUNCTION: MENU 0x410060
+void mouse_hide();
+// FUNCTION: MENU 0x4100c0
+void mouse_show();
 // FUNCTION: MENU 0x410830
 void redraw_mouse(int focus);
 // FUNCTION: MENU 0x4108c0
@@ -33,6 +51,13 @@ void show_mouse(int focus);
 void destroy_form();
 // FUNCTION: MENU 0x411ba0
 void create_form(void *form);
+
+struct Rect {
+    long left, top, right, bottom;
+};
+// FUNCTION: MENU 0x40d040
+void get_centered_text(Rect r, Rect *out, void *font, const char *text);
+void load_pcx(int focus, const char *name, int flags);
 
 extern "C" __declspec(dllimport) int __cdecl wsprintfA(char *out, const char *fmt, ...);
 void init_anim_text(const char *text, int x, int y, int col1, int col2, void *at);
@@ -73,11 +98,51 @@ extern Control kopen_form[];
 extern char font_stdfont[];
 
 struct CarInfo {
-    int f00;
-    int anim;                // +0x04
-    char name[36];           // +0x08
-    int price;               // +0x2c
+    int f00;                 // +0x00 (0x42df50)
+    int anim;                // +0x04 (0x42df54)
+    char name[20];           // +0x08 (0x42df58)
+    int stats[4];            // +0x1c (0x42df6c)
+    int price;               // +0x2c (0x42df7c)
 };
+extern CarInfo car_infos[];
+
+extern int active_slot;
+#pragma pack(push, 1)
+struct SaveSlot {
+    char pad00[0x12];
+    int car;                 // +0x12 (0x43ec3a - 0x43ec28)
+    char pad16[0x08];
+    int money;               // +0x1e (0x43ec46 - 0x43ec28)
+    char pad22[0x01];
+    int upgrades[6];         // +0x23 (0x43ec4b - 0x43ec28); upgrades[2] at +0x2b is damage
+    char pad3b[0x218 - 0x3b];
+};
+#pragma pack(pop)
+// GLOBAL: MENU 0x43ec28
+extern SaveSlot save_slots[];
+
+struct GarageItem {
+    char pad00[0x4c];
+    int prices[7];           // +0x4c (0x42b904 - 0x42b8b8)
+    char pad68[0x78 - 0x68];
+};
+extern GarageItem garage_items[6];
+
+// FUNCTION: MENU 0x405ac0
+int calc_car_tradein_value(CarInfo *car)
+{
+    int val = car->price / 2;
+    for (int i = 0; i < 6; i++) {
+        if (i == 2) {
+            val -= garage_items[check_item(__FILE__, 209, 2)].prices[check_car(__FILE__, 209, save_slots[check_slot(__FILE__, 209, active_slot)].car)] * save_slots[check_slot(__FILE__, 209, active_slot)].upgrades[2];
+        } else {
+            if (save_slots[check_slot(__FILE__, 215, active_slot)].upgrades[i]) {
+                val += garage_items[check_item(__FILE__, 218, i)].prices[check_car(__FILE__, 218, save_slots[check_slot(__FILE__, 218, active_slot)].car)] / 2;
+            }
+        }
+    }
+    return val;
+}
 
 // FUNCTION: MENU 0x405880
 void copy_other_car_anims(CarAnim *src, CarAnim *dst, int skip)
@@ -134,6 +199,41 @@ void start_new_car_text(CarInfo *car, void *at, int *step)
         break;
     }
     (*step)++;
+}
+
+// FUNCTION: MENU 0x405c20
+void draw_kopen_car_info(int focus, CarInfo *car);
+
+// FUNCTION: MENU 0x405cc0
+void mk_open_screen(CarInfo *other_cars, int cur_car, int sel_idx, void *car_anim, void *hdr, void *at, void *ab, int *step)
+{
+    Rect r = { 301, 74, 401, 92 };
+    Rect out;
+    int stats[4];
+    char buf[64];
+    mouse_hide();
+    load_pcx(1, "showroom.pcx", 31);
+    set_font(font_stdfont);
+    int old_color = get_font_color();
+    wsprintfA(buf, "Fl %d", save_slots[check_slot(__FILE__, 297, active_slot)].money);
+    get_centered_text(r, &out, font_stdfont, buf);
+    set_font_color(31);
+    print_text(1, 238, 76, "BUDGET");
+    set_font_color(58);
+    print_text(1, out.left, out.top, buf);
+    set_font_color(old_color);
+    calc_car_stats(stats, 4);
+    draw_bar_panel(1, 186, 102, 35, stats, 4);
+    draw_bar_panel(1, 186, 270, 36, car_infos[cur_car == 0].stats, 4);
+    draw_kopen_car_info(1, &car_infos[cur_car]);
+    flip();
+    mouse_show();
+    copy_other_car_anims((CarAnim *)car_infos, (CarAnim *)other_cars, cur_car);
+    init_anim_data(432, 311, other_cars[sel_idx].anim, car_anim, 26);
+    init_animated_header(hdr, 3);
+    init_kopen_anim_buttons(ab);
+    *step = 0;
+    start_new_car_text(&other_cars[sel_idx], at, step);
 }
 
 // FUNCTION: MENU 0x405c20

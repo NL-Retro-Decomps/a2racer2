@@ -1,5 +1,7 @@
 // special_anim.cpp: menu screen animation and bar-drawing helpers.
 #include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 
 #pragma auto_inline(off)
@@ -330,8 +332,8 @@ struct CarBaseStats {
 extern CarBaseStats car_base_stats[];
 
 struct GarageItem {
-    char pad00[0x64];
-    int deltas[5];           // +0x64 (0x42b920 - 0x42b8bc), total 0x78 bytes
+    char pad00[0x68];
+    int deltas[4];           // +0x68 (0x42b920 - 0x42b8b8), total 0x78 bytes
 };
 extern GarageItem garage_items[6];
 
@@ -534,6 +536,56 @@ void create_sine_table(int *table, int count, int max_val)
     table[i - 1] = max_val;
 }
 
+#pragma pack(push, 1)
+struct AnimBtnEntry {
+    int x0;                  // +0x00 (+0x08 in AnimBtnSet)
+    int y0;                  // +0x04 (+0x0c)
+    int x1;                  // +0x08 (+0x10)
+    int y1;                  // +0x0c (+0x14)
+    int w;                   // +0x10 (+0x18)
+    int h;                   // +0x14 (+0x1c)
+    int anim;                // +0x18 (+0x20)
+    int f1c;                 // +0x1c (+0x24)
+    int sin_x[8];            // +0x20 (+0x28)
+    int sin_y[8];            // +0x40 (+0x48)
+    int f60;                 // +0x60 (+0x68)
+    int delay;               // +0x64 (+0x6c)
+    int f68;                 // +0x68 (+0x70)
+    char text[30];           // +0x6c (+0x74), total 0x8a bytes
+};
+struct AnimBtnSet {
+    int count;               // +0x00
+    int f04;                 // +0x04
+    AnimBtnEntry btns[11];   // +0x08
+};
+#pragma pack(pop)
+
+// FUNCTION: MENU 0x40c470
+void add_animated_button(AnimBtnSet *ab, int anim, int x0, int y0, int x1, int y1, int delay, const char *text)
+{
+    trace("Entry add_animated_button\n");
+    if (ab->count < 0 || ab->count > 10)
+        fatal_error("%s(%d) Incorrect index nr of buttons :%d", __FILE__, 876, ab->count);
+    ab->btns[ab->count].x0 = x0;
+    ab->btns[ab->count].y0 = y0;
+    ab->btns[ab->count].x1 = x1;
+    ab->btns[ab->count].y1 = y1;
+    int img = get_anim_image(__FILE__, 886, anim, 0);
+    ab->btns[ab->count].w = track_data[img].width;
+    ab->btns[ab->count].h = track_data[img].height;
+    ab->btns[ab->count].f60 = 0;
+    ab->btns[ab->count].f1c = 0;
+    ab->btns[ab->count].f68 = 0;
+    ab->btns[ab->count].delay = delay;
+    ab->btns[ab->count].anim = anim;
+    if (strlen(text) > 30)
+        fatal_error("%s (%d) String too large for animated button!", __FILE__, 906);
+    strcpy(ab->btns[ab->count].text, text);
+    create_sine_table(ab->btns[ab->count].sin_x, 8, x1 - x0);
+    create_sine_table(ab->btns[ab->count].sin_y, 8, y1 - y0);
+    ab->count++;
+}
+
 // FUNCTION: MENU 0x40cef0
 void calc_car_stats(int *out, int count)
 {
@@ -568,7 +620,49 @@ int text_char_height()
 }
 
 // FUNCTION: MENU 0x40d2a0
-void txt_get_word(const unsigned char *src, char *dst)
+int txt_get_word(const unsigned char *src, char *dst);
+// FUNCTION: MENU 0x40d330
+int txt_has_leading_newline(const unsigned char *s);
+// FUNCTION: MENU 0x40d3a0
+const unsigned char *txt_skip_whitespace(const unsigned char *s);
+// FUNCTION: MENU 0x40d400
+int txt_count_lines(const unsigned char *text);
+
+// FUNCTION: MENU 0x40d130
+int draw_wrapped_text(int focus, int x, int y, int width, const char *fmt, ...)
+{
+    char buf[1024];
+    char word[64];
+    int cur_y = y;
+    int max_x = x + width;
+    int lines = 1;
+    va_list args;
+    va_start(args, fmt);
+    _vsnprintf(buf, 1024, fmt, args);
+    va_end(args);
+    int len = strlen(buf);
+    int cur_x = x;
+    int pos = 0;
+    while (pos < len) {
+        pos += txt_get_word((const unsigned char *)(buf + pos), word);
+        int w = text_chars_width(word, strlen(word));
+        const char *p = word;
+        if (cur_x + w >= max_x || txt_has_leading_newline((const unsigned char *)word)) {
+            int nl = txt_has_leading_newline((const unsigned char *)word) ? txt_count_lines((const unsigned char *)word) : 1;
+            lines += nl;
+            cur_x = x;
+            cur_y += text_char_height() * nl;
+            p = (const char *)txt_skip_whitespace((const unsigned char *)word);
+            w = text_chars_width((void *)p, strlen(p));
+        }
+        print_text(focus, cur_x, cur_y, p);
+        cur_x += w;
+    }
+    return lines;
+}
+
+// FUNCTION: MENU 0x40d2a0
+int txt_get_word(const unsigned char *src, char *dst)
 {
     short i = 0;
     int started = 0;
@@ -581,7 +675,7 @@ void txt_get_word(const unsigned char *src, char *dst)
         case ' ':
             if (started) {
                 dst[i] = '\0';
-                return;
+                return i;
             }
             dst[i] = c;
             i++;

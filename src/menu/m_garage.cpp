@@ -11,6 +11,8 @@ void flip();
 void wait_esc_up();
 // FUNCTION: MENU 0x406950
 void wait_enter_up();
+// FUNCTION: MENU 0x409c80
+int m_af_image(const char *file, int line, int anim, int frame);
 // FUNCTION: MENU 0x40a170
 void play_sfx_buffer(int *buf, const char *name);
 // FUNCTION: MENU 0x40b0f0
@@ -23,6 +25,35 @@ void get_anim_size(int anim, int *w, int *h);
 void init_animated_buttons(void *ab);
 // FUNCTION: MENU 0x40c890
 void handle_animated_buttons(void *ab);
+// FUNCTION: MENU 0x40cef0
+void calc_car_stats(int *out, int count);
+// FUNCTION: MENU 0x40ecb0
+int get_font_color();
+// FUNCTION: MENU 0x40ecf0
+void set_font(void *font);
+// FUNCTION: MENU 0x40f4f0
+void set_font_color(int color);
+// FUNCTION: MENU 0x40f670
+int print_text(int surface, int x, int y, const char *fmt, ...);
+extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime();
+extern "C" __declspec(dllimport) int __cdecl wsprintfA(char *out, const char *fmt, ...);
+
+struct Rect {
+    long left, top, right, bottom;
+};
+// FUNCTION: MENU 0x40d040
+void get_centered_text(Rect r, Rect *out, void *font, const char *text);
+void clip_blit_centered(int focus, int img, int x, int y, int flags);
+
+struct Sprite {
+    void *data;
+    void *surface;
+    int width;
+    int height;
+    int f10, f14, f18, f1c;
+};
+extern Sprite *track_data;
+extern char font_stdfont[];
 // FUNCTION: MENU 0x4102e0
 void get_mouse_pos(long *x, long *y, int *buttons);
 // FUNCTION: MENU 0x410830
@@ -46,13 +77,32 @@ void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
 void stretch_blit(int dst, int src, int sx0, int sy0, int sx1, int sy1, int dx0, int dy0, int dx1, int dy1, int flags);
 void step_anim_a(void *a);
 void step_anim_b(void *b);
-void draw_garage_items(int mode);
+// FUNCTION: MENU 0x4043e0
+void draw_garage_items(int force_clear);
 void draw_garage_info(int focus);
+void draw_bar_delta(int focus, int x, int y, int idx, int val, int delta, int frame);
+
+struct AnimFrame {
+    int f00;
+    int index;
+};
+struct Anim {
+    int count;
+    int f04;
+    AnimFrame *frames;
+};
+extern Anim *anims;
+extern unsigned long garage_bar_time;
+extern int garage_bar_frame;
 
 extern int active_slot;
 #pragma pack(push, 1)
 struct SaveSlot {
-    char pad00[0x23];
+    char pad00[0x12];
+    int car;                 // +0x12 (0x43ec3a - 0x43ec28)
+    char pad16[0x08];
+    int money;               // +0x1e (0x43ec46 - 0x43ec28)
+    char pad22[0x01];
     int upgrades[6];         // +0x23 (0x43ec4b - 0x43ec28); upgrades[2] at +0x2b is damage!
     char pad3b[0x218 - 0x3b];
 };
@@ -83,8 +133,11 @@ extern Control garage_form[];
 extern int garage_selected_item;
 
 struct GarageItem {
-    int x, y;
-    char pad08[0x78 - 8];
+    int anim;                // +0x00 (0x42b8b8)
+    int x, y;                // +0x04 (0x42b8bc), +0x08 (0x42b8c0)
+    char name[64];           // +0x0c (0x42b8c4)
+    int prices[7];           // +0x4c (0x42b904)
+    int deltas[4];           // +0x68 (0x42b920), total 0x78 bytes
 };
 extern GarageItem garage_items[6];
 
@@ -121,6 +174,71 @@ void init_garage_anim_buttons(void *ab)
     add_animated_button(ab, garage_btns[0].anim, -100, garage_form[0].y, garage_form[0].x, garage_form[0].y, 0, garage_btns[0].flags);
     add_animated_button(ab, garage_btns[1].anim, -100, garage_form[1].y, garage_form[1].x, garage_form[1].y, 2, garage_btns[1].flags);
     add_animated_button(ab, garage_btns[2].anim, -100, garage_form[2].y, garage_form[2].x, garage_form[2].y, 4, garage_btns[2].flags);
+}
+
+// FUNCTION: MENU 0x403ba0
+void draw_garage_item_btn(int focus, int item, int frame, int price)
+{
+    int sfx = -1;
+    Rect out;
+    char buf[40];
+    if (item < 0 || item >= 6)
+        fatal_error("%s (%d) Incorrect button nr: %d", __FILE__, 163, item);
+    int max_frames = anims[garage_items[item].anim].count;
+    if (frame < 0 || frame >= max_frames)
+        fatal_error("%s (%d) Incorrect frame nr: %d", __FILE__, 171, frame);
+    if (frame == 1)
+        play_sfx_buffer(&sfx, "glow.wav");
+    int img = m_af_image(__FILE__, 180, garage_items[item].anim, frame);
+    clip_blit_centered(focus, img, garage_items[item].x, garage_items[item].y, 2);
+    int img_h = track_data[img].height;
+    set_font(font_stdfont);
+    int old_color = get_font_color();
+    Rect r = { garage_items[item].x, garage_items[item].y, garage_items[item].x + 133, garage_items[item].y + 109 };
+    get_centered_text(r, &out, font_stdfont, garage_items[item].name);
+    print_text(focus, out.left, garage_items[item].y + 3, garage_items[item].name);
+    if (frame != 3) {
+        set_font_color(58);
+        wsprintfA(buf, "Fl %d", price);
+        get_centered_text(r, &out, font_stdfont, buf);
+        print_text(focus, out.left, garage_items[item].y + img_h - 20, buf);
+    }
+    set_font_color(old_color);
+}
+
+// FUNCTION: MENU 0x403da0
+void draw_garage_info(int focus)
+{
+    unsigned char state;
+    int price;
+    for (int i = 0; i < 6; i++) {
+        if (i == 2) {
+            if (!save_slots[check_slot(__FILE__, 238, active_slot)].upgrades[2]) {
+                state = 3;
+            } else {
+                price = garage_items[check_item(__FILE__, 245, 2)].prices[check_car(__FILE__, 245, save_slots[check_slot(__FILE__, 245, active_slot)].car)] * save_slots[check_slot(__FILE__, 245, active_slot)].upgrades[2];
+                if (save_slots[check_slot(__FILE__, 248, active_slot)].money >= price) {
+                    if (garage_selected_item == 2)
+                        state = 1;
+                    else
+                        state = 0;
+                } else
+                    state = 2;
+            }
+        } else {
+            price = garage_items[check_item(__FILE__, 270, i)].prices[check_car(__FILE__, 270, save_slots[check_slot(__FILE__, 270, active_slot)].car)];
+            if (save_slots[check_slot(__FILE__, 273, active_slot)].upgrades[i])
+                state = 3;
+            else if (save_slots[check_slot(__FILE__, 280, active_slot)].money >= price) {
+                if (garage_selected_item == i)
+                    state = 1;
+                else
+                    state = 0;
+            } else
+                state = 2;
+        }
+        draw_garage_item_btn(focus, i, state, price);
+    }
 }
 
 // FUNCTION: MENU 0x404280
@@ -169,6 +287,34 @@ int mr_hit_test_item()
             return i;
     }
     return -1;
+}
+
+// FUNCTION: MENU 0x4043e0
+void draw_garage_items(int force_clear)
+{
+    int w, h;
+    if (garage_selected_item == -1)
+        return;
+    if (force_clear) {
+        get_anim_size(35, &w, &h);
+        stretch_blit(2, 1, 0, display_height - h, w, display_height, 186, 102, w + 186, h + 102, 0);
+        return;
+    }
+    unsigned long now = timeGetTime();
+    if ((int)(now - garage_bar_time) < 50)
+        return;
+    garage_bar_time = now;
+    get_anim_size(35, &w, &h);
+    stretch_blit(2, 1, 0, display_height - h, w, display_height, 186, 102, w + 186, h + 102, 0);
+    check_slot(__FILE__, 557, active_slot);
+    int stats[4];
+    calc_car_stats(stats, 4);
+    if (++garage_bar_frame >= anims[54].count)
+        garage_bar_frame = 0;
+    for (int i = 0; i < 4; i++) {
+        if (garage_items[garage_selected_item].deltas[i])
+            draw_bar_delta(1, 186, 102, i, stats[i], garage_items[garage_selected_item].deltas[i], garage_bar_frame);
+    }
 }
 
 // FUNCTION: MENU 0x404550

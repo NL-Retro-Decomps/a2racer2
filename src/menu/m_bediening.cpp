@@ -55,9 +55,10 @@ struct Rect {
 void print_centered_text(int focus, Rect r, void *font, const char *text);
 void draw_wrapped_text(int focus, int x, int y, int width, const char *text);
 void load_pcx(int focus, const char *name, int flags);
+// FUNCTION: MENU 0x402ba0
+void draw_bediening_keyboard_panel(int focus, int enabled);
 // FUNCTION: MENU 0x403390
 void draw_bediening_keys(int focus, int dev);
-void draw_bediening_keyboard_panel(int focus, int enabled);
 void clip_blit_centered(int focus, int img, int x, int y, int flags);
 void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
 void wait_vblank_or_input();
@@ -186,6 +187,19 @@ void show_key(int focus, int index, int key, int highlight)
     set_font_color(old_color);
 }
 
+// FUNCTION: MENU 0x402840
+void swap_keys(int idx1, int idx2)
+{
+    if (idx1 < 0 || idx1 >= 6)
+        fatal_error("%s (%d) swap_keys: \nincorrect key index1:%d", idx1);
+    if (idx2 < 0 || idx2 >= 6)
+        fatal_error("%s (%d) swap_keys: \nincorrect key index2:%d", idx2);
+    int tmp = save_slots[check_slot(__FILE__, 140, active_slot)].keys[check_key(__FILE__, 140, idx2)];
+    save_slots[check_slot(__FILE__, 142, active_slot)].keys[check_key(__FILE__, 142, idx2)] =
+        save_slots[check_slot(__FILE__, 142, active_slot)].keys[check_key(__FILE__, 142, idx1)];
+    save_slots[check_slot(__FILE__, 144, active_slot)].keys[check_key(__FILE__, 144, idx1)] = tmp;
+}
+
 // FUNCTION: MENU 0x402ac0
 void draw_instellen_btn(int focus, int frame)
 {
@@ -203,6 +217,41 @@ void draw_instellen_btn(int focus, int frame)
         set_font_color(100);
     }
     print_centered_text(focus, r, font_stdfont, "Instellen");
+    set_font_color(old_color);
+}
+
+// FUNCTION: MENU 0x402a00
+void show_key(int focus, int index, int key, int highlight);
+
+// FUNCTION: MENU 0x402ba0
+void draw_bediening_keyboard_panel(int focus, int enabled)
+{
+    struct KeyPos {
+        int x, y;
+    };
+    Rect r = { 425, 105, 605, 129 };
+    KeyPos pos[6] = { { 10, 77 }, { 10, 108 }, { 10, 139 }, { 10, 170 }, { 10, 201 }, { 10, 232 } };
+    const char *labels[6] = { "Links", "Rechts", "Gas", "Rem", "Turbo", "Handrem" };
+    int img = m_af_image(__FILE__, 301, 16, !enabled);
+    clip_blit_centered(focus, img, 417, 100, 2);
+    set_font(font_stdfont);
+    int old_color = get_font_color();
+    if (enabled) {
+        draw_instellen_btn(focus, 0);
+        set_font_color(63);
+    } else {
+        draw_instellen_btn(focus, 2);
+        set_font_color(100);
+    }
+    print_centered_text(focus, r, font_stdfont, "Toetsen");
+    if (enabled)
+        set_font_color(31);
+    else
+        set_font_color(100);
+    for (int i = 0; i < 6; i++)
+        print_text(focus, pos[i].x + 417, pos[i].y + 100, labels[i]);
+    for (int j = 0; j < 6; j++)
+        show_key(focus, j, save_slots[check_slot(__FILE__, 341, active_slot)].keys[check_key(__FILE__, 341, j)], enabled);
     set_font_color(old_color);
 }
 
