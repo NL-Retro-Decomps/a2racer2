@@ -9759,3 +9759,15 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
   `progress.py`, and it prints the functions of which only some copies match: `String::~String` 0x45f0e0 (1 of 3).
 - Left in it: `v` and the product stand in each other's place on the stack (where they are declared does not matter), our compiler reads x in both branches of
   `corner_of` where the game joins them first, and the game takes the screen's vertex again before it stores `rhw`.
+
+## Session 89: `add_particle`, `handle_car_contact` and `alloc_mem_image`
+
+- CONFIRMED (0x432150, byte-identical): `add_particle` (`prt_main.cpp`, 14 of 14 now match) writes `free_particles = free_particles->next;` (giving the hoisted
+  `lea ecx, [esi + 4]`, 9 to 2 rows) and `(random_part() * e->colour_spread.r) + e->colour.r` (2 to 0 rows).
+- `handle_car_contact` (0x448eb0, `obj_phys.cpp`) from 34 to 20 rows: `spin_a` and `spin_b` come after `push_a` and `push_b`, with `* 0.34f` at the end (matching
+  `handle_wall_contact`); the second half from 0x449248 on is now byte-identical.
+- `alloc_mem_image` (0x46be30, `sprite.cpp`) from 31 to 29 rows: `int width, height;` declared at the top before assigning `height` then `width` matches `mov edi, ecx; imul edi, edx`
+  at 0x46bec1.
+- Leads noted: in `c_mesh::prepare` (0x454ab0), declaring `Vec4 v, to;` outside the loop swaps `v` and `to` to their game stack slots (`0x20` and `0x30`, 36 to 18 rows),
+  but adds 4 constructor stores before the loop; in `fade_skid` (0x41e1e0), `alpha += step` matches the top half (`esi`/`ecx` registers, 9 to 7 rows) while swapping `eax`/`ecx` below.
+

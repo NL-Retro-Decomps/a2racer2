@@ -181,10 +181,10 @@ void fade_skid(int index)
                 unsigned step = (255 - alpha) / left;
                 if (step <= 0)
                     step = 1;
-                step += alpha;
-                if (step > 255)
-                    step = 255;
-                unsigned color = (step << 24) | (was & 0xffffff);
+                alpha += step;
+                if (alpha > 255)
+                    alpha = 255;
+                unsigned color = (alpha << 24) | (was & 0xffffff);
                 skid_marks[skid_index(index)].vertices[0][check_skid_vertex(i)].color = color;
                 skid_marks[skid_index(index)].vertices[1][check_skid_vertex(i)].color = color;
             }

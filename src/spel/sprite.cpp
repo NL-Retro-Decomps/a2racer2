@@ -358,14 +358,15 @@ const char *dd_error(long result);
 // FUNCTION: SPEL 0x46be30
 int alloc_mem_image(int i)
 {
+    int width, height;
     if (i < 0 || i >= track_count)
         fatal_error(" %s(%d) : index out of mem_image array failure %d\n", SPRITE, 278, i);
     if (track_data[i].pitch <= 0)
         fatal_error(" %s(%d) : illegal mem_xsize ( %d ) = %d\n", SPRITE, 282, i, track_data[i].pitch);
     if (track_data[i].height <= 0)
         fatal_error(" %s(%d) : illegal mem_ysize ( %d ) = %d\n", SPRITE, 285, i, track_data[i].height);
-    int height = track_data[i].height;
-    int width = track_data[i].pitch;
+    height = track_data[i].height;
+    width = track_data[i].pitch;
     int size = width * height;
     switch (track_data[i].kind) {
     case 4:

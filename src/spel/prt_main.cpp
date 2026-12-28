@@ -193,13 +193,12 @@ int start_emitter(Emitter *e)
 }
 
 // Starts a particle; 0 when there is no room.
-// Not matching yet.
 // FUNCTION: SPEL 0x432150
 int add_particle(Emitter *e)
 {
     if (e && free_particles && e->count < e->max) {
         Particle *p = free_particles;
-        free_particles = p->next;
+        free_particles = free_particles->next;
         if (e->first)
             e->first->prev = p;
         p->next = e->first;
@@ -221,7 +220,7 @@ int add_particle(Emitter *e)
         p->speed.y *= speed;
         p->speed.z *= speed;
         Colour3 from, to;
-        from.r = random_part() * e->colour_spread.r + e->colour.r;
+        from.r = (random_part() * e->colour_spread.r) + e->colour.r;
         from.g = random_part() * e->colour_spread.g + e->colour.g;
         from.b = random_part() * e->colour_spread.b + e->colour.b;
         to.r = random_part() * e->end_colour_spread.r + e->end_colour.r;

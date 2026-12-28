@@ -94,12 +94,12 @@ void handle_car_contact(Contact *c)
     if (mass != 0.0f)
         j /= mass;
     impact = j;
-    float spin_a = 0.34f * inverse_inertia_of(a) * j * arm_a;
-    float spin_b = 0.34f * inverse_inertia_of(b) * j * arm_b;
     float by_a = inverse_mass_of(a) * j; D3DVECTOR push_a, push_b;
     push_a = n * by_a;
     float by_b = inverse_mass_of(b) * j;
     push_b = n * by_b;
+    float spin_a = inverse_inertia_of(a) * j * arm_a * 0.34f;
+    float spin_b = inverse_inertia_of(b) * j * arm_b * 0.34f;
     if (spin_a > 6.0f)
         spin_a = 6.0f;
     if (spin_a < -6.0f)
