@@ -9703,3 +9703,14 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - Both contact functions of `obj_phys.cpp` have the same open point: the game loads `n` first and multiplies it by `across`, ours the other way round. Not the order in which the
   vectors are declared (501 of 678 orders tried in `handle_wall_contact`, none below 2 rows), and not an inline dot product (19 rows or more). What settles it in one should
   settle it in the other.
+
+## Session 86: calc_speed
+
+- `calc_speed` (0x407140) 87 to 29 rows: `d` is assigned from a block in which `wp` lives (the game reuses its place on the stack), `nd` and `f` are declared before they
+  are assigned, the chosen speed is a local, and `get_dt()` is the last factor. All 29 rows are one difference: `l_current_speed` is at the place of `p_target_wp` in ours and
+  at that of `p_ai_index` in the game, and the lengths, the cross product and the desired speed the other way round.
+- What does not move those two: the order of the declarations (164 forms), 0 to 63 more names in front, first values that are never used (71 forms), expressions whose
+  result is dropped (56 forms). `l_current_speed != l_desired_speed` gives 27 rows, but is wrong: it reads the variables in the wrong order, from the places that are swapped.
+- The unused constants 2, 0.5, 0.75 and -0.25 (0x47f1c4) are still not explained: none of those dropped expressions left a constant in the object file.
+- Parallel compiles under Wine wait for each other's server to start. `wineserver -p120` with the project's prefix keeps it running for two minutes after its last
+  use; searches that were cut off before then finish.

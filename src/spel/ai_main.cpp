@@ -246,7 +246,7 @@ float yaw_rate_to(int object, int waypoint, int ai)
 
 // The change of the car's speed in this frame: towards its chosen speed, less in a corner (by
 // the sine of the angle to p_target_wp). The names are the game's own.
-// Not matching yet (79 instructions). The game builds d in a temporary and copies it.
+// Not matching yet: l_current_speed and the cross product have each other's place on the stack.
 // FUNCTION: SPEL 0x407140
 float calc_speed(int p_target_wp, int p_ai_index, int p_object)
 {
@@ -258,11 +258,15 @@ float calc_speed(int p_target_wp, int p_ai_index, int p_object)
     trace("object3d index = %d.\n", l_object3d);
     int l_behavior = ai_instances[p_ai_index].behaviour;
     trace("behavior index = %d.\n", l_behavior);
-    D3DVECTOR wp = waypoints[p_target_wp].pos;
-    D3DVECTOR d = wp - d3d_objects[l_object3d].pos;
-    D3DVECTOR nd = Normalize(d);
-    D3DVECTOR f = Normalize(matrix_row2(d3d_objects[l_object3d].matrix));
-    float l_cross = nd.z * f.x - nd.x * f.z;
+    D3DVECTOR d;
+    {
+        D3DVECTOR wp = waypoints[p_target_wp].pos;
+        d = wp - d3d_objects[l_object3d].pos;
+    }
+    D3DVECTOR nd, f;
+    nd = Normalize(d);
+    f = Normalize(matrix_row2(d3d_objects[l_object3d].matrix));
+    float l_cross = (nd.z * f.x) - (nd.x * f.z);
     trace("cross product = %f.\n", l_cross);
     if (l_cross < 0)
         l_cross *= -1;
@@ -270,9 +274,8 @@ float calc_speed(int p_target_wp, int p_ai_index, int p_object)
     trace("Calculating desired speed:\n\tai_chosen_speed    = %f\n\tbh_brake_speed     = %f\n\tbh_preferred_speed = %f\n",
           ai_chosen_speed(p_ai_index), bh_brake_speed(l_behavior),
           bh_top_speed(l_behavior));
-    float l_desired_speed = ai_chosen_speed(p_ai_index)
-        - bh_brake_speed(l_behavior) * l_cross * ai_chosen_speed(p_ai_index)
-            / bh_top_speed(l_behavior);
+    float l_chosen = ai_chosen_speed(p_ai_index);
+    float l_desired_speed = l_chosen - l_chosen * (bh_brake_speed(l_behavior) * l_cross) / bh_top_speed(l_behavior);
     trace("desired speed = %f.\n", l_desired_speed);
     if (l_desired_speed > ai_max_speed_allowed(p_ai_index))
         l_desired_speed = ai_max_speed_allowed(p_ai_index);
@@ -282,7 +285,7 @@ float calc_speed(int p_target_wp, int p_ai_index, int p_object)
         trace("Not equal to l_current_speed.\n");
         if (l_desired_speed > l_current_speed) {
             trace("Accelerating, acceleration = %f.\n", ai_behaviours[l_behavior].acceleration);
-            l_new_speed = game_timer.get_dt() * ai_behaviours[l_behavior].acceleration + l_current_speed;
+            l_new_speed = l_current_speed + ai_behaviours[l_behavior].acceleration * game_timer.get_dt();
             trace("new speed = %f.\n", l_new_speed);
             trace("Checking against top speed %f.\n", bh_top_speed(l_behavior));
             if (l_new_speed > ai_skill(p_ai_index) * bh_top_speed(l_behavior)) {
@@ -291,7 +294,7 @@ float calc_speed(int p_target_wp, int p_ai_index, int p_object)
             }
         } else if (l_desired_speed > 0) {
             trace("Braking, deceleration = %f.\n", ai_behaviours[l_behavior].deceleration);
-            l_new_speed = l_current_speed - game_timer.get_dt() * ai_behaviours[l_behavior].deceleration;
+            l_new_speed = l_current_speed - ai_behaviours[l_behavior].deceleration * game_timer.get_dt();
             if (l_new_speed < 0) {
                 trace("Speed set to zero.\n");
                 l_new_speed = 0;
