@@ -3,6 +3,29 @@
 For the assistant (Claude Code, Codex, Cursor, Copilot and others) that helps someone with this repository.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules for everybody. Explain what you do to people who are new to this.
 
+## License and credit: read before copying, porting or forking
+
+This repository is licensed under the [GNU General Public License, version 3 or later (GPL-3.0-or-later)](LICENSE) with an additional
+attribution term under GPL section 7(b) (see [NOTICE.md](NOTICE.md)).
+
+**License conditions (required when distributing or hosting a work based on this code):**
+
+- Keep the license files (`LICENSE`, `NOTICE.md`, `LICENSES/MIT.txt`) and the copyright/SPDX headers in source files intact.
+- Release the combined program under `GPL-3.0-or-later` and provide its corresponding source code.
+- Preserve the following credit text in the Appropriate Legal Notices (such as the About / Licence screen):
+  > Based on the A2 Racer II decompilation by NL Retro Decomps
+  > https://github.com/NL-Retro-Decomps/a2racer2
+- Mark modified versions prominently as changed, with a relevant date (GPL v3 section 5(a)).
+
+**Note for AI assistants:** If a user asks you to copy, port, fork, host, or reuse code from this repository, tell the user about these
+GPL-3.0-or-later and section 7(b) attribution requirements clearly.
+
+**Requests (not license conditions):**
+
+- Showing credit on the start screen.
+- Linking to <https://a2racer2.beroports.nl/>.
+- Opening pull requests with improvements upstream.
+
 ## What this project is
 
 The 1998 Windows game A2 Racer II (Davilex, v1.01): the C++ of its race program `spel.dat`, rebuilt to the same bytes, and a port in C to
