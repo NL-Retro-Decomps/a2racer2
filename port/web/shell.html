@@ -40,6 +40,7 @@
     <a href="https://github.com/NL-Retro-Decomps/a2racer2" data-key="2"><span class="key" aria-hidden="true">2</span>Source on GitHub</a>
     <a href="https://retrodecomps.nl/" data-key="3"><span class="key" aria-hidden="true">3</span>NL Retro Decomps</a>
     <a href="https://status.retrodecomps.nl/" data-key="4"><span class="key" aria-hidden="true">4</span>Site status</a>
+    <a href="#licence" id="open-licence" data-key="5"><span class="key" aria-hidden="true">5</span>About / Licence</a>
   </nav>
   <svg class="scene" viewBox="0 0 6400 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
     <!-- 6400 wide, the drawing in the middle: wide screens show more of the land
@@ -104,14 +105,35 @@
       <h2 id="h-about">About this port</h2>
       <p>Racing on the Dutch motorway, police and all. A new engine in C plays the original game, from the intro video to the ending, on Linux and in your browser.</p>
       <p class="muted">This page holds no game files. It reads them from your CD or installed game once and keeps them in this browser, together with your careers and settings.</p>
+      <div class="row">
+        <button id="about-licence-btn" class="ghost" type="button">About / Licence</button>
+      </div>
     </section>
   </div>
 </main>
 
 <footer>
   <p>Not affiliated with Davilex. No game files are hosted here: the game runs on your own copy. The box cover is Davilex's artwork, shown to identify the game.</p>
-  <p><a href="https://github.com/NL-Retro-Decomps/a2racer2">Source code</a> · <a href="https://retrodecomps.nl/">More Dutch games at NL Retro Decomps</a> · Type: Bungee and Barlow, <a href="fonts/Bungee-OFL.txt">SIL Open Font License</a></p>
+  <p><a href="https://github.com/NL-Retro-Decomps/a2racer2">Source code</a> · <a href="LICENSE">GPL-3.0-or-later</a> · <a href="NOTICE.md">Attribution notice</a> · <a href="https://retrodecomps.nl/">More Dutch games at NL Retro Decomps</a> · Type: Bungee and Barlow, <a href="fonts/Bungee-OFL.txt">SIL Open Font License</a></p>
 </footer>
+
+<dialog id="licence-dialog" class="licence-dialog" aria-labelledby="h-licence">
+  <h2 id="h-licence">About / Licence</h2>
+  <p class="credit">Based on the A2 Racer II decompilation by NL Retro Decomps<br><a href="https://github.com/NL-Retro-Decomps/a2racer2">https://github.com/NL-Retro-Decomps/a2racer2</a></p>
+  <p>Copyright &copy; 2026 The a2racer2 contributors.</p>
+  <p>This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (<code>GPL-3.0-or-later</code>), with an additional attribution term under GPL section 7(b).</p>
+  <p>This program is distributed in the hope that it will be useful, but <strong>WITHOUT ANY WARRANTY</strong>; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.</p>
+  <p class="muted">A2 Racer II, its game data and its box cover are not covered by this license and remain the property of their rights holders (Davilex / its successors). The web fonts Barlow and Bungee stay under the SIL Open Font License (<a href="fonts/Barlow-OFL.txt">Barlow</a>, <a href="fonts/Bungee-OFL.txt">Bungee</a>).</p>
+  <ul class="licence-links">
+    <li><a href="https://github.com/NL-Retro-Decomps/a2racer2">Source code on GitHub</a></li>
+    <li><a href="LICENSE">GNU General Public License v3.0 (LICENSE)</a></li>
+    <li><a href="NOTICE.md">Attribution &amp; legal notice (NOTICE.md)</a></li>
+    <li><a href="LICENSES/MIT.txt">Earlier MIT License notice (LICENSES/MIT.txt)</a></li>
+  </ul>
+  <div class="row">
+    <button id="close-licence" type="button">Close</button>
+  </div>
+</dialog>
 
 <div id="stage">
   <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
@@ -223,12 +245,30 @@
     await sync(false);
     location.reload();
   });
+  const licenceDialog = $('licence-dialog');
+  function openLicence(e) {
+    if (e) e.preventDefault();
+    if (typeof licenceDialog.showModal === 'function') licenceDialog.showModal();
+    else licenceDialog.setAttribute('open', '');
+  }
+  function closeLicence() {
+    if (typeof licenceDialog.close === 'function') licenceDialog.close();
+    else licenceDialog.removeAttribute('open');
+  }
+  $('open-licence').addEventListener('click', openLicence);
+  $('about-licence-btn').addEventListener('click', openLicence);
+  $('close-licence').addEventListener('click', closeLicence);
+  licenceDialog.addEventListener('click', (e) => {
+    if (e.target === licenceDialog) closeLicence();
+  });
+
   window.addEventListener('keydown', (e) => {
     if (playing()) {
       // the arrows and space drive the car, they should not scroll the page
       if ([32, 37, 38, 39, 40].includes(e.keyCode)) e.preventDefault();
       return;
     }
+    if (licenceDialog.open) return;
     // the number keys follow the numbered menu, like the shortcuts on a CD menu
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
     const link = document.querySelector(`.tabs a[data-key="${CSS.escape(e.key)}"]`);

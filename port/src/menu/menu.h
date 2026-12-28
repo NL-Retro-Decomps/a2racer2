@@ -158,6 +158,9 @@ struct menu {
     m_atext atext[2];
     int help_step;      /* -1, or the step of the HELP tour being played */
     uint32_t help_until;
+    int about_open;     /* port addition: About / Licence overlay on SCR_MAIN */
+    int about_hover;
+    int about_close_hover;
 };
 
 extern const m_screen m_screens[SCR_COUNT];

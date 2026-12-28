@@ -49,4 +49,8 @@ emcc -O2 ${A2_WEB_CFLAGS:-} -DA2_WEB -std=gnu99 \
     -o "$OUT/a2racer2.html"
 # the page's stylesheet, fonts, favicons and box cover (shell.html links them)
 cp -R "$HERE/site/." "$OUT/"
+# license and attribution notices (bundled with every web build)
+cp "$ROOT/LICENSE" "$ROOT/NOTICE.md" "$OUT/"
+mkdir -p "$OUT/LICENSES"
+cp "$ROOT/LICENSES/MIT.txt" "$OUT/LICENSES/"
 echo "built $OUT/a2racer2.html"
