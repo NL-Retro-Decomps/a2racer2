@@ -9714,3 +9714,12 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - The unused constants 2, 0.5, 0.75 and -0.25 (0x47f1c4) are still not explained: none of those dropped expressions left a constant in the object file.
 - Parallel compiles under Wine wait for each other's server to start. `wineserver -p120` with the project's prefix keeps it running for two minutes after its last
   use; searches that were cut off before then finish.
+- CONFIRMED (constants): `check_collision` (0x4084b0) is from `ai_main.cpp`: it uses the 0.5 at 0x47f1c8, inside that file's table, and its 5 (0x47f1e0) follows the 0.95 of
+  `ai_collision`. It moved there from `ai_racer.cpp`, which its message names only for 0x40ac90.
+- CONFIRMED (experiment): a function that nothing calls leaves its constants in the object's table, while its code has a section of its own (a COMDAT, by `/O2`), which the
+  linker may leave out. An `inline` one leaves nothing. LIKELY this explains constants of the game that no code uses: 2, 0.5, 0.75 and -0.25 at 0x47f1c4 are then of a lost
+  function between `check_for_new_target_waypoint` and `handle_basic_ai`, and 0.125 at 0x47f35c, -10 at 0x47fc2c and 9999.9 at 0x47fc44 may be of others. Such a function
+  also added names before the later ones, which matters where the number of names does. They cannot be rebuilt: only their constants are left.
+- `add_particle` (0x432150) stays at 9 rows (8 with a `bool` for the test): not the number of names, and not 154 forms with a helper, pointer or reference for the list. The
+  game keeps the address of `p->next` from the first read to the write. It shares the constant at 0x47f920 with `move_emitter`, so `prt_main.cpp` and the start of
+  `pth_objs.cpp` are one file. `fade_skid` does not depend on the number of names either.
