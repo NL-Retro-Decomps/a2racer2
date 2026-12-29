@@ -1,4 +1,3 @@
-0x411c90	16	mterrno.obj	___doserrno
 0x41b6f0	128	fclose.obj	_fclose
 0x41b770	48	fopen.obj	__fsopen
 0x41b7a0	32	fopen.obj	_fopen

@@ -92,6 +92,14 @@ def match(prog, libpath):
         elif hits:
             multi.append(([tva + h for h in hits], len(buf), member, names, calls))
     found.sort()
+    # drop overlapping hits at the same address before checking for a lone early hit
+    # (in menu.dat, three 6-byte wrappers all match handle_focused_control's tail at 0x411c90)
+    uniq, last = [], 0
+    for f in found:
+        if f[0] >= last:
+            uniq.append(f)
+            last = f[0] + f[1]
+    found = uniq
     # the libraries are linked after the game's own objects, as one block: a lone hit far before
     # the next one is a short game function that happens to equal a library one (spel.dat
     # 0x448d70 = stdexcpt.obj's 32-byte exception::exception)

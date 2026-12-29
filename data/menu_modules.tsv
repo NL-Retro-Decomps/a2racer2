@@ -214,7 +214,8 @@
 0x40d650	?	
 0x40d6f0	initlib.cpp	string
 0x40d7f0	initlib.cpp	string
-0x40d8c0	surface.cpp	string
+0x40d8c0	?	
+0x40dbb0	surface.cpp	string
 0x40dc20	surface.cpp	string
 0x40dd00	surface.cpp	string
 0x40ddf0	surface.cpp	string
@@ -305,4 +306,159 @@
 0x411b00	forms.cpp	string
 0x411b90	forms.cpp	between
 0x411ba0	forms.cpp	string
-0x411c50	?	
+0x411c50	forms.cpp	between
+0x411ca0	forms.cpp	string
+0x411e90	forms.cpp	string
+0x411f00	?	
+0x411f40	clipblit.cpp	string
+0x411ff0	clipblit.cpp	string
+0x4122e0	clipblit.cpp	string
+0x4126a0	clipblit.cpp	string
+0x412cd0	clipblit.cpp	string
+0x4130b0	?	
+0x413140	?	
+0x4131a0	msg.cpp	string
+0x413700	?	
+0x413750	?	
+0x4137f0	?	
+0x413850	rcpcx.cpp	string
+0x4139c0	rcpcx.cpp	string
+0x413e10	rcpcx.cpp	between
+0x413e30	rcpcx.cpp	between
+0x413ed0	rcpcx.cpp	string
+0x413fb0	rcpcx.cpp	string
+0x414030	rcpcx.cpp	string
+0x4141c0	?	
+0x414270	?	
+0x414480	?	
+0x414540	?	
+0x4145b0	?	
+0x414600	?	
+0x414a90	?	
+0x414ac0	?	
+0x414af0	?	
+0x414f90	?	
+0x4150e0	?	
+0x415140	?	
+0x415160	?	
+0x415280	?	
+0x4152a0	sound.cpp	string
+0x4153e0	sound.cpp	string
+0x4154b0	sound.cpp	string
+0x4155b0	sound.cpp	string
+0x4155f0	sound.cpp	string
+0x415690	sound.cpp	string
+0x4157a0	sound.cpp	between
+0x4157f0	sound.cpp	between
+0x415880	sound.cpp	between
+0x4158f0	sound.cpp	between
+0x415950	sound.cpp	string
+0x415a20	sound.cpp	between
+0x415a70	sound.cpp	string
+0x415d10	sound.cpp	string
+0x415dd0	sound.cpp	string
+0x415e60	sound.cpp	string
+0x415fa0	sound.cpp	between
+0x416130	sound.cpp	string
+0x416350	?	
+0x4163e0	?	
+0x416400	fileio.cpp	string
+0x4166f0	fileio.cpp	string
+0x416850	fileio.cpp	string
+0x4169c0	fileio.cpp	string
+0x416a60	fileio.cpp	string
+0x416ab0	smacker.cpp	string
+0x416b40	smacker.cpp	between
+0x416be0	smacker.cpp	between
+0x416c60	smacker.cpp	string
+0x416dc0	smacker.cpp	between
+0x416e30	smacker.cpp	string
+0x416fa0	smacker.cpp	between
+0x416fc0	smacker.cpp	between
+0x416fe0	smacker.cpp	string
+0x417050	?	
+0x417190	?	
+0x4171b0	controls.cpp	string
+0x417220	filepath.cpp	string
+0x417260	?	
+0x417330	?	
+0x417400	?	
+0x417430	?	
+0x417480	?	
+0x4174b0	?	
+0x4174c0	ownedit.cpp	string
+0x417520	ownedit.cpp	between
+0x417530	ownedit.cpp	string
+0x4176d0	ownedit.cpp	between
+0x417790	ownedit.cpp	string
+0x417810	ownedit.cpp	between
+0x4178d0	ownedit.cpp	between
+0x417940	ownedit.cpp	string
+0x4179a0	ownedit.cpp	between
+0x4179d0	ownedit.cpp	between
+0x417dd0	ownedit.cpp	between
+0x417e30	ownedit.cpp	string
+0x417e60	ownedit.cpp	string
+0x418020	?	
+0x418290	?	
+0x418310	?	
+0x418370	?	
+0x4183d0	?	
+0x418450	pformat.cpp	string
+0x4185a0	pformat.cpp	string
+0x418750	pformat.cpp	string
+0x418920	pformat.cpp	string
+0x418a70	pal.cpp	string
+0x418b40	pal.cpp	string
+0x418c60	pal.cpp	string
+0x418d20	hwinfo.cpp	string
+0x418d70	hwinfo.cpp	string
+0x418f00	hwinfo.cpp	between
+0x4190e0	hwinfo.cpp	between
+0x419120	hwinfo.cpp	between
+0x419180	hwinfo.cpp	between
+0x4191a0	hwinfo.cpp	between
+0x419380	hwinfo.cpp	between
+0x4193a0	hwinfo.cpp	between
+0x4194b0	hwinfo.cpp	between
+0x419500	hwinfo.cpp	string
+0x419560	hwinfo.cpp	string
+0x4195a0	?	
+0x4195b0	?	
+0x4195c0	editbox.cpp	string
+0x419620	editbox.cpp	between
+0x419630	editbox.cpp	string
+0x419680	editbox.cpp	string
+0x4198d0	?	
+0x419940	?	
+0x419ae0	?	
+0x419b00	radiobut.cpp	string
+0x419b30	radiobut.cpp	string
+0x419c40	radiobut.cpp	between
+0x419cd0	radiobut.cpp	between
+0x419d60	radiobut.cpp	string
+0x419f30	?	
+0x41a060	?	
+0x41a080	animbuts.cpp	string
+0x41a0b0	animbuts.cpp	between
+0x41a1b0	animbuts.cpp	between
+0x41a300	animbuts.cpp	between
+0x41a400	animbuts.cpp	string
+0x41a640	?	
+0x41a7e0	?	
+0x41a800	areabuts.cpp	string
+0x41a830	areabuts.cpp	string
+0x41a9a0	?	
+0x41a9e0	?	
+0x41ab00	tgglbuts.cpp	string
+0x41ab90	tgglbuts.cpp	string
+0x41abc0	tgglbuts.cpp	between
+0x41acb0	tgglbuts.cpp	between
+0x41ad50	tgglbuts.cpp	string
+0x41af20	?	
+0x41b0a0	?	
+0x41b150	buttons.cpp	string
+0x41b180	buttons.cpp	string
+0x41b2e0	buttons.cpp	between
+0x41b3c0	buttons.cpp	string
+0x41b530	?	
