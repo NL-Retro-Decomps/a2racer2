@@ -36,6 +36,10 @@ extern "C" __declspec(dllimport) void *__stdcall SelectObject(void *dc, void *ob
 extern "C" __declspec(dllimport) unsigned long __stdcall SetTextColor(void *dc, unsigned long color);
 extern "C" __declspec(dllimport) unsigned long __stdcall SetBkColor(void *dc, unsigned long color);
 extern "C" __declspec(dllimport) int __stdcall SetBkMode(void *dc, int mode);
+extern "C" __declspec(dllimport) long __stdcall SendMessageA(void *window, unsigned int msg, unsigned int wparam, long lparam);
+int is_key_down(int key);
+void handle_mouse();
+int handle_messages();
 
 struct WinFont {
     void *font;              // +0x00
@@ -53,14 +57,26 @@ struct Rect {
 
 extern void *di_window;
 extern int last_control;
+extern int form_f_438544;
 extern int form_f_438548;
+extern int form_f_43854c;
+extern int form_f_4450e0;
 extern Control *controls;
+struct DrawItem {
+    unsigned int ctl_type;
+    unsigned int ctl_id;
+    unsigned int item_id;
+    unsigned int item_action;
+    unsigned int item_state; // +0x10
+    void *hwnd_item;         // +0x14
+};
+extern DrawItem draw_item_struct;
 #pragma pack(push, 1)
 struct ControlType {
     char used;               // +0x00
     void (*create)(Control *control, int index);                                                    // +0x01
     void (*destroy)(Control *control);                                                              // +0x05
-    char pad09[4];
+    int (*hotkey)(Control *control, int key);                                                       // +0x09
     void (*help)(Control *control);                                                                 // +0x0d
     void (*on_focus)(Control *control);                                                             // +0x11
     int (__stdcall *message)(void *window, unsigned int message, unsigned int wparam, long lparam); // +0x15
@@ -520,4 +536,92 @@ int handle_focused_control()
         }
     }
     return 1;
+}
+
+// FUNCTION: MENU 0x411ca0
+void check_form_key_pressed(int key)
+{
+    int i = 0;
+    if (is_key_down(0x12)) {
+        for (; controls[i].type != -1; i++) {
+            int type = controls[i].type;
+            if (type != -1 && control_types[type].used) {
+                if (control_types[type].hotkey) {
+                    if (control_types[type].hotkey(&controls[i], key)) {
+                        form_f_43854c = key;
+                        set_control_state(i, 4);
+                        SetFocus(controls[i].window);
+                        draw_item_struct.hwnd_item = controls[i].window;
+                        draw_item_struct.item_state = 0x11;
+                        SendMessageA(controls[i].window, 0x2b, 0, (long)&draw_item_struct);
+                        return;
+                    }
+                }
+            } else {
+                fatal_error(" %s(%d) : (check_form_key_pressed) Unused control type found (%d) ", "C:\\work\\winlib\\Forms.cpp", 962, type);
+            }
+        }
+    } else {
+        switch (key) {
+        case 0x1b:
+            form_f_438548 = 10000;
+            break;
+        case 0x26:
+            form_f_438548 = 10001;
+            break;
+        case 0x28:
+            form_f_438548 = 10002;
+            break;
+        case 0x25:
+            form_f_438548 = 10003;
+            break;
+        case 0x27:
+            form_f_438548 = 10004;
+            break;
+        case 0x0d:
+            form_f_438548 = 10005;
+            break;
+        case 0x21:
+            form_f_438548 = 10006;
+            break;
+        case 0x22:
+            form_f_438548 = 10007;
+            break;
+        case 0x24:
+            form_f_438548 = 10008;
+            break;
+        case 0x23:
+            form_f_438548 = 10009;
+            break;
+        }
+    }
+}
+
+// FUNCTION: MENU 0x411e90
+int handle_form()
+{
+    if (!controls)
+        fatal_error(" %s(%d) : (handle_form) No active from to handle ", "C:\\work\\winlib\\Forms.cpp", 1020);
+    form_f_438548 = -1;
+    form_f_43854c = -1;
+    form_f_4450e0++;
+    if (form_f_4450e0 == form_f_438544) {
+        form_f_4450e0 = 0;
+        handle_focused_control();
+    }
+    handle_mouse();
+    if (handle_messages())
+        form_f_438548 = -2;
+    return form_f_438548;
+}
+
+// FUNCTION: MENU 0x411f00
+void wait_form_key_release()
+{
+    if (form_f_43854c != -1) {
+        while (is_key_down(form_f_43854c)) {
+            if (handle_messages())
+                break;
+        }
+    }
 }

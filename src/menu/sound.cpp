@@ -24,7 +24,9 @@ struct SoundBufferMethods {
     long (__stdcall *QueryInterface)(SoundBuffer_ *self, const GUID_ &id, void **out); // +0x00
     unsigned long (__stdcall *AddRef)(SoundBuffer_ *self);
     unsigned long (__stdcall *Release)(SoundBuffer_ *self);                      // +0x08
-    void *slots0c[5];
+    void *slots0c[3];
+    long (__stdcall *GetVolume)(SoundBuffer_ *self, long *volume);               // +0x18
+    void *slot1c;
     long (__stdcall *GetFrequency)(SoundBuffer_ *self, unsigned long *hz);       // +0x20
     long (__stdcall *GetStatus)(SoundBuffer_ *self, unsigned long *status);      // +0x24
     void *slot28;
@@ -595,4 +597,20 @@ int play_sample(const char *name, int flags)
     }
     trace("playing %s buffer %d\n", name, i);
     return i;
+}
+
+// FUNCTION: MENU 0x415dd0
+long get_sample_volume(int sample)
+{
+    long volume;
+    if (!sound_ready)
+        return 0;
+    if (sample < 0 || sample > sample_count)
+        fatal_error(" %s(%d) : sound buffer index illegal %d\n", "C:\\work\\winlib\\Sound.cpp", 1133, sample);
+    if (!samples[sample].used)
+        return 0;
+    long result = samples[sample].buffer->lpVtbl->GetVolume(samples[sample].buffer, &volume);
+    if (result)
+        fatal_error(" %s(%d) : sound buffer index illegal %d (%s)\n", "C:\\work\\winlib\\Sound.cpp", 1142, sample, ds_error(result));
+    return volume;
 }
