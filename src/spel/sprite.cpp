@@ -51,6 +51,10 @@ struct Font {
     int f88;                 // +0x88
     int f8c;                 // +0x8c
 };
+// GLOBAL: SPEL 0x4eacec
+extern int text_x;
+// GLOBAL: SPEL 0x4eacf0
+extern int text_y;
 // GLOBAL: SPEL 0x4ead08
 extern Font *current_font;
 // GLOBAL: SPEL 0x4ead04
@@ -130,10 +134,6 @@ int unlock_glyph(int c, void *data)
     return 0;
 }
 
-// GLOBAL: SPEL 0x4eacec
-extern int text_x;
-// GLOBAL: SPEL 0x4eacf0
-extern int text_y;
 // GLOBAL: SPEL 0x49e72c
 extern int display_width;
 // GLOBAL: SPEL 0x49e730
@@ -144,39 +144,31 @@ int draw_glyph(int surface, int c, int x, int y, int mode);
 // FUNCTION: SPEL 0x46a180
 void draw_text(int surface, int x, int y, const char *text)
 {
-    int bottom;
     text_x = x;
     text_y = y;
     while (*text) {
         int c = (unsigned char)*text;
         if (c < current_font->count) {
-            Glyph *g = &current_font->glyphs[c];
-            GlyphImage *image = g->image;
-            int h = image->height;
-            int w = image->width;
+            int h = current_font->glyphs[c].image->height;
+            int w = current_font->glyphs[c].image->width;
             switch (c) {
             case 9:
-                w += font_f88;
-                text_x += w;
+                text_x += w + font_f88;
                 text++;
                 break;
             case 10:
                 text++;
-                h += font_f8c;
-                bottom = text_y;
-                bottom += h;
-                if (bottom >= display_height)
+                if ((h + font_f8c) + text_y >= display_height)
                     return;
-                text_y = bottom;
+                text_y += h + font_f8c;
                 text_x = 0;
                 break;
             default:
-                if (g->kind == 1)
+                if (current_font->glyphs[c].kind == 1)
                     draw_glyph(surface, (unsigned char)*text++, text_x, text_y, 0);
                 else
                     text++;
-                w += font_f88;
-                text_x += w;
+                text_x += w + font_f88;
                 break;
             }
             if (text_x > display_width)
@@ -386,17 +378,18 @@ int alloc_mem_image(int i)
             if (!track_data[i].surface)
                 return 2000;
         }
-        unsigned long colour;
-        if (f_4eacbc) {
-            if (f_4eacbc != 4)
-                colour = palette_color(key_colour, 8);
-            else
-                colour = palette_color(f_4eac14, 24);
-        } else
-            colour = key_colour;
         ColorKey key;
-        key.high = colour;
-        key.low = colour;
+        switch (f_4eacbc) {
+        default:
+            key.low = key.high = palette_color(key_colour, 8);
+            break;
+        case 4:
+            key.low = key.high = palette_color(f_4eac14, 24);
+            break;
+        case 0:
+            key.low = key.high = key_colour;
+            break;
+        }
         ImageSurface *surface = (ImageSurface *)track_data[i].surface;
         long result = surface->lpVtbl->SetColorKey(surface, 8, &key);
         if (result)

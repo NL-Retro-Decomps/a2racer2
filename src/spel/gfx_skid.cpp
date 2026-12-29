@@ -176,15 +176,14 @@ void fade_skid(int index)
         int left = skid_marks[skid_index(index)].f1908 - skid_marks[skid_index(index)].f190c;
         if (left > 0) {
             for (int i = 0; i < n; i++) {
-                unsigned was = v[i].color;
-                unsigned alpha = was >> 24;
+                unsigned alpha = v[i].color >> 24;
                 unsigned step = (255 - alpha) / left;
                 if (step <= 0)
                     step = 1;
-                alpha += step;
-                if (alpha > 255)
-                    alpha = 255;
-                unsigned color = (alpha << 24) | (was & 0xffffff);
+                unsigned next = step + alpha;
+                if (next > 255)
+                    next = 255;
+                unsigned color = (v[i].color & 0xffffff) | (next << 24);
                 skid_marks[skid_index(index)].vertices[0][check_skid_vertex(i)].color = color;
                 skid_marks[skid_index(index)].vertices[1][check_skid_vertex(i)].color = color;
             }

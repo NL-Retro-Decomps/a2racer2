@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #pragma auto_inline(off)
@@ -44,11 +45,13 @@ void mouse_show();
 // FUNCTION: MENU 0x4102e0
 void get_mouse_pos(int *x, int *y, int *btn);
 
+#pragma pack(push, 1)
 struct SliderDef {
     int width;
     int height;
     char pad08[9];
 };
+#pragma pack(pop)
 struct SliderCtrl {
     int x;
     int y;
@@ -286,31 +289,7 @@ struct Font {
 extern Font *current_font;
 
 // FUNCTION: MENU 0x40cfc0
-void print_centered_text(int focus, Rect r, void *font, const char *text)
-{
-    trace("Entry print_centered_text\n");
-    set_font(font);
-    int w = strlen(text) * current_font->glyphs['a'].image->width;
-    int h = current_font->glyphs['a'].image->height;
-    int y = r.top + (r.bottom - h - r.top + 1) / 2;
-    int x = r.left + (r.right - w - r.left + 1) / 2;
-    print_text(focus, x, y, text);
-}
-
-// FUNCTION: MENU 0x40d040
-void get_centered_text(Rect r, Rect *out, void *font, const char *text)
-{
-    trace("Entry get_centered_text\n");
-    set_font(font);
-    int w = strlen(text) * current_font->glyphs['a'].image->width;
-    int h = current_font->glyphs['a'].image->height;
-    int rw = r.right - r.left + 1;
-    int rh = r.bottom - r.top + 1;
-    out->left = r.left + (rw - w) / 2;
-    out->top = r.top + (rh - h) / 2;
-    out->right = r.left + (rw + w) / 2;
-    out->bottom = r.top + (rh + h) / 2;
-}
+void print_centered_text(int focus, Rect r, void *font, const char *text);
 
 extern int active_slot;
 
@@ -361,13 +340,15 @@ void draw_slider(int focus, SliderDef def, SliderCtrl ctrl, int pct)
 }
 
 // FUNCTION: MENU 0x40b9c0
-int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf, int val)
+int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf)
 {
     int old_val = 0;
     int btn = 1;
     int knob_w = track_data[get_anim_image(__FILE__, 124, 41, 0)].width;
-    int mx, my;
-    while (btn & 3) {
+    int mx, my, val;
+    while (1) {
+        if (!(btn & 3))
+            break;
         get_mouse_pos(&mx, &my, &btn);
         val = (int)((100.0 / (def.width - knob_w)) * (mx - ctrl.x));
         if (val < 1)
@@ -378,8 +359,8 @@ int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf, int val)
             copy_screen_to_front();
             draw_slider(1, def, ctrl, val);
             show_mouse_and_flip();
-            set_sound_buffer_volume(*sound_buf, val);
             old_val = val;
+            set_sound_buffer_volume(*sound_buf, val);
         }
     }
     return val;
@@ -401,13 +382,15 @@ struct SpecialAnim {
 void handle_special_animation(SpecialAnim *a)
 {
     trace("Entry handle_special_animation\n");
-    int midx = a->x + a->xlen / 2;
-    int midy = a->y + a->ylen / 2;
-    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", a->x, a->y, a->xlen, a->ylen, midx, midy);
+    int y = a->y;
+    int x = a->x;
+    int midx = x + a->xlen / 2;
+    int midy = y + a->ylen / 2;
+    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, a->xlen, a->ylen, midx, midy);
     int now = timeGetTime();
     if (now - a->last_time > 33) {
         int bg = get_anim_image(__FILE__, 339, a->bg_anim, 0);
-        clip_blit_centered(1, bg, a->x, a->y, 2);
+        clip_blit_centered(1, bg, x, y, 2);
         a->frame++;
         if (a->frame >= a->count)
             a->frame = 0;
@@ -463,8 +446,8 @@ void next_animated_text_frame(AnimText *at)
     trace("Entry next_animated_text_frame\n");
     if (at->f124)
         return;
-    int len = strlen(at->text);
     int diff;
+    int len = strlen(at->text);
     if (at->f18 > at->f14)
         diff = at->f18 - at->f14;
     else
@@ -480,17 +463,16 @@ void next_animated_text_frame(AnimText *at)
                 play_sfx_buffer(&anim_text_sfx, "print.wav");
             draw_gradient_text(at->text, at->x, at->y, at->f1c, at->f14, at->f18);
         } else {
-            int c2;
             if (at->f18 > at->f14)
-                c2 = len - at->f1c + at->f18 - 1;
+                draw_gradient_text(at->text, at->x, at->y, strlen(at->text), at->f14, len - at->f1c + at->f18 - 1);
             else
-                c2 = at->f1c - len + at->f18 - 1;
-            draw_gradient_text(at->text, at->x, at->y, strlen(at->text), at->f14, c2);
+                draw_gradient_text(at->text, at->x, at->y, strlen(at->text), at->f14, at->f1c - len + at->f18 - 1);
         }
         set_font_color(old_color);
         at->f1c++;
     }
-    if (at->f1c >= len + diff)
+    len += diff;
+    if (at->f1c >= len)
         at->f124 = 1;
 }
 
@@ -542,10 +524,10 @@ void scroll_special_animation(int anim1, int anim2, AnimObj *a, int dir)
     int sine[20];
     unsigned long last_time = 0;
     trace("Entry scroll_special_animation\n");
-    int w = a->width;
-    int h = a->height;
     int x1 = a->x;
     int y1 = a->y;
+    int w = a->width;
+    int h = a->height;
     int x2 = x1 + w;
     int y2 = y1 + h;
     int cx = w / 2;
@@ -801,163 +783,29 @@ void calc_car_stats(int *out, int count)
     }
 }
 
-// FUNCTION: MENU 0x40d0f0
-int text_chars_width(void *unused, int n)
+// FUNCTION: MENU 0x40cfc0
+void print_centered_text(int focus, Rect r, void *font, const char *text)
 {
-    return current_font->glyphs['a'].image->width * n;
+    trace("Entry print_centered_text\n");
+    set_font(font);
+    int w = strlen(text) * current_font->glyphs['a'].image->width;
+    int h = current_font->glyphs['a'].image->height;
+    int y = r.top + (r.bottom - h - r.top + 1) / 2;
+    int x = r.left + (r.right - w - r.left + 1) / 2;
+    print_text(focus, x, y, text);
 }
 
-// FUNCTION: MENU 0x40d110
-int text_char_height()
+// FUNCTION: MENU 0x40d040
+void get_centered_text(Rect r, Rect *out, void *font, const char *text)
 {
-    return current_font->glyphs['a'].image->height;
-}
-
-// FUNCTION: MENU 0x40d2a0
-int txt_get_word(const unsigned char *src, char *dst);
-// FUNCTION: MENU 0x40d330
-int txt_has_leading_newline(const unsigned char *s);
-// FUNCTION: MENU 0x40d3a0
-const unsigned char *txt_skip_whitespace(const unsigned char *s);
-// FUNCTION: MENU 0x40d400
-int txt_count_lines(const unsigned char *text);
-
-// FUNCTION: MENU 0x40d130
-int draw_wrapped_text(int focus, int x, int y, int width, const char *fmt, ...)
-{
-    char buf[1024];
-    char word[64];
-    int cur_y = y;
-    int max_x = x + width;
-    int lines = 1;
-    va_list args;
-    va_start(args, fmt);
-    _vsnprintf(buf, 1024, fmt, args);
-    va_end(args);
-    int len = strlen(buf);
-    int cur_x = x;
-    int pos = 0;
-    while (pos < len) {
-        pos += txt_get_word((const unsigned char *)(buf + pos), word);
-        int w = text_chars_width(word, strlen(word));
-        const char *p = word;
-        if (cur_x + w >= max_x || txt_has_leading_newline((const unsigned char *)word)) {
-            int nl = txt_has_leading_newline((const unsigned char *)word) ? txt_count_lines((const unsigned char *)word) : 1;
-            lines += nl;
-            cur_x = x;
-            cur_y += text_char_height() * nl;
-            p = (const char *)txt_skip_whitespace((const unsigned char *)word);
-            w = text_chars_width((void *)p, strlen(p));
-        }
-        print_text(focus, cur_x, cur_y, p);
-        cur_x += w;
-    }
-    return lines;
-}
-
-// FUNCTION: MENU 0x40d2a0
-int txt_get_word(const unsigned char *src, char *dst)
-{
-    short i = 0;
-    int started = 0;
-    int done = 0;
-    while (!done) {
-        switch (src[i]) {
-        case '\0':
-            if (started)
-                goto done_word;
-            dst[i] = src[i];
-            i++;
-            break;
-        case '\t':
-        case '\n':
-            if (started)
-                goto done_word;
-            dst[i] = src[i];
-            i++;
-            break;
-        case ' ':
-            if (started)
-                goto done_word;
-            dst[i] = src[i];
-            i++;
-            break;
-        default:
-            dst[i] = src[i];
-            started = 1;
-            i++;
-            break;
-        }
-    }
-done_word:
-    dst[i] = '\0';
-    return i;
-}
-
-// FUNCTION: MENU 0x40d330
-int txt_has_leading_newline(const unsigned char *s)
-{
-    short i = 0;
-    const unsigned char *p = s;
-    int done = 0;
-    while (!done) {
-        switch (p[i]) {
-        case '\0':
-            break;
-        case '\t':
-            break;
-        case '\n':
-            return 1;
-        case ' ':
-            break;
-        default:
-            return 0;
-        }
-        i++;
-    }
-    return 0;
-}
-
-// FUNCTION: MENU 0x40d3a0
-const unsigned char *txt_skip_whitespace(const unsigned char *s)
-{
-    do {
-        switch (*s) {
-        case '\0':
-            break;
-        case '\t':
-        case '\n':
-            break;
-        case ' ':
-            break;
-        default:
-            return s;
-        }
-        s++;
-    } while (1);
-}
-
-// FUNCTION: MENU 0x40d400
-int txt_count_lines(const unsigned char *text)
-{
-    const unsigned char *s = text;
-    int count = 0;
-    trace("txt_count_lines ( %s )", text);
-    do {
-        switch (*s) {
-        case '\n':
-            count++;
-            break;
-        case '\0':
-            break;
-        case '\t':
-            break;
-        case ' ':
-            break;
-        default:
-            trace("counted txt_count_lines ( %s ) = %d", text, count);
-            return count;
-        }
-        s++;
-    } while (1);
+    trace("Entry get_centered_text\n");
+    set_font(font);
+    int w = strlen(text) * current_font->glyphs['a'].image->width;
+    int h = current_font->glyphs['a'].image->height;
+    int rw = r.right - r.left + 1;
+    int rh = r.bottom - r.top + 1;
+    out->left = r.left + (rw - w) / 2;
+    out->top = r.top + (rh - h) / 2;
+    out->right = r.left + (rw + w) / 2;
+    out->bottom = r.top + (rh + h) / 2;
 }

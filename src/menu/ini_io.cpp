@@ -1,6 +1,7 @@
 // ini_io.cpp: reading and writing game.ini, menu.ini, and raser.ini.
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #pragma auto_inline(off)
 
@@ -269,14 +270,15 @@ void read_player_damage()
 // FUNCTION: MENU 0x401d30
 void read_racers_ini()
 {
-    char key[8];
+    char key[4];
     char line[200];
+    int car, place, time_ms, i;
     int etappe = save_slots[check_slot(__FILE__, 498, active_slot)].etappe + 1;
     set_ini_filename("game.ini");
     int count = read_ini_value_setting("racers", "COUNT");
     if (count != 3)
         fatal_error("%s (%d) Number of racers changed! \nRacers stored: %d, racers expected:%d", __FILE__, 507, count, 3);
-    for (int i = 0; i < 3; i++) {
+    for (i = 0; i < 3; i++) {
         wsprintfA(key, "%d", i);
         read_ini_string_setting("racers", key, line, 199);
         if (!strlen(line))
@@ -284,9 +286,9 @@ void read_racers_ini()
         int nargs = get_ini_arguments_online(line, 0);
         if (nargs != 3)
             fatal_error("%s (%d) Invalid number of arguments for racer %d\nnr_args=%d, INI ARGS=%d", __FILE__, 528, i, nargs, 3);
-        int car = get_ini_argument_value(0);
-        int place = get_ini_argument_value(1);
-        int time_ms = get_ini_argument_value(2);
+        car = get_ini_argument_value(0);
+        place = get_ini_argument_value(1);
+        time_ms = get_ini_argument_value(2);
         save_slots[check_slot(__FILE__, 537, active_slot)]
             .highscores[check_highscore_etappe(etappe, __FILE__, 537)]
                        [check_highscore_place(place, __FILE__, 537)]
@@ -306,15 +308,18 @@ void read_racers_ini()
 // FUNCTION: MENU 0x401ff0
 void read_game_ini_b()
 {
-    int etappe = save_slots[check_slot(__FILE__, 558, active_slot)].etappe + 1;
+    int position;
+    int tracktime;
+    int etappe;
+    etappe = save_slots[check_slot(__FILE__, 558, active_slot)].etappe + 1;
     set_ini_filename("game.ini");
     save_slots[check_slot(__FILE__, 562, active_slot)].money = read_ini_value_setting("PLAYER", "money");
     if (save_slots[check_slot(__FILE__, 564, active_slot)].money < 0)
         save_slots[check_slot(__FILE__, 566, active_slot)].money = 0;
     if (save_slots[check_slot(__FILE__, 568, active_slot)].money > 999999)
         save_slots[check_slot(__FILE__, 570, active_slot)].money = 999999;
-    int tracktime = read_ini_value_setting("PLAYER", "tracktime");
-    int position = read_ini_value_setting("PLAYER", "position");
+    tracktime = read_ini_value_setting("PLAYER", "tracktime");
+    position = read_ini_value_setting("PLAYER", "position");
     save_slots[check_slot(__FILE__, 578, active_slot)]
         .highscores[check_highscore_etappe(etappe, __FILE__, 578)]
                    [check_highscore_place(position, __FILE__, 578)]

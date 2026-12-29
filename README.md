@@ -3,7 +3,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 1643 of 1662 functions (98.9%) of `spel.dat`, 284 of 307 (92.5%) of `menu.dat` | [Play in the browser](https://a2racer2.beroports.nl/) | [`spel.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) · [`menu.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/MENUPROGRESS.HTML) |
+| 1644 of 1662 functions (98.9%) of `spel.dat`, 300 of 307 (97.7%) of `menu.dat` | [Play in the browser](https://a2racer2.beroports.nl/) | [`spel.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) · [`menu.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/MENUPROGRESS.HTML) |
 <!-- /status -->
 
 **The game is not included.** You need your own copy of A2 Racer II. Nothing here changes or redistributes the original files.

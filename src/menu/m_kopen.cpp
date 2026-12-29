@@ -266,6 +266,244 @@ void mk_create_form()
     create_form(kopen_form);
 }
 
+// FUNCTION: MENU 0x4025a0
+int ja_nee_req(const char *msg, const char *title);
+// FUNCTION: MENU 0x4046f0
+int run_garage_menu(int arg);
+// FUNCTION: MENU 0x409660
+void check_screenshot_key();
+// FUNCTION: MENU 0x409d00
+int handle_menu_input();
+// FUNCTION: MENU 0x409de0
+int prev_button(int count);
+// FUNCTION: MENU 0x409e00
+int next_button(int count);
+// FUNCTION: MENU 0x40a170
+void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40a210
+int set_sound_buffer_volume_raw(int *buf, int vol);
+// FUNCTION: MENU 0x40a250
+int get_sound_buffer_volume(int buf);
+// FUNCTION: MENU 0x40bc10
+void set_anim_obj_f20(void *a, int val);
+// FUNCTION: MENU 0x40be30
+void scroll_special_animation(int anim1, int anim2, void *a, int dir);
+// FUNCTION: MENU 0x40fcb0
+void play_help(void *entries, int backup_surf);
+// FUNCTION: MENU 0x410120
+void mouse_on();
+// FUNCTION: MENU 0x410160
+void mouse_off();
+// FUNCTION: MENU 0x410970
+void handle_mouse();
+// FUNCTION: MENU 0x410fe0
+void enable_control(int idx);
+// FUNCTION: MENU 0x411060
+void disable_control(int idx);
+// FUNCTION: MENU 0x4110f0
+void focus_control(int idx);
+int is_key_down(int key);
+void free_sound_buffer(int *buf);
+
+extern int menu_music_buf;
+extern char kopen_help[];
+
+struct CarAnimObj {
+    char pad[0x24];
+};
+struct AnimHeader {
+    char pad00[0x30];
+    int done;
+    char pad34[0x08];
+};
+struct AnimText {
+    char pad00[0x124];
+    int done;
+};
+struct AnimButtons {
+    int count;
+    int all_done;
+    char pad[0x56c - 8];
+};
+
+// FUNCTION: MENU 0x405f10
+int run_kopen_menu(int from_nsp)
+{
+    int sfx;
+    int step;
+    int animating;
+    int running = 1;
+    int cancel;
+    CarAnimObj car_anim;
+    AnimHeader hdr;
+    CarInfo other_cars[6];
+    AnimText at;
+    char msg[128];
+    SaveSlot backup;
+    AnimButtons ab;
+    animating = 1;
+    int cur_sel = 0;
+    backup = save_slots[active_slot];
+    cancel = 0;
+    sfx = -1;
+    step = 0;
+    int owned_car = save_slots[check_slot(__FILE__, 410, active_slot)].car;
+    mk_open_screen(other_cars, owned_car, 0, &car_anim, &hdr, &at, &ab, &step);
+    set_anim_obj_f20(&car_anim, other_cars[0].anim);
+    while (running) {
+        check_screenshot_key();
+        mk_handle_anims(&car_anim, &hdr, &ab, &at);
+        if (at.done)
+            start_new_car_text(&other_cars[cur_sel], &at, &step);
+        if (animating) {
+            if (ab.all_done && hdr.done) {
+                animating = 0;
+                mk_create_form();
+                if (cur_sel < 0 || cur_sel >= 6 || owned_car < 0 || owned_car >= 7)
+                    fatal_error("%s (%d) Incorrect index! \nIndexes were: current_car:%d, owned_car:%d",
+                                __FILE__, 443, cur_sel, owned_car);
+                int diff = other_cars[cur_sel].price - calc_car_tradein_value(&car_infos[owned_car]);
+                focus_control(0);
+                if (save_slots[check_slot(__FILE__, 449, active_slot)].money < diff)
+                    disable_control(3);
+                else
+                    enable_control(3);
+            } else {
+                handle_mouse();
+            }
+        } else {
+            int res = handle_menu_input();
+            switch (res) {
+            case 0:
+                play_sfx_buffer(&sfx, "klik.wav");
+                free_sound_buffer(&sfx);
+                if (from_nsp) {
+                    mk_close_screen();
+                    running = !run_garage_menu(1);
+                    if (!running)
+                        return 1;
+                    mk_open_screen(other_cars, owned_car, cur_sel, &car_anim, &hdr, &at, &ab, &step);
+                    animating = 1;
+                } else {
+                    running = 0;
+                }
+                break;
+            case 5:
+                while (is_key_down(1))
+                    ;
+                mouse_off();
+                blit_screen_rect(0, 2, 0, 0, display_width, display_height, 0);
+                play_sfx_buffer(&sfx, "klik.wav");
+                free_sound_buffer(&sfx);
+                {
+                    int old_vol = get_sound_buffer_volume(menu_music_buf);
+                    set_sound_buffer_volume_raw(&menu_music_buf, -2000);
+                    play_help(kopen_help, 1);
+                    set_sound_buffer_volume_raw(&menu_music_buf, old_vol);
+                }
+                mouse_on();
+                break;
+            case 3:
+                if (cur_sel < 0 || cur_sel >= 6 || owned_car < 0 || owned_car >= 7)
+                    fatal_error("%s (%d) Incorrect index! \nIndexes were: current_car:%d, owned_car:%d",
+                                __FILE__, 544, cur_sel, owned_car);
+                {
+                    int diff = other_cars[cur_sel].price - calc_car_tradein_value(&car_infos[owned_car]);
+                    if (save_slots[check_slot(__FILE__, 549, active_slot)].money >= diff) {
+                        mk_close_screen();
+                        if (diff > 0)
+                            wsprintfA(msg, "Weet je zeker dat je je auto voor een %s wilt inruilen? \nInruilkosten: Fl %d\n(Budget: Fl %d)",
+                                      other_cars[cur_sel].name, diff, save_slots[check_slot(__FILE__, 556, active_slot)].money);
+                        else
+                            wsprintfA(msg, "Weet je zeker dat je je auto voor een %s wilt inruilen? \nMeerwaarde: Fl %d\n(Budget: Fl %d)",
+                                      other_cars[cur_sel].name, -diff, save_slots[check_slot(__FILE__, 560, active_slot)].money);
+                        if (ja_nee_req(msg, "KOPEN")) {
+                            owned_car = other_cars[cur_sel].f00;
+                            save_slots[check_slot(__FILE__, 569, active_slot)].car = owned_car;
+                            save_slots[check_slot(__FILE__, 571, active_slot)].money -= diff;
+                            if (save_slots[check_slot(__FILE__, 573, active_slot)].money > 999999)
+                                save_slots[check_slot(__FILE__, 575, active_slot)].money = 999999;
+                            for (int i = 0; i < 6; i++)
+                                save_slots[check_slot(__FILE__, 581, active_slot)].upgrades[i] = 0;
+                        }
+                        cur_sel = 0;
+                        mk_open_screen(other_cars, owned_car, 0, &car_anim, &hdr, &at, &ab, &step);
+                        animating = 1;
+                    }
+                }
+                break;
+            case 4:
+                {
+                    int next_sel = (cur_sel == 5) ? 0 : cur_sel + 1;
+                    scroll_special_animation(other_cars[cur_sel].anim, other_cars[next_sel].anim, &car_anim, 1);
+                    cur_sel = next_sel;
+                    set_anim_obj_f20(&car_anim, other_cars[next_sel].anim);
+                    blit_screen_rect(0, 1, 0, 0, display_width, display_height, 0);
+                    redraw_mouse(1);
+                    draw_bar_panel(1, 186, 270, 36, other_cars[next_sel].stats, 4);
+                    step = 0;
+                    start_new_car_text(&other_cars[next_sel], &at, &step);
+                    show_mouse(1);
+                    flip();
+                    if (next_sel < 0 || next_sel >= 6 || owned_car < 0 || owned_car >= 7)
+                        fatal_error("%s (%d) Incorrect index! \nIndexes were: current_car:%d, owned_car:%d",
+                                    __FILE__, 626, next_sel, owned_car);
+                    int diff = other_cars[next_sel].price - calc_car_tradein_value(&car_infos[owned_car]);
+                    if (save_slots[check_slot(__FILE__, 630, active_slot)].money < diff)
+                        disable_control(3);
+                    else
+                        enable_control(3);
+                }
+                break;
+            case 2:
+                {
+                    int next_sel = (cur_sel == 0) ? 5 : cur_sel - 1;
+                    scroll_special_animation(other_cars[next_sel].anim, other_cars[cur_sel].anim, &car_anim, 0);
+                    cur_sel = next_sel;
+                    set_anim_obj_f20(&car_anim, other_cars[next_sel].anim);
+                    blit_screen_rect(0, 1, 0, 0, display_width, display_height, 0);
+                    redraw_mouse(1);
+                    draw_bar_panel(1, 186, 270, 36, other_cars[next_sel].stats, 4);
+                    step = 0;
+                    start_new_car_text(&other_cars[next_sel], &at, &step);
+                    show_mouse(1);
+                    flip();
+                    if (next_sel < 0 || next_sel >= 6 || owned_car < 0 || owned_car >= 7)
+                        fatal_error("%s (%d) Incorrect index! \nIndexes were: current_car:%d, owned_car:%d",
+                                    __FILE__, 674, next_sel, owned_car);
+                    int diff = other_cars[next_sel].price - calc_car_tradein_value(&car_infos[owned_car]);
+                    if (save_slots[check_slot(__FILE__, 678, active_slot)].money < diff)
+                        disable_control(3);
+                    else
+                        enable_control(3);
+                }
+                break;
+            case 10000:
+                focus_control(1);
+            case 1:
+                play_sfx_buffer(&sfx, "klik.wav");
+                running = 0;
+                cancel = 1;
+                free_sound_buffer(&sfx);
+                save_slots[active_slot] = backup;
+                break;
+            case 10002:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(next_button(5));
+                free_sound_buffer(&sfx);
+                break;
+            case 10001:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(prev_button(5));
+                free_sound_buffer(&sfx);
+                break;
+            }
+        }
+    }
+    mk_close_screen();
+    return !cancel;
+}
+
 extern char ja_btn_data_kopen[];
 extern char nee_btn_data_kopen[];
 // SYNTHETIC: MENU 0x406840
