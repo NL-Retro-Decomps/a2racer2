@@ -58,6 +58,19 @@ struct SurfaceDescription {
     unsigned long caps;      // +0x68
 };
 
+// FUNCTION: MENU 0x40dbb0
+void *lock_surface(SurfaceC *surface)
+{
+    SurfaceDescription d;
+    memset(&d, 0, sizeof(d));
+    d.size = sizeof(d);
+    restore_surface(surface);
+    long result = surface->lpVtbl->Lock(surface, 0, &d, 1, 0);
+    if (result)
+        fatal_error(" %s(%d) : could not lock surface (%s)\n", "C:\\work\\winlib\\surface.cpp", 33, dd_error(result));
+    return d.data;
+}
+
 // FUNCTION: MENU 0x40dc20
 void *lock_focus(int focus)
 {
