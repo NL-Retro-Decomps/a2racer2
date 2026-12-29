@@ -1,24 +1,35 @@
+# grind (NL-Retro-Decomps/grind-machine): runs the org's shared MSVC permuter here (`grind run spel:0xADDR`
+# or `grind run menu:0xADDR`) or on the grind machine (`grind submit ...`, `status`, `pull`, `cancel`).
 [engine]
-kind = "command"
-files = ["src", "tools", "data"]
-extra = [".work/game/menu.dat", ".work/game/spel.dat"]
-annotation = '//\s*FUNCTION:\s*MENU\s+0x0*{addr:x}\b'
-command = ["{python}", "-I", "tools/msvc/permute.py", "{addr:#x}", "--target", "menu", "--minutes", "{minutes}", "--jobs", "{jobs}"]
-results = ".work/permute/menu-{addr:x}"
-base = ': (\d+) rows'
-score_command = ["{python}", "-I", "tools/msvc/permute.py", "{addr:#x}", "--target", "menu", "--score"]
+kind = "msvc"
+files = ["src", "data"]
 
 [compiler]
 id = "msvc-5.0"
 path = ".work/toolchains"
-env = "MSVC5_ROOT"
+flags = ["/GX", "/O2", "/Ob2", "/ML"]
+
+[targets.spel]
+exe = ".work/game/spel.dat"
+csv = "data/spel_funcs.tsv"
+src = "src/spel"
+includes = ["src/win3ddp/include"]
+compiled_as = "C:\\work\\A2racII\\Game\\"
+annotation = '//\s*FUNCTION:\s*SPEL\s+0x0*{addr:x}\b'
+
+[targets.menu]
+exe = ".work/game/menu.dat"
+csv = "data/menu_funcs.tsv"
+src = "src/menu"
+compiled_as = "C:\\work\\A2racII\\menu\\Ned\\prog\\"
+annotation = '//\s*FUNCTION:\s*MENU\s+0x0*{addr:x}\b'
+
+[volunteers]
+allow = true
+name = "a2racer2"
 
 [grind]
 work = ".work/perm"
 
 [remote]
-hub = "https://grindmachine.retrodecomps.nl"
-
-[volunteers]
-allow = true
-name = "a2racer2"
+hub = "https://grindmachine.retrodecomps.nl"   # over HTTPS; token in ~/.config/grind/token
