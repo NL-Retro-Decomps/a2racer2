@@ -1,4 +1,6 @@
 // ini_io.cpp: reading and writing game.ini, menu.ini, and raser.ini.
+#include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -145,8 +147,7 @@ void load_garage_items_ini()
     for (int item = 0; item < 6; item++) {
         for (int car = 0; car < 7; car++) {
             wsprintfA(key, "item%d_car%d", item + 1, car + 1);
-            int price = read_ini_value_setting("prices", key);
-            garage_items[check_item(__FILE__, 144, item)].prices[check_car(__FILE__, 144, car)] = price;
+            garage_items[check_item(__FILE__, 144, item)].prices[check_car(__FILE__, 144, car)] = read_ini_value_setting("prices", key);
             if (!garage_items[check_item(__FILE__, 146, item)].prices[check_car(__FILE__, 146, car)])
                 fatal_error("%s (%d) Incorrect price for item %d, car %d.\n String was:%s", __FILE__, 148, item, car, key);
         }

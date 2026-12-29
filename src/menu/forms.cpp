@@ -509,7 +509,7 @@ void create_form(Control *form)
 }
 
 // FUNCTION: MENU 0x411c50
-void handle_focused_control()
+int handle_focused_control()
 {
     if (GetFocus() != di_window) {
         int i = get_focused_control();
@@ -519,4 +519,5 @@ void handle_focused_control()
                 control_types[type].on_focus(&controls[i]);
         }
     }
+    return 1;
 }
