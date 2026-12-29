@@ -74,10 +74,10 @@ def align_all(img, objdir, near, sizes):
     return out
 
 
-def logo_png(width, square=False):
-    """The Trabant (docs/media/trabant.png) at this width, as PNG; square: centred on a transparent square."""
+def logo_png(width, square=False, name='trabant.png'):
+    """The badge image (docs/media/<name>) at this width, as PNG; square: centred on a transparent square."""
     from PIL import Image as PImage
-    car = PImage.open(os.path.join(ROOT, 'docs', 'media', 'trabant.png')).convert('RGBA')
+    car = PImage.open(os.path.join(ROOT, 'docs', 'media', name)).convert('RGBA')
     car = car.resize((width, round(car.height * width / car.width)), PImage.LANCZOS)
     if square:
         icon = PImage.new('RGBA', (width, width))
@@ -88,7 +88,7 @@ def logo_png(width, square=False):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def write_html(path, prog, allf, order, al, head):
+def write_html(path, prog, allf, order, al, head, logo='trabant.png'):
     fs = []
     for a, n, s, sub in allf:
         f = {'a': a, 'n': n, 's': s, 'sub': sub}
@@ -98,12 +98,12 @@ def write_html(path, prog, allf, order, al, head):
     data = json.dumps({'commit': head, 'subsystems': order, 'functions': fs}, separators=(',', ':'))
     t = open(os.path.join(HERE, 'progress.html')).read()
     t = t.replace('spel.dat', '%s.dat' % prog).replace('src/spel', 'src/%s' % prog)
-    t = t.replace('/*ICON*/', logo_png(64, True)).replace('/*LOGO*/', logo_png(240)).replace('/*DATA*/', data.replace('</', '<\\/'))
+    t = t.replace('/*ICON*/', logo_png(64, True, logo)).replace('/*LOGO*/', logo_png(240, False, logo)).replace('/*DATA*/', data.replace('</', '<\\/'))
     open(path, 'w').write(t)
 
 
-def write_svg(path, label, done, total):
-    """A README badge: the Trabant, the program name, and a bar filled to the byte-identical share."""
+def write_svg(path, label, done, total, logo='trabant.png'):
+    """A README badge: the badge image, the program name, and a bar filled to the byte-identical share."""
     pct = 100.0 * done / total
     w = 290 * pct / 100
     svg = (
@@ -120,7 +120,7 @@ def write_svg(path, label, done, total):
         '<g clip-path="url(#fill)"><rect x="15" y="196" width="290" height="24" fill="#3d6ee0"/>\n'
         '<text x="160" y="213" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" '
         'fill="#ffffff">%.1f%%</text></g>\n'
-        '</svg>\n') % (logo_png(420), label, w, pct, pct)
+        '</svg>\n') % (logo_png(420, False, logo), label, w, pct, pct)
     open(path, 'w').write(svg)
 
 
@@ -292,8 +292,8 @@ def main():
     os.makedirs(os.path.join(ROOT, 'docs', 'progress'), exist_ok=True)
     write_html(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.HTML'), 'spel', allf, order, al, head)
     write_svg(os.path.join(ROOT, 'docs', 'progress', 'SPELPROGRESS.SVG'), 'spel.dat', done, total)
-    write_html(os.path.join(ROOT, 'docs', 'progress', 'MENUPROGRESS.HTML'), 'menu', menu_allf, menu_order, menu_al, head)
-    write_svg(os.path.join(ROOT, 'docs', 'progress', 'MENUPROGRESS.SVG'), 'menu.dat', menu_done, menu_total)
+    write_html(os.path.join(ROOT, 'docs', 'progress', 'MENUPROGRESS.HTML'), 'menu', menu_allf, menu_order, menu_al, head, 'menu.png')
+    write_svg(os.path.join(ROOT, 'docs', 'progress', 'MENUPROGRESS.SVG'), 'menu.dat', menu_done, menu_total, 'menu.png')
     write_readme(os.path.join(ROOT, 'README.md'), done, total, menu_done, menu_total)
     print('%s: spel %d of %d byte-identical (%s), %d near misses, %d not written; '
           'menu %d of %d byte-identical (%s), %d near misses, %d not written'
