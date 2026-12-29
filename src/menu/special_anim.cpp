@@ -865,30 +865,25 @@ int txt_get_word(const unsigned char *src, char *dst)
 {
     short i = 0;
     int started = 0;
-    do {
+    int done = 0;
+    while (!done) {
         switch (src[i]) {
         case '\0':
-            if (started) {
-                dst[i] = '\0';
-                return i;
-            }
+            if (started)
+                goto done_word;
             dst[i] = src[i];
             i++;
             break;
         case '\t':
         case '\n':
-            if (started) {
-                dst[i] = '\0';
-                return i;
-            }
+            if (started)
+                goto done_word;
             dst[i] = src[i];
             i++;
             break;
         case ' ':
-            if (started) {
-                dst[i] = '\0';
-                return i;
-            }
+            if (started)
+                goto done_word;
             dst[i] = src[i];
             i++;
             break;
@@ -898,7 +893,10 @@ int txt_get_word(const unsigned char *src, char *dst)
             i++;
             break;
         }
-    } while (1);
+    }
+done_word:
+    dst[i] = '\0';
+    return i;
 }
 
 // FUNCTION: MENU 0x40d330
