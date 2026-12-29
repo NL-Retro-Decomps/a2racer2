@@ -103,8 +103,10 @@ src/check.sh -v                                      # the result of every funct
 .work/venv/bin/python tools/msvc/progress.py         # rewrite the progress pages and the number above
 ```
 
+## Setup
+
 <details>
-<summary><strong>Setup (for building the matching decompilation)</strong></summary>
+<summary>Setup (for building the matching decompilation)</summary>
 
 For the port you need CMake, a C compiler, SDL2 and OpenGL, and nothing below.
 
@@ -147,8 +149,10 @@ see [`docs/reference/runtime-wine.md`](docs/reference/runtime-wine.md).
 Each finding in the notes is labelled CONFIRMED, STRONGLY SUPPORTED, LIKELY or SPECULATIVE. An inference is never presented as fact. Where
 the port's behaviour comes from the original, its source comments name the address, for example `0x4190d0` for the sky.
 
+## Credits
+
 <details>
-<summary><strong>Credits</strong></summary>
+<summary>Credits</summary>
 
 - The game: Davilex, 1998. The cover image is from IGDB.
 - [jaenster/a2racer2-decomp](https://github.com/jaenster/a2racer2-decomp), a Ghidra reconstruction, helped to place functions in their source
