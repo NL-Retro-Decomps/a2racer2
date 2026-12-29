@@ -66,6 +66,7 @@ void handle_car_contact(Contact *c)
 {
     int a = c->a;
     int b = c->b;
+    D3DVECTOR across_a, across_b;
     int heading_a = (int)body_of(a).yaw;
     int heading_b = (int)body_of(b).yaw;
     c->point *= 0.1f;
@@ -75,7 +76,6 @@ void handle_car_contact(Contact *c)
     va = rotate_around_y(velocity_of(a), heading_a);
     vb = rotate_around_y(velocity_of(b), heading_b);
     rb = ra + (body_of(a).pos - body_of(b).pos) * 0.1f;
-    D3DVECTOR across_a, across_b;
     across_a.x = -ra.z;
     across_a.y = 0.0f;
     across_a.z = ra.x;
