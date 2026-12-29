@@ -4,6 +4,10 @@
 
 #pragma auto_inline(off)
 
+// strchr.obj's .text starts at 0x41c020 (helper epilogue), _strchr entry is at +0x10.
+// FUNCTION: MENU 0x41c030
+extern "C" char *__cdecl strchr(const char *, int);
+
 // FUNCTION: MENU 0x40d4b0
 void trace(const char *fmt, ...);
 // FUNCTION: MENU 0x40d650
@@ -193,6 +197,7 @@ void draw_highscore_table(int focus, int selected)
         { 177, 59 }, { 177, 104 }, { 177, 149 }, { 177, 194 },
         { 177, 239 }, { 177, 284 }, { 177, 329 }, { 177, 374 }
     };
+    int i;
     int type;
     char part1[32];
     char name[64];
@@ -201,7 +206,10 @@ void draw_highscore_table(int focus, int selected)
         fatal_error("%s (%d) Tabblad animatie heeft niet alle tabbladen!\nAantal tabbladen in anim:%d", __FILE__, 149, tab_count);
     if (selected < 0 || selected >= 8)
         fatal_error("%s (%d) Incorrect selected tabblad: %d", __FILE__, 155, selected);
-    for (int i = 0; i < 8; i++) {
+    Rect r;
+    r.left = 182;
+    r.right = 285;
+    for (i = 0; i < 8; i++) {
         set_font(font_stdfont);
         int old_color = get_font_color();
         int img;
@@ -213,35 +221,26 @@ void draw_highscore_table(int focus, int selected)
             set_font_color(116);
         }
         clip_blit_centered(focus, img, tabs[i].x, tabs[i].y, 2);
-        Rect r;
         if (i == 0) {
-            r.left = 182;
             r.top = 59;
             r.bottom = 109;
-            r.right = 285;
             print_centered_text(focus, r, font_stdfont, "TOTAAL");
         } else {
             read_track_info(i - 1, &type, name, 64);
             char *dash = strchr(name, '-');
             if (!dash) {
-                r.left = 182;
                 r.top = tabs[i].y;
                 r.bottom = tabs[i].y + 50;
-                r.right = 285;
                 print_centered_text(focus, r, font_stdfont, name);
             } else {
                 int len = dash - name;
                 strncpy(part1, name, len);
                 part1[len] = 0;
-                r.left = 182;
                 r.top = tabs[i].y + 7;
                 r.bottom = tabs[i].y + 25;
-                r.right = 285;
                 print_centered_text(focus, r, font_stdfont, part1);
-                r.left = 182;
-                r.top = tabs[i].y + 25;
+                r.top = r.bottom;
                 r.bottom = tabs[i].y + 36;
-                r.right = 285;
                 print_centered_text(focus, r, font_stdfont, dash);
             }
         }
