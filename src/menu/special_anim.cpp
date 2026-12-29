@@ -44,11 +44,13 @@ void mouse_show();
 // FUNCTION: MENU 0x4102e0
 void get_mouse_pos(int *x, int *y, int *btn);
 
+#pragma pack(push, 1)
 struct SliderDef {
     int width;
     int height;
     char pad08[9];
 };
+#pragma pack(pop)
 struct SliderCtrl {
     int x;
     int y;
@@ -361,13 +363,15 @@ void draw_slider(int focus, SliderDef def, SliderCtrl ctrl, int pct)
 }
 
 // FUNCTION: MENU 0x40b9c0
-int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf, int val)
+int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf)
 {
     int old_val = 0;
     int btn = 1;
     int knob_w = track_data[get_anim_image(__FILE__, 124, 41, 0)].width;
-    int mx, my;
-    while (btn & 3) {
+    int mx, my, val;
+    while (1) {
+        if (!(btn & 3))
+            break;
         get_mouse_pos(&mx, &my, &btn);
         val = (int)((100.0 / (def.width - knob_w)) * (mx - ctrl.x));
         if (val < 1)
@@ -378,8 +382,8 @@ int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf, int val)
             copy_screen_to_front();
             draw_slider(1, def, ctrl, val);
             show_mouse_and_flip();
-            set_sound_buffer_volume(*sound_buf, val);
             old_val = val;
+            set_sound_buffer_volume(*sound_buf, val);
         }
     }
     return val;
@@ -401,13 +405,15 @@ struct SpecialAnim {
 void handle_special_animation(SpecialAnim *a)
 {
     trace("Entry handle_special_animation\n");
-    int midx = a->x + a->xlen / 2;
-    int midy = a->y + a->ylen / 2;
-    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", a->x, a->y, a->xlen, a->ylen, midx, midy);
+    int y = a->y;
+    int x = a->x;
+    int midx = x + a->xlen / 2;
+    int midy = y + a->ylen / 2;
+    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, a->xlen, a->ylen, midx, midy);
     int now = timeGetTime();
     if (now - a->last_time > 33) {
         int bg = get_anim_image(__FILE__, 339, a->bg_anim, 0);
-        clip_blit_centered(1, bg, a->x, a->y, 2);
+        clip_blit_centered(1, bg, x, y, 2);
         a->frame++;
         if (a->frame >= a->count)
             a->frame = 0;
@@ -463,8 +469,8 @@ void next_animated_text_frame(AnimText *at)
     trace("Entry next_animated_text_frame\n");
     if (at->f124)
         return;
-    int len = strlen(at->text);
     int diff;
+    int len = strlen(at->text);
     if (at->f18 > at->f14)
         diff = at->f18 - at->f14;
     else
@@ -480,17 +486,16 @@ void next_animated_text_frame(AnimText *at)
                 play_sfx_buffer(&anim_text_sfx, "print.wav");
             draw_gradient_text(at->text, at->x, at->y, at->f1c, at->f14, at->f18);
         } else {
-            int c2;
             if (at->f18 > at->f14)
-                c2 = len - at->f1c + at->f18 - 1;
+                draw_gradient_text(at->text, at->x, at->y, strlen(at->text), at->f14, len - at->f1c + at->f18 - 1);
             else
-                c2 = at->f1c - len + at->f18 - 1;
-            draw_gradient_text(at->text, at->x, at->y, strlen(at->text), at->f14, c2);
+                draw_gradient_text(at->text, at->x, at->y, strlen(at->text), at->f14, at->f1c - len + at->f18 - 1);
         }
         set_font_color(old_color);
         at->f1c++;
     }
-    if (at->f1c >= len + diff)
+    len += diff;
+    if (at->f1c >= len)
         at->f124 = 1;
 }
 
@@ -542,10 +547,10 @@ void scroll_special_animation(int anim1, int anim2, AnimObj *a, int dir)
     int sine[20];
     unsigned long last_time = 0;
     trace("Entry scroll_special_animation\n");
-    int w = a->width;
-    int h = a->height;
     int x1 = a->x;
     int y1 = a->y;
+    int w = a->width;
+    int h = a->height;
     int x2 = x1 + w;
     int y2 = y1 + h;
     int cx = w / 2;
@@ -860,25 +865,30 @@ int txt_get_word(const unsigned char *src, char *dst)
 {
     short i = 0;
     int started = 0;
-    int done = 0;
-    while (!done) {
+    do {
         switch (src[i]) {
         case '\0':
-            if (started)
-                goto done_word;
+            if (started) {
+                dst[i] = '\0';
+                return i;
+            }
             dst[i] = src[i];
             i++;
             break;
         case '\t':
         case '\n':
-            if (started)
-                goto done_word;
+            if (started) {
+                dst[i] = '\0';
+                return i;
+            }
             dst[i] = src[i];
             i++;
             break;
         case ' ':
-            if (started)
-                goto done_word;
+            if (started) {
+                dst[i] = '\0';
+                return i;
+            }
             dst[i] = src[i];
             i++;
             break;
@@ -888,10 +898,7 @@ int txt_get_word(const unsigned char *src, char *dst)
             i++;
             break;
         }
-    }
-done_word:
-    dst[i] = '\0';
-    return i;
+    } while (1);
 }
 
 // FUNCTION: MENU 0x40d330

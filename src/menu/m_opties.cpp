@@ -236,3 +236,185 @@ void mo_close_screen()
     wait_enter_up();
     destroy_form();
 }
+
+// FUNCTION: MENU 0x403590
+void mbed_handle_anims(void *a, void *ab);
+// FUNCTION: MENU 0x409660
+void check_screenshot_key();
+// FUNCTION: MENU 0x409d00
+int handle_menu_input();
+// FUNCTION: MENU 0x409de0
+int prev_button(int count);
+// FUNCTION: MENU 0x409e00
+int next_button(int count);
+// FUNCTION: MENU 0x40a170
+void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40a210
+int set_sound_buffer_volume_raw(int *buf, int vol);
+// FUNCTION: MENU 0x40a250
+int get_sound_buffer_volume(int buf);
+// FUNCTION: MENU 0x40b9c0
+int handle_slider_drag(SliderCtrl ctrl, SliderDef def, int *sound_buf);
+// FUNCTION: MENU 0x40fcb0
+void play_help(void *entries, int backup_surf);
+// FUNCTION: MENU 0x410120
+void mouse_on();
+// FUNCTION: MENU 0x410160
+void mouse_off();
+// FUNCTION: MENU 0x410970
+void handle_mouse();
+// FUNCTION: MENU 0x4110f0
+void focus_control(int idx);
+// FUNCTION: MENU 0x411ba0
+void create_form(void *form);
+void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
+int is_key_down(int key);
+void free_sound_buffer(int *buf);
+// FUNCTION: MENU 0x4195a0
+void opties_loop_nop();
+
+extern int display_width;
+extern int display_height;
+extern int menu_music_buf;
+extern char opties_help[];
+
+struct AnimHeader {
+    char pad[0x3c];
+};
+struct AnimButtons {
+    int count;
+    int all_done;
+    char pad[0x56c - 8];
+};
+
+// FUNCTION: MENU 0x409190
+int run_opties_menu(int *music_buf, const char *music_name)
+{
+    int sfx;
+    int running;
+    int animating;
+    int cancel;
+    AnimHeader hdr;
+    AnimButtons ab;
+    running = 1;
+    cancel = 0;
+    sfx = -1;
+    animating = 1;
+    trace("\n%s(%d) : Entry menu_opties\n", __FILE__, 412);
+    mo_open_screen(&hdr, &ab, &options);
+    while (running) {
+        check_screenshot_key();
+        mbed_handle_anims(&hdr, &ab);
+        if (animating) {
+            if (ab.all_done) {
+                animating = 0;
+                create_form(opties_form);
+            } else {
+                handle_mouse();
+            }
+        } else {
+            int res = handle_menu_input();
+            switch (res) {
+            case 0:
+                play_sfx_buffer(&sfx, "klik.wav");
+                running = 0;
+                free_sound_buffer(&sfx);
+                break;
+            case 10000:
+                focus_control(1);
+            case 1:
+                play_sfx_buffer(&sfx, "klik.wav");
+                running = 0;
+                cancel = 1;
+                free_sound_buffer(&sfx);
+                break;
+            case 2:
+                while (is_key_down(1))
+                    ;
+                mouse_off();
+                blit_screen_rect(0, 2, 0, 0, display_width, display_height, 0);
+                play_sfx_buffer(&sfx, "klik.wav");
+                free_sound_buffer(&sfx);
+                {
+                    int old_vol = get_sound_buffer_volume(menu_music_buf);
+                    set_sound_buffer_volume_raw(&menu_music_buf, -2000);
+                    play_help(opties_help, 1);
+                    set_sound_buffer_volume_raw(&menu_music_buf, old_vol);
+                }
+                mouse_on();
+                break;
+            case 3:
+                play_sfx_buffer(&sfx, "click3.wav");
+                options.sfx_vol = (unsigned char)handle_slider_drag(sfx_slider_ctrl, sfx_slider_def, &sfx);
+                break;
+            case 4:
+                options.music_vol = (unsigned char)handle_slider_drag(music_slider_ctrl, music_slider_def, music_buf);
+                break;
+            case 5:
+                options.sfx_on = !options.sfx_on;
+                draw_opties_toggle(0, 5, options.sfx_on);
+                if (!options.sfx_on)
+                    stop_sound_buffer(&sfx);
+                else
+                    play_sfx_buffer(&sfx, "click3.wav");
+                break;
+            case 6:
+                options.music_on = !options.music_on;
+                draw_opties_toggle(0, 6, options.music_on);
+                if (!options.music_on)
+                    stop_sound_buffer(music_buf);
+                else
+                    play_music_buffer(music_buf, music_name);
+                break;
+            case 7:
+                mouse_hide();
+                draw_opties_gfx_radio(0, 7, 8, 9, 0);
+                options.resolution = 0;
+                mouse_show();
+                break;
+            case 8:
+                mouse_hide();
+                draw_opties_gfx_radio(0, 7, 8, 9, 1);
+                options.resolution = 1;
+                mouse_show();
+                break;
+            case 9:
+                mouse_hide();
+                draw_opties_gfx_radio(0, 7, 8, 9, 3);
+                options.resolution = 3;
+                mouse_show();
+                break;
+            case 10:
+                mouse_hide();
+                draw_opties_radio(0, 10, 11, 0);
+                options.difficulty = 0;
+                mouse_show();
+                break;
+            case 11:
+                mouse_hide();
+                draw_opties_radio(0, 10, 11, 1);
+                options.difficulty = 1;
+                mouse_show();
+                break;
+            case 10002:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(next_button(2));
+                free_sound_buffer(&sfx);
+                break;
+            case 10001:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(prev_button(2));
+                free_sound_buffer(&sfx);
+                break;
+            }
+        }
+        opties_loop_nop();
+    }
+    mo_close_screen();
+    if (cancel)
+        reload_options_music(music_buf, music_name);
+    else
+        save_options(&options);
+    trace("\n%s(%d) : Exit menu_opties\n", __FILE__, 599);
+    return 0;
+}

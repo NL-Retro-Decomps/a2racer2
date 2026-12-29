@@ -413,6 +413,196 @@ void check_won_game()
     }
 }
 
+// FUNCTION: MENU 0x4025a0
+int ja_nee_req(const char *msg, const char *title);
+// FUNCTION: MENU 0x4035f0
+int run_bediening_menu();
+// FUNCTION: MENU 0x4046f0
+int run_garage_menu(int arg);
+// FUNCTION: MENU 0x405630
+int run_highscore_menu();
+// FUNCTION: MENU 0x4081b0
+int run_nspeler_menu(int arg);
+// FUNCTION: MENU 0x409190
+int run_opties_menu(int *music_buf, const char *music_name);
+// FUNCTION: MENU 0x409660
+void check_screenshot_key();
+// FUNCTION: MENU 0x409d00
+int handle_menu_input();
+// FUNCTION: MENU 0x409de0
+int prev_button(int count);
+// FUNCTION: MENU 0x409e00
+int next_button(int count);
+// FUNCTION: MENU 0x40a170
+void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40a210
+int set_sound_buffer_volume_raw(int *buf, int vol);
+// FUNCTION: MENU 0x40a250
+int get_sound_buffer_volume(int buf);
+// FUNCTION: MENU 0x40fcb0
+void play_help(void *entries, int backup_surf);
+// FUNCTION: MENU 0x410120
+void mouse_on();
+// FUNCTION: MENU 0x410160
+void mouse_off();
+// FUNCTION: MENU 0x410970
+void handle_mouse();
+// FUNCTION: MENU 0x4110f0
+void focus_control(int idx);
+// FUNCTION: MENU 0x411ba0
+void create_form(void *form);
+void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
+int is_key_down(int key);
+void free_sound_buffer(int *buf);
+
+// GLOBAL: MENU 0x43e70c
+extern int show_highscore_on_enter;
+extern Control main_form[];
+extern char main_help[];
+
+struct SpecialAnimStub {
+    char pad[0x24];
+};
+struct AnimHeader {
+    char pad[0x3c];
+};
+struct AnimButtons {
+    int count;
+    int all_done;
+    char pad[0x56c - 8];
+};
+
+// FUNCTION: MENU 0x4076a0
+int run_main_menu()
+{
+    int sfx;
+    SpecialAnimStub sa;
+    AnimHeader hdr;
+    AnimButtons ab;
+    int running = 1;
+    int ret = 0xff;
+    sfx = -1;
+    int animating = 1;
+    if (show_highscore_on_enter) {
+        run_highscore_menu();
+        check_won_game();
+    }
+    mm_open_screen(1, &hdr, &ab, &sa);
+    while (running) {
+        if (is_key_down(0x11) && is_key_down(0x20) && is_key_down(0x4d))
+            save_slots[check_slot(__FILE__, 698, active_slot)].money = 700000;
+        check_screenshot_key();
+        mm_handle_anims(&hdr, &ab, &sa);
+        if (animating) {
+            if (ab.all_done) {
+                animating = 0;
+                create_form(main_form);
+            } else {
+                handle_mouse();
+                continue;
+            }
+        }
+        switch (handle_menu_input()) {
+        case 7:
+            while (is_key_down(1))
+                ;
+            mouse_off();
+            blit_screen_rect(0, 2, 0, 0, display_width, display_height, 0);
+            play_sfx_buffer(&sfx, "klik.wav");
+            free_sound_buffer(&sfx);
+            {
+                int old_vol = get_sound_buffer_volume(menu_music_buf);
+                set_sound_buffer_volume_raw(&menu_music_buf, -2000);
+                play_help(main_help, 1);
+                set_sound_buffer_volume_raw(&menu_music_buf, old_vol);
+            }
+            mouse_on();
+            break;
+        case 0:
+            if (save_slots[check_slot(__FILE__, 794, active_slot)].etappe >= 7)
+                reset_slot_progress();
+            play_sfx_buffer(&sfx, "motor.wav");
+            mm_close_screen(0);
+            ret = 40;
+            running = 0;
+            break;
+        case 1:
+            play_sfx_buffer(&sfx, "klik.wav");
+            mm_close_screen(0);
+            run_garage_menu(0);
+            mm_open_screen(1, &hdr, &ab, &sa);
+            animating = 1;
+            break;
+        case 2:
+            play_sfx_buffer(&sfx, "klik.wav");
+            mm_close_screen(0);
+            free_sound_buffer(&sfx);
+            run_bediening_menu();
+            mm_open_screen(1, &hdr, &ab, &sa);
+            animating = 1;
+            break;
+        case 3:
+            play_sfx_buffer(&sfx, "klik.wav");
+            mm_close_screen(0);
+            free_sound_buffer(&sfx);
+            run_opties_menu(&menu_music_buf, etappe_music[save_slots[check_slot(__FILE__, 825, active_slot)].etappe]);
+            mm_open_screen(1, &hdr, &ab, &sa);
+            animating = 1;
+            break;
+        case 4:
+            play_sfx_buffer(&sfx, "klik.wav");
+            mm_close_screen(0);
+            free_sound_buffer(&sfx);
+            run_highscore_menu();
+            mm_open_screen(1, &hdr, &ab, &sa);
+            animating = 1;
+            break;
+        case 5:
+            play_sfx_buffer(&sfx, "klik.wav");
+            free_sound_buffer(&sfx);
+            mm_close_screen(0);
+            if (!ja_nee_req("Weet je zeker dat je de race wilt onderbreken?", "Nieuwe speler")) {
+                mm_open_screen(0, &hdr, &ab, &sa);
+                animating = 1;
+            } else {
+                stop_sound_buffer(&sfx);
+                run_nspeler_menu(0);
+                mm_open_screen(1, &hdr, &ab, &sa);
+                animating = 1;
+            }
+            break;
+        case 10000:
+            focus_control(6);
+        case 6:
+            play_sfx_buffer(&sfx, "klik.wav");
+            free_sound_buffer(&sfx);
+            mm_close_screen(0);
+            if (!ja_nee_req("Wil je het spel beeindigen?", "Einde")) {
+                mm_open_screen(0, &hdr, &ab, &sa);
+                animating = 1;
+            } else {
+                mm_open_screen(0, &hdr, &ab, &sa);
+                running = 0;
+                ret = 0xff;
+            }
+            break;
+        case 10002:
+            play_sfx_buffer(&sfx, "click3.wav");
+            focus_control(next_button(7));
+            free_sound_buffer(&sfx);
+            break;
+        case 10001:
+            play_sfx_buffer(&sfx, "click3.wav");
+            focus_control(prev_button(7));
+            free_sound_buffer(&sfx);
+            break;
+        }
+    }
+    free_sound_buffer(&sfx);
+    mm_close_screen(1);
+    return ret;
+}
+
 extern char ja_btn_data_main[];
 extern char nee_btn_data_main[];
 // SYNTHETIC: MENU 0x407b90

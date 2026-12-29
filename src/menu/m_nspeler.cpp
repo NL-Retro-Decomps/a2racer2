@@ -182,8 +182,243 @@ void mnsp_select_slot(int focus, int old_slot, int new_slot)
     draw_slot_row(focus, new_slot, 1);
 }
 
+// FUNCTION: MENU 0x4025a0
+int ja_nee_req(const char *msg, const char *title);
+// FUNCTION: MENU 0x403590
+void mbed_handle_anims(void *a, void *ab);
+// FUNCTION: MENU 0x405f10
+int run_kopen_menu(int arg);
+// FUNCTION: MENU 0x409660
+void check_screenshot_key();
+// FUNCTION: MENU 0x409d00
+int handle_menu_input();
+// FUNCTION: MENU 0x409de0
+int prev_button(int count);
+// FUNCTION: MENU 0x409e00
+int next_button(int count);
+// FUNCTION: MENU 0x40a170
+void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40a210
+int set_sound_buffer_volume_raw(int *buf, int vol);
+// FUNCTION: MENU 0x40a250
+int get_sound_buffer_volume(int buf);
+// FUNCTION: MENU 0x40a490
+int run_nsp_req(char *out, int max_len, const char *title);
+// FUNCTION: MENU 0x40a6a0
+int count_used_slots();
+// FUNCTION: MENU 0x40b710
+int find_newest_slot();
+// FUNCTION: MENU 0x40b7f0
+void delete_slot(int slot);
+// FUNCTION: MENU 0x40b820
+void touch_slot(int slot);
+// FUNCTION: MENU 0x40fcb0
+void play_help(void *entries, int backup_surf);
+// FUNCTION: MENU 0x410120
+void mouse_on();
+// FUNCTION: MENU 0x410160
+void mouse_off();
+// FUNCTION: MENU 0x410970
+void handle_mouse();
+// FUNCTION: MENU 0x410fe0
+void enable_control(int idx);
+// FUNCTION: MENU 0x411060
+void disable_control(int idx);
+// FUNCTION: MENU 0x4110f0
+void focus_control(int idx);
+// FUNCTION: MENU 0x411ba0
+void create_form(void *form);
+// FUNCTION: MENU 0x4130b0
+int handle_messages_2();
+void blit_screen_rect(int dst, int src, int x, int y, int w, int h, int flags);
+int is_key_down(int key);
+void free_sound_buffer(int *buf);
+
+extern int active_slot;
 extern int display_width;
 extern int display_height;
+extern int menu_music_buf;
+// GLOBAL: MENU 0x43e7d4
+extern int is_new_player;
+extern char nsp_help[];
+
+struct AnimHeader {
+    char pad[0x3c];
+};
+struct AnimButtons {
+    int count;
+    int all_done;
+    char pad[0x56c - 8];
+};
+
+// FUNCTION: MENU 0x4081b0
+int run_nspeler_menu(int first_time)
+{
+    int sfx;
+    int auto_new;
+    int first_auto;
+    int cancel;
+    AnimHeader hdr;
+    AnimButtons ab;
+    int running = 1;
+    int animating = 1;
+    cancel = 0;
+    sfx = -1;
+    auto_new = 0;
+    first_auto = 1;
+    if (first_time)
+        active_slot = -1;
+    int sel = find_newest_slot() + 4;
+    if (sel < 4 || sel > 12)
+        fatal_error("%s (%d) Incorrect selected slot! \nSelected slot was:%d", __FILE__, 363, sel);
+    msn_open_screen(1, sel, &hdr, &ab, first_time);
+    handle_messages_2();
+    while (running) {
+        check_screenshot_key();
+        mbed_handle_anims(&hdr, &ab);
+        if (animating) {
+            if (ab.all_done) {
+                animating = 0;
+                create_form(nspeler_form);
+                focus_control(0);
+                if (save_slots[check_slot(__FILE__, 392, sel - 4)].f00 && active_slot != sel - 4)
+                    enable_control(3);
+                else
+                    disable_control(3);
+                auto_new = (count_used_slots() == 0);
+            } else {
+                handle_mouse();
+            }
+        } else {
+            int res = handle_menu_input();
+            if (auto_new && first_auto) {
+                res = 0;
+                auto_new = 0;
+                first_auto = 0;
+            }
+            switch (res) {
+            case 0:
+                play_sfx_buffer(&sfx, "klik.wav");
+                free_sound_buffer(&sfx);
+                if (!save_slots[check_slot(__FILE__, 465, sel - 4)].f00) {
+                    mnsp_close_screen();
+                    if (run_nsp_req(save_slots[check_slot(__FILE__, 471, sel - 4)].name, 8, "Nieuwe speler")) {
+                        msn_open_screen(0, sel, &hdr, &ab, first_time);
+                        animating = 1;
+                    } else {
+                        active_slot = sel - 4;
+                        save_slots[check_slot(__FILE__, 484, sel - 4)].f00 = 1;
+                        touch_slot(active_slot);
+                        is_new_player = 1;
+                        mnsp_close_screen();
+                        running = !run_kopen_menu(1);
+                        if (!running)
+                            return 1;
+                        msn_open_screen(1, sel, &hdr, &ab, first_time);
+                        animating = 1;
+                    }
+                } else {
+                    is_new_player = 0;
+                    active_slot = sel - 4;
+                    running = 0;
+                }
+                break;
+            case 2:
+                while (is_key_down(1))
+                    ;
+                mouse_off();
+                blit_screen_rect(0, 2, 0, 0, display_width, display_height, 0);
+                play_sfx_buffer(&sfx, "klik.wav");
+                free_sound_buffer(&sfx);
+                {
+                    int old_vol = get_sound_buffer_volume(menu_music_buf);
+                    set_sound_buffer_volume_raw(&menu_music_buf, -2000);
+                    play_help(nsp_help, 1);
+                    set_sound_buffer_volume_raw(&menu_music_buf, old_vol);
+                }
+                mouse_on();
+                break;
+            case 3:
+                if (save_slots[check_slot(__FILE__, 540, sel - 4)].f00 && active_slot != sel - 4) {
+                    mnsp_close_screen();
+                    if (ja_nee_req("Weet je zeker dat je dit spel wilt verwijderen?", "Verwijderen")) {
+                        delete_slot(sel - 4);
+                        sel = find_newest_slot() + 4;
+                        if (sel < 4 || sel > 12)
+                            fatal_error("%s (%d) get_last_slot failed! Slot index = %d", __FILE__, 553, sel - 4);
+                    }
+                    msn_open_screen(0, sel, &hdr, &ab, first_time);
+                    animating = 1;
+                }
+                break;
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+            case 8:
+            case 9:
+            case 10:
+            case 11:
+            case 12:
+                if (sel == res) {
+                    if (!save_slots[check_slot(__FILE__, 577, sel - 4)].f00) {
+                        mnsp_close_screen();
+                        if (run_nsp_req(save_slots[check_slot(__FILE__, 583, sel - 4)].name, 8, "Nieuwe speler")) {
+                            msn_open_screen(0, sel, &hdr, &ab, first_time);
+                            animating = 1;
+                        } else {
+                            active_slot = sel - 4;
+                            save_slots[check_slot(__FILE__, 597, sel - 4)].f00 = 1;
+                            touch_slot(active_slot);
+                            is_new_player = 1;
+                            mnsp_close_screen();
+                            running = !run_kopen_menu(1);
+                            if (!running)
+                                return 1;
+                            msn_open_screen(1, sel, &hdr, &ab, first_time);
+                            animating = 1;
+                        }
+                    } else {
+                        running = 0;
+                        active_slot = sel - 4;
+                        is_new_player = 0;
+                    }
+                } else {
+                    mnsp_select_slot(0, sel, res);
+                    sel = res;
+                    focus_control(0);
+                    if (save_slots[check_slot(__FILE__, 639, res - 4)].f00 && active_slot != res - 4)
+                        enable_control(3);
+                    else
+                        disable_control(3);
+                }
+                break;
+            case 10000:
+                focus_control(1);
+            case 1:
+                play_sfx_buffer(&sfx, "klik.wav");
+                running = 0;
+                cancel = 1;
+                is_new_player = 0;
+                free_sound_buffer(&sfx);
+                break;
+            case 10002:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(next_button(2));
+                free_sound_buffer(&sfx);
+                break;
+            case 10001:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(prev_button(2));
+                free_sound_buffer(&sfx);
+                break;
+            }
+        }
+    }
+    mnsp_close_screen();
+    return !cancel;
+}
+
 extern char ok_btn_data_nsp[];
 extern char cancel_btn_data_nsp[];
 extern char edit_box_data_nsp[];

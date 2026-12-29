@@ -421,6 +421,192 @@ void select_garage_item(int item)
     flip();
 }
 
+// FUNCTION: MENU 0x4025a0
+int ja_nee_req(const char *msg, const char *title);
+// FUNCTION: MENU 0x405f10
+int run_kopen_menu(int arg);
+// FUNCTION: MENU 0x409660
+void check_screenshot_key();
+// FUNCTION: MENU 0x409d00
+int handle_menu_input();
+// FUNCTION: MENU 0x409de0
+int prev_button(int count);
+// FUNCTION: MENU 0x409e00
+int next_button(int count);
+// FUNCTION: MENU 0x40a170
+void play_sfx_buffer(int *buf, const char *name);
+// FUNCTION: MENU 0x40a210
+int set_sound_buffer_volume_raw(int *buf, int vol);
+// FUNCTION: MENU 0x40a250
+int get_sound_buffer_volume(int buf);
+// FUNCTION: MENU 0x40fcb0
+void play_help(void *entries, int backup_surf);
+// FUNCTION: MENU 0x410120
+void mouse_on();
+// FUNCTION: MENU 0x410160
+void mouse_off();
+// FUNCTION: MENU 0x410970
+void handle_mouse();
+int is_key_down(int key);
+void free_sound_buffer(int *buf);
+
+extern int menu_music_buf;
+extern char garage_help[];
+
+struct AnimHeader {
+    char pad00[0x30];
+    int done;
+    char pad34[0x08];
+};
+struct AnimText {
+    char pad[0x128];
+};
+struct AnimButtons {
+    int count;
+    int all_done;
+    char pad[0x56c - 8];
+};
+
+// FUNCTION: MENU 0x4046f0
+int run_garage_menu(int mode)
+{
+    int sfx = -1;
+    int running;
+    int hover_item = -1;
+    int cancel;
+    AnimHeader hdr;
+    char msg[128];
+    AnimText at1;
+    AnimText at2;
+    AnimButtons ab;
+    SaveSlot backup;
+    int animating = 1;
+    backup = save_slots[active_slot];
+    running = 1;
+    cancel = 0;
+    mr_open_screen(&ab, &hdr, &at1, &at2, 1);
+    while (running) {
+        check_screenshot_key();
+        mr_handle_anims(&hdr, &at1, &at2, &ab);
+        if (animating) {
+            if (ab.all_done && hdr.done) {
+                animating = 0;
+                mr_create_form(mode);
+            } else {
+                handle_mouse();
+            }
+        } else {
+            int old_hover = hover_item;
+            hover_item = mr_hit_test_item();
+            if (old_hover != hover_item) {
+                if (hover_item == -1)
+                    mr_redraw_screen();
+                else
+                    select_garage_item(hover_item);
+            }
+            int res = handle_menu_input();
+            switch (res) {
+            case 1:
+                play_sfx_buffer(&sfx, "klik.wav");
+                running = 0;
+                free_sound_buffer(&sfx);
+                break;
+            case 0:
+                play_sfx_buffer(&sfx, "klik.wav");
+                free_sound_buffer(&sfx);
+                mr_close_screen();
+                run_kopen_menu(0);
+                mr_open_screen(&ab, &hdr, &at1, &at2, 1);
+                animating = 1;
+                break;
+            case 3:
+                while (is_key_down(1))
+                    ;
+                mouse_off();
+                blit_screen_rect(0, 2, 0, 0, display_width, display_height, 0);
+                play_sfx_buffer(&sfx, "klik.wav");
+                free_sound_buffer(&sfx);
+                {
+                    int old_vol = get_sound_buffer_volume(menu_music_buf);
+                    set_sound_buffer_volume_raw(&menu_music_buf, -2000);
+                    play_help(garage_help, 1);
+                    set_sound_buffer_volume_raw(&menu_music_buf, old_vol);
+                }
+                mouse_on();
+                break;
+            case 6:
+                if (save_slots[check_slot(__FILE__, 825, active_slot)].upgrades[2]) {
+                    int cost = garage_items[check_item(__FILE__, 830, 2)]
+                                   .prices[check_car(__FILE__, 830, save_slots[check_slot(__FILE__, 830, active_slot)].car)] *
+                               save_slots[check_slot(__FILE__, 830, active_slot)].upgrades[2];
+                    if (save_slots[check_slot(__FILE__, 832, active_slot)].money >= cost) {
+                        mr_close_screen();
+                        wsprintfA(msg, "Weet je zeker dat je je auto voor Fl %d wilt laten repareren?\n\n(Budget: Fl %d)",
+                                  cost, save_slots[check_slot(__FILE__, 836, active_slot)].money);
+                        if (ja_nee_req(msg, "REPAREREN")) {
+                            play_garage_item_sound(2);
+                            save_slots[check_slot(__FILE__, 842, active_slot)].upgrades[2] = 0;
+                            save_slots[check_slot(__FILE__, 844, active_slot)].money -= cost;
+                        }
+                        mr_open_screen(&ab, &hdr, &at1, &at2, 0);
+                        animating = 1;
+                    }
+                }
+                break;
+            case 4:
+            case 5:
+            case 7:
+            case 8:
+            case 9:
+                {
+                    int item = res - 4;
+                    if (save_slots[check_slot(__FILE__, 860, active_slot)].money >=
+                            garage_items[check_item(__FILE__, 860, item)]
+                                .prices[check_car(__FILE__, 860, save_slots[check_slot(__FILE__, 860, active_slot)].car)] &&
+                        !save_slots[check_slot(__FILE__, 860, active_slot)].upgrades[item]) {
+                        mr_close_screen();
+                        wsprintfA(msg, "Weet je zeker dat je dit onderdeel voor Fl %d wilt kopen?\n\n(Budget: Fl %d)",
+                                  garage_items[check_item(__FILE__, 864, item)]
+                                      .prices[check_car(__FILE__, 864, save_slots[check_slot(__FILE__, 864, active_slot)].car)],
+                                  save_slots[check_slot(__FILE__, 864, active_slot)].money);
+                        if (ja_nee_req(msg, garage_items[item].name)) {
+                            play_garage_item_sound(item);
+                            save_slots[check_slot(__FILE__, 870, active_slot)].upgrades[item] = 1;
+                            save_slots[check_slot(__FILE__, 872, active_slot)].money -=
+                                garage_items[check_item(__FILE__, 872, item)]
+                                    .prices[check_car(__FILE__, 872, save_slots[check_slot(__FILE__, 872, active_slot)].car)];
+                        }
+                        mr_open_screen(&ab, &hdr, &at1, &at2, 0);
+                        animating = 1;
+                    }
+                }
+                break;
+            case 10000:
+                focus_control(2);
+            case 2:
+                play_sfx_buffer(&sfx, "klik.wav");
+                running = 0;
+                cancel = 1;
+                free_sound_buffer(&sfx);
+                save_slots[active_slot] = backup;
+                break;
+            case 10002:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(next_button(10));
+                free_sound_buffer(&sfx);
+                break;
+            case 10001:
+                play_sfx_buffer(&sfx, "click3.wav");
+                focus_control(prev_button(10));
+                free_sound_buffer(&sfx);
+                break;
+            }
+        }
+    }
+    mr_close_screen();
+    return !cancel;
+}
+
 extern char ja_btn_data_garage[];
 extern char nee_btn_data_garage[];
 // SYNTHETIC: MENU 0x404e70

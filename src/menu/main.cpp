@@ -96,60 +96,70 @@ extern Options options;
 void init_sound_lib()
 {
     set_ini_filename("RASER.INI");
-    if (read_ini_value_setting("SOUND", "ON")) {
-        switch (helpdesk_sndfrt) {
-        case 0:
-            trace("Setting Sound lib, BEST AS POSSIBLE\n");
-            switch (init_sound_mode(40, 9)) {
+    if (!read_ini_value_setting("SOUND", "ON")) {
+        options.music_on = 0;
+        options.sfx_on = 0;
+        return;
+    }
+    switch (helpdesk_sndfrt) {
+    case 0:
+        trace("Setting Sound lib, BEST AS POSSIBLE\n");
+        switch (init_sound_mode(40, 9)) {
+        case 11001:
+            trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 111);
+            options.music_on = 0;
+            options.sfx_on = 0;
+            break;
+        case 11002:
+            switch (init_sound_mode(40, 2)) {
             case 11001:
-                trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 111);
+                trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 118);
+                options.music_on = 0;
+                options.sfx_on = 0;
                 break;
             case 11002:
-                switch (init_sound_mode(40, 2)) {
+                switch (init_sound_mode(40, 12)) {
                 case 11001:
-                    trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 118);
-                    break;
                 case 11002:
-                    switch (init_sound_mode(40, 12)) {
-                    case 11001:
-                    case 11002:
-                        trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 126);
-                        break;
-                    default:
-                        trace("Using 11025, 8, mono\n");
-                        return;
-                    }
+                    trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 126);
+                    options.music_on = 0;
+                    options.sfx_on = 0;
                     break;
                 default:
-                    trace("Using 22050, 8, mono\n");
-                    return;
+                    trace("Using 11025, 8, mono\n");
+                    break;
                 }
                 break;
             default:
-                trace("Using 22050, 16, stereo\n");
-                return;
+                trace("Using 22050, 8, mono\n");
+                break;
             }
             break;
-        case 1:
-            trace("Setting Sound lib, SAFEMODE (11025, 8, MONO)\n");
-            switch (init_sound_mode(40, 12)) {
-            case 11001:
-            case 11002:
-                trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 150);
-                break;
-            default:
-                trace("Using 11025, 8, mono\n");
-                options.music_on = 1;
-                options.sfx_on = 1;
-                return;
-            }
+        default:
+            trace("Using 22050, 16, stereo\n");
             break;
         }
+        break;
+    case 1:
+        trace("Setting Sound lib, SAFEMODE (11025, 8, MONO)\n");
+        switch (init_sound_mode(40, 12)) {
+        case 11001:
+        case 11002:
+            trace("%s(%d): SND_INIT_ERROR or SND_FORMAT_ERROR\n", __FILE__, 150);
+            options.music_on = 0;
+            options.sfx_on = 0;
+            break;
+        default:
+            trace("Using 11025, 8, mono\n");
+            options.music_on = 1;
+            options.sfx_on = 1;
+            break;
+        }
+        break;
+    default:
         options.music_on = 0;
         options.sfx_on = 0;
-    } else {
-        options.music_on = 0;
-        options.sfx_on = 0;
+        break;
     }
 }
 

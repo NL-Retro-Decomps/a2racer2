@@ -1,4 +1,5 @@
 // m_highscore.cpp: high-score menu screen.
+#include <stdio.h>
 #include <string.h>
 
 #pragma auto_inline(off)
@@ -29,10 +30,10 @@ void play_sfx_buffer(int *buf, const char *name);
 int set_sound_buffer_volume_raw(int *buf, int vol);
 // FUNCTION: MENU 0x40a250
 int get_sound_buffer_volume(int buf);
-// FUNCTION: MENU 0x40b060
-unsigned char check_highscore_etappe(unsigned char i, const char *file, int line);
 // FUNCTION: MENU 0x40b090
 unsigned char check_highscore_place(unsigned char i, const char *file, int line);
+// FUNCTION: MENU 0x40b060
+unsigned char check_highscore_etappe(unsigned char i, const char *file, int line);
 // FUNCTION: MENU 0x40b0f0
 int check_slot(const char *file, int line, int slot);
 // FUNCTION: MENU 0x40bae0
