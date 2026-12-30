@@ -98,13 +98,17 @@ int alloc_mem_image(int i)
     width = track_data[i].pitch;
     int size = width * height;
     switch (track_data[i].kind) {
-    case 4:
+    case 4: {
         if (size <= 0)
             fatal_error(" %s(%d) : error illegal mem image size %d (%d,%d)\n", SPRITE, 295, size, width, height);
-        track_data[i].data = global_alloc(0x40, size);
+        void *data = global_alloc(0x40, size);
+        Track *track = &track_data[i];
+        track->data = data;
         if (!track_data[i].data)
             return 2000;
-        break;
+        track_data[i].f1c = 1;
+        return 0;
+    }
     case 2: {
         if (f_4eff84) {
             track_data[i].surface = create_surface(width, height);

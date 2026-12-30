@@ -384,9 +384,10 @@ void handle_special_animation(SpecialAnim *a)
     trace("Entry handle_special_animation\n");
     int y = a->y;
     int x = a->x;
-    int midx = x + a->xlen / 2;
-    int midy = y + a->ylen / 2;
-    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, a->xlen, a->ylen, midx, midy);
+    int w = a->xlen;
+    int h = a->ylen;
+    int midx = x + w / 2;
+    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, w, h, midx, y + h / 2);
     int now = timeGetTime();
     if (now - a->last_time > 33) {
         int bg = get_anim_image(__FILE__, 339, a->bg_anim, 0);
@@ -395,7 +396,7 @@ void handle_special_animation(SpecialAnim *a)
         if (a->frame >= a->count)
             a->frame = 0;
         int fg = get_anim_image(__FILE__, 349, a->fg_anim, a->frame);
-        clip_blit_centered(1, fg, midx, midy, 0);
+        clip_blit_centered(1, fg, midx, y + h / 2, 0);
         a->last_time = now;
     }
 }
@@ -524,14 +525,16 @@ void scroll_special_animation(int anim1, int anim2, AnimObj *a, int dir)
     int sine[20];
     unsigned long last_time = 0;
     trace("Entry scroll_special_animation\n");
-    int x1 = a->x;
-    int y1 = a->y;
+    Rect dst;
     int w = a->width;
     int h = a->height;
-    int x2 = x1 + w;
-    int y2 = y1 + h;
+    dst.left = a->x;
+    dst.top = a->y;
+    dst.right = a->x + w;
+    dst.bottom = a->y + h;
     int cx = w / 2;
     int cy = h / 2;
+    int h2 = h * 2;
     create_sine_table(sine, 20, w);
     int bg = get_anim_image(__FILE__, 473, a->anim_id, 0);
     int step = 0;
@@ -552,8 +555,8 @@ void scroll_special_animation(int anim1, int anim2, AnimObj *a, int dir)
                 sx = sine[step];
             else
                 sx = a->width - sine[step];
-            stretch_blit(2, 2, sx, 0, sx + a->width, h, 0, h, w, h * 2, 8);
-            stretch_blit(2, 0, 0, h, w, h * 2, x1, y1, x2, y2, 0);
+            stretch_blit(2, 2, sx, 0, sx + a->width, h, 0, h, w, h2, 8);
+            stretch_blit(2, 0, 0, h, w, h2, dst.left, dst.top, dst.right, dst.bottom, 0);
             step++;
         }
     }

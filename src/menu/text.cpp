@@ -84,40 +84,29 @@ int draw_wrapped_text(int focus, int x, int y, int width, const char *fmt, ...)
 // FUNCTION: MENU 0x40d2a0
 int txt_get_word(const unsigned char *src, char *dst)
 {
+    unsigned char c;
     short i = 0;
     int started = 0;
-    int done = 0;
-    while (!done) {
-        switch (src[i]) {
+    while (1) {
+        c = src[i];
+        switch (c) {
         case '\0':
-            if (started)
-                goto done_word;
-            dst[i] = src[i];
-            i++;
-            break;
         case '\t':
         case '\n':
-            if (started)
-                goto done_word;
-            dst[i] = src[i];
-            i++;
-            break;
         case ' ':
-            if (started)
-                goto done_word;
+            if (started) {
+                dst[i] = 0;
+                return i;
+            }
             dst[i] = src[i];
-            i++;
             break;
         default:
             dst[i] = src[i];
             started = 1;
-            i++;
             break;
         }
+        i++;
     }
-done_word:
-    dst[i] = '\0';
-    return i;
 }
 
 // FUNCTION: MENU 0x40d330

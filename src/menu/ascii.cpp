@@ -170,7 +170,6 @@ int unlock_glyph(int c, void *data)
 int load_font(Font *font)
 {
     unsigned char avail[256];
-    unsigned long colour;
     long pitch;
     short w, h, c1, c2;
     int i, x, y;
@@ -230,17 +229,15 @@ int load_font(Font *font)
                 return 2000;
             switch (bpp_mode) {
             default:
-                colour = convert_color(key_colour, 8);
+                key.low = key.high = convert_color(key_colour, 8);
                 break;
             case 4:
-                colour = convert_color(f_43ffa8, 24);
+                key.low = key.high = convert_color(f_43ffa8, 24);
                 break;
             case 0:
-                colour = key_colour;
+                key.low = key.high = key_colour;
                 break;
             }
-            key.high = colour;
-            key.low = colour;
             trace("color keying surface %d (%d,%d)\n", i, current_font->glyphs[i].image->width, current_font->glyphs[i].image->height);
             long result = current_font->glyphs[i].image->surface->lpVtbl->SetColorKey(current_font->glyphs[i].image->surface, 8, &key);
             if (result)
