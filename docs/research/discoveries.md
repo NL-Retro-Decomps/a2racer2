@@ -9797,8 +9797,22 @@ Still open in menu.dat:
   offset before `pitch`. The order in which the four shorts are assigned to the font decides their slots; names, declarations and about 400 small rewrites do not.
 - `handle_special_animation` (0x40bc20) 33 to 8 rows: y, x, width and height are locals and the vertical middle is written out twice. Left: `x` and `midx` have each
   other's register. About 7,000 forms tried.
-- `show_button_frame` (0x40c660) 84 rows. LIKELY `idx * b->h` is the `top` of a `Rect`: that gives its stack slot (0x34). The game calculates `(r.top - prev_y) + top` in
-  that order; ours joins the terms differently in all of about 3,000 forms.
+- `show_button_frame` (0x40c660): solved in session 91.
 
 Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (804), `load_anim_config` (180) and `rotate_around_y` (1,152).
 
+## Session 91: `show_button_frame`, and name counts beyond 128
+
+- CONFIRMED (menu 0x40c660, byte-identical): `show_button_frame` fills one source rectangle in both blocks, keeps `idx * b->h` in the `top` of another `Rect`, declares
+  the first screen rectangle inside its block, and puts the result of the last `clip_rect_to_screen` in an `int` before testing it.
+- STRONGLY SUPPORTED (same function): the compiler joins the terms of a sum across a variable that is assigned once. One that is assigned in two places stays apart, so
+  `(top - prev_y) + base` keeps its order. Reach for a variable shared by two blocks when only the order of a sum differs.
+- CONFIRMED: the number of names counts beyond 128. One form of `show_button_frame` is 23 rows off with 150 to 350 names more, 80 with 0 to 120 and 450 to 650, 23 again with
+  700 to 900 and 1,200 to 1,400: a cycle of about 512. A sweep that stops at 128 can miss the right half. `next_smacker_frame` needed about 150 too.
+- CONFIRMED: `<ddraw.h>` and `<dsound.h>` in `special_anim.cpp` give every function there that matched its bytes, and this one. Which headers the original had is not known.
+- The other 18 near misses from 0 to 513 names, in steps of 27: none matches. `in_reach` has 12 rows from 135 to 351 (14 elsewhere), `c_mesh::prepare` 35 at best. No change
+  at all for both `load_font`s, `handle_special_animation`, `is_behind`, `drive_sideways`, `fade_skid`, `init_race_3d`, `load_anim_config`, `load_tga` and `calc_speed`.
+- Tried without success: `is_behind` (6,144 forms of the two lengths), `in_reach` (3,600, with 200 names more), `calc_top_speed` (1,200), `load_tga` (754) and
+  `handle_special_animation` (about 14,000 with the new headers).
+- Lead for `is_behind`: the game passes both lengths and their sum through one 4-byte place (0x408896 to 0x4088c4), keeps the first on the float stack and adds the second
+  from memory.
