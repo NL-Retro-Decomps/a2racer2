@@ -65,9 +65,9 @@ struct Sample {
     int f3c;
 };
 struct SoundCard {
-    GUID_ id;
-    char description[100];
-    char name[100];
+    GUID_ id;                // +0x00
+    char description[100];   // +0x10
+    char module[100];        // +0x74
 };
 struct SoundFormat {
     int rate, bits, stereo, block;
@@ -94,6 +94,7 @@ extern SoundFormat sound_formats[14];
 extern int (__stdcall *virtual_free)(void *data, int size, int type);
 extern void *(__stdcall *global_alloc)(int flags, int size);
 
+// FUNCTION: MENU 0x4258b0
 int compare_names(const char *a, const char *b);
 typedef int (__stdcall *enumerate_callback)();
 // FUNCTION: MENU 0x415160
@@ -154,6 +155,30 @@ int next_sound_card()
     if (sound_card_next < sound_card_count)
         return sound_card_next++;
     return -1;
+}
+
+// What DirectSoundEnumerate calls for each card.
+// FUNCTION: MENU 0x415160
+int __stdcall sound_card_found(GUID_ *id, const char *description, const char *module, void *context)
+{
+    int i = next_sound_card();
+    if (i == -1)
+        return 0;
+    trace("%s, %s\n", description, module);
+    strcpy(sound_cards[i].description, description);
+    strcpy(sound_cards[i].module, module);
+    if (!compare_names(module, "SB16.VXD")) {
+        trace("sb16 driver found %d\n", i);
+        sb16_card = i;
+    }
+    char *extension = strrchr(module, '.');
+    if (extension && !compare_names(extension, ".VXD")) {
+        trace("secondary driver found %d\n", i);
+        second_sound_card = i;
+    }
+    if (id)
+        sound_cards[i].id = *id;
+    return 1;
 }
 
 // FUNCTION: MENU 0x415280

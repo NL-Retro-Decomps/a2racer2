@@ -104,7 +104,7 @@ int list_modes()
     return 0;
 }
 
-extern "C" __declspec(dllimport) short __stdcall GetKeyState(int key);
+extern "C" __declspec(dllimport) short __stdcall GetAsyncKeyState(int key);
 // FUNCTION: SPEL 0x46efc0
 int is_key_in_tables(int key);
 
@@ -112,11 +112,11 @@ int is_key_in_tables(int key);
 int is_key_down(int key)
 {
     if (key & 0x100) {
-        if (GetKeyState(16) < 0)
-            return GetKeyState(key) < 0 ? -1 : 0;
+        if (GetAsyncKeyState(16) < 0)
+            return GetAsyncKeyState(key) < 0 ? -1 : 0;
     } else {
-        if (GetKeyState(16) >= 0)
-            return GetKeyState(key) < 0 ? -1 : 0;
+        if (GetAsyncKeyState(16) >= 0)
+            return GetAsyncKeyState(key) < 0 ? -1 : 0;
     }
     return 0;
 }
@@ -131,10 +131,10 @@ int key_is_pressed(int key, int device)
             return -1;
     if (device & 1) {
         if (key & 0x100) {
-            if (GetKeyState(16) < 0 && GetKeyState(key) < 0)
+            if (GetAsyncKeyState(16) < 0 && GetAsyncKeyState(key) < 0)
                 return -1;
         } else {
-            if (GetKeyState(16) >= 0 && GetKeyState(key) < 0)
+            if (GetAsyncKeyState(16) >= 0 && GetAsyncKeyState(key) < 0)
                 return -1;
         }
     }

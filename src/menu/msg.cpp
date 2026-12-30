@@ -1,6 +1,8 @@
 // msg.cpp: window messages and keyboard check (C:\work\winlib\Msg.cpp).
 #include <stdlib.h>
 
+extern "C" __declspec(dllimport) int __stdcall KillTimer(void *window, unsigned int id);
+
 // FUNCTION: MENU 0x40d650
 void fatal_error(const char *fmt, ...);
 // FUNCTION: MENU 0x40d4b0
@@ -17,7 +19,7 @@ struct Msg {
 extern "C" __declspec(dllimport) int __stdcall PeekMessageA(Msg *msg, void *window, unsigned int first, unsigned int last, unsigned int remove);
 extern "C" __declspec(dllimport) int __stdcall TranslateMessage(const Msg *msg);
 extern "C" __declspec(dllimport) long __stdcall DispatchMessageA(const Msg *msg);
-extern "C" __declspec(dllimport) short __stdcall GetKeyState(int key);
+extern "C" __declspec(dllimport) short __stdcall GetAsyncKeyState(int key);
 
 extern void (*on_quit)();
 extern int has_on_quit;
@@ -279,11 +281,62 @@ long __stdcall window_procedure(void *window, unsigned int message, unsigned int
 int is_key_down(int key)
 {
     if (key & 0x100) {
-        if (GetKeyState(16) < 0)
-            return GetKeyState(key) < 0 ? -1 : 0;
+        if (GetAsyncKeyState(16) < 0)
+            return GetAsyncKeyState(key) < 0 ? -1 : 0;
     } else {
-        if (GetKeyState(16) >= 0)
-            return GetKeyState(key) < 0 ? -1 : 0;
+        if (GetAsyncKeyState(16) >= 0)
+            return GetAsyncKeyState(key) < 0 ? -1 : 0;
     }
+    return 0;
+}
+
+struct Timer {
+    int id;                  // +0x00
+    int time;                // +0x04
+    void (*run)();           // +0x08
+};
+// GLOBAL: MENU 0x44f4b8
+extern Timer *timers;
+// GLOBAL: MENU 0x44f4bc
+extern int timer_count;
+// GLOBAL: MENU 0x44f4c0
+extern int timers_ready;
+
+// It stops timer -1: the number is taken after it is cleared.
+// FUNCTION: MENU 0x418290
+int stop_timer(int id)
+{
+    if (!timers_ready)
+        return 0;
+    for (int i = 0; i < timer_count; i++) {
+        if (timers[i].id == id) {
+            timers[i].id = -1;
+            timers[i].time = -1;
+            timers[i].run = 0;
+            KillTimer(di_window, timers[i].id);
+        }
+    }
+    return 0;
+}
+
+// FUNCTION: MENU 0x418310
+int stop_timers()
+{
+    if (!timers_ready)
+        return 0;
+    for (int i = 0; i < timer_count; i++)
+        if (timers[i].id != -1 && timers[i].time != -1 && timers[i].run)
+            stop_timer(timers[i].id);
+    return 0;
+}
+
+// FUNCTION: MENU 0x418370
+int run_timer(int id)
+{
+    if (!timers_ready)
+        return 0;
+    for (int i = 0; i < timer_count; i++)
+        if (timers[i].id == id && timers[i].time != -1 && timers[i].run)
+            timers[i].run();
     return 0;
 }

@@ -121,6 +121,101 @@ struct ControlType {
 // GLOBAL: MENU 0x4455d0
 extern ControlType control_types[];
 
+void add_control_to_list(int type, void *create, void *destroy, void *hotkey, void *help, void *on_focus, void *message);
+void clear_control_list();
+struct Control;
+// FUNCTION: MENU 0x419630
+void destroy_edit_box(Control *control);
+// FUNCTION: MENU 0x419680
+void create_edit_box(Control *control, int index);
+// FUNCTION: MENU 0x419940
+int __stdcall edit_box_message(void *window, unsigned int message, unsigned int wparam, long lparam);
+// FUNCTION: MENU 0x419ae0
+int is_radiobutton_hotkey(Control *control, int key);
+// FUNCTION: MENU 0x419b00
+void destroy_radiobutton(Control *control);
+// FUNCTION: MENU 0x419b30
+void create_radiobutton(Control *control, int index);
+// FUNCTION: MENU 0x419cd0
+void redraw_radiobutton(Control *control);
+// FUNCTION: MENU 0x419f30
+int __stdcall radiobutton_message(void *window, unsigned int message, unsigned int wparam, long lparam);
+// FUNCTION: MENU 0x41a060
+int is_animbutton_hotkey(Control *control, int key);
+// FUNCTION: MENU 0x41a080
+void destroy_animbutton(Control *control);
+// FUNCTION: MENU 0x41a0b0
+void create_animbutton(Control *control, int index);
+// FUNCTION: MENU 0x41a300
+void redraw_animbutton(Control *control);
+// FUNCTION: MENU 0x41a640
+int __stdcall animbutton_message(void *window, unsigned int message, unsigned int wparam, long lparam);
+// FUNCTION: MENU 0x41a7e0
+int is_areabutton_hotkey(Control *control, int key);
+// FUNCTION: MENU 0x41a800
+void destroy_areabutton(Control *control);
+// FUNCTION: MENU 0x41a830
+void create_areabutton(Control *control, int index);
+// FUNCTION: MENU 0x41a9a0
+void redraw_areabutton(Control *control);
+// FUNCTION: MENU 0x41a9e0
+int __stdcall areabutton_message(void *window, unsigned int message, unsigned int wparam, long lparam);
+// FUNCTION: MENU 0x41ab90
+void destroy_togglebutton(Control *control);
+// FUNCTION: MENU 0x41abc0
+void create_togglebutton(Control *control, int index);
+// FUNCTION: MENU 0x41acb0
+void redraw_togglebutton(Control *control);
+// FUNCTION: MENU 0x41af20
+int __stdcall togglebutton_message(void *window, unsigned int message, unsigned int wparam, long lparam);
+// FUNCTION: MENU 0x41b0a0
+void animate_button(Control *control);
+// FUNCTION: MENU 0x41b150
+void destroy_button(Control *control);
+// FUNCTION: MENU 0x41b180
+void create_button(Control *control, int index);
+// FUNCTION: MENU 0x41b2e0
+void redraw_button(Control *control);
+// FUNCTION: MENU 0x41b530
+int __stdcall button_message(void *window, unsigned int message, unsigned int wparam, long lparam);
+// FUNCTION: MENU 0x417dd0
+void restore_ownedit_bg(Control *control);
+// FUNCTION: MENU 0x417e30
+void destroy_ownedit_box(Control *control);
+// FUNCTION: MENU 0x417e60
+void create_ownedit_box(Control *control, int index);
+// FUNCTION: MENU 0x418020
+int __stdcall ownedit_message(void *window, unsigned int message, unsigned int wparam, long lparam);
+// FUNCTION: MENU 0x4195b0
+void init_edit_box();
+// FUNCTION: MENU 0x4174b0
+void init_ownedit_box();
+
+// The linker joined functions with equal bytes: that is why the edit boxes redraw with the area buttons' function and the
+// push and toggle buttons check their hotkey with the radio buttons'.
+// FUNCTION: MENU 0x417050
+void init_controls()
+{
+    clear_control_list();
+    add_control_to_list(0, create_edit_box, destroy_edit_box, 0, redraw_areabutton, 0, edit_box_message);
+    add_control_to_list(3, create_edit_box, destroy_edit_box, 0, redraw_areabutton, 0, edit_box_message);
+    add_control_to_list(1, create_button, destroy_button, is_radiobutton_hotkey, redraw_button, animate_button, button_message);
+    add_control_to_list(2, create_togglebutton, destroy_togglebutton, is_radiobutton_hotkey, redraw_togglebutton, 0, togglebutton_message);
+    add_control_to_list(4, create_areabutton, destroy_areabutton, is_areabutton_hotkey, redraw_areabutton, 0, areabutton_message);
+    add_control_to_list(5, create_animbutton, destroy_animbutton, is_animbutton_hotkey, redraw_animbutton, 0, animbutton_message);
+    add_control_to_list(6, create_radiobutton, destroy_radiobutton, is_radiobutton_hotkey, redraw_radiobutton, 0, radiobutton_message);
+    add_control_to_list(7, create_ownedit_box, destroy_ownedit_box, 0, restore_ownedit_bg, 0, ownedit_message);
+    init_edit_box();
+    init_ownedit_box();
+}
+
+// FUNCTION: MENU 0x417190
+void clear_control_list()
+{
+    for (int i = 0; i < 10; i++)
+        control_types[i].used = 0;
+}
+
 // FUNCTION: MENU 0x4171b0
 void add_control_to_list(int type, void *create, void *destroy, void *hotkey, void *help, void *on_focus, void *message)
 {
@@ -180,4 +275,44 @@ void add_listed_boxes(Box *boxes, const int *list)
 {
     for (; *list != -1; list++)
         add_box(&boxes[*list]);
+}
+
+// GLOBAL: MENU 0x44f5d8
+extern int input_objects_ready;
+struct InputDevice_ : IUnknown_ {
+    virtual void __stdcall m0c() = 0;
+    virtual void __stdcall m10() = 0;
+    virtual void __stdcall m14() = 0;
+    virtual void __stdcall m18() = 0;
+    virtual void __stdcall m1c() = 0;
+    virtual long __stdcall Unacquire() = 0;                                      // +0x20
+};
+// GLOBAL: MENU 0x44f5d0
+extern InputDevice_ *input_device_1;
+// GLOBAL: MENU 0x44f4c8
+extern InputDevice_ *input_device_2;
+// GLOBAL: MENU 0x44f5dc
+extern int input_device_1_ready;
+// GLOBAL: MENU 0x44f5e0
+extern int input_device_2_ready;
+// GLOBAL: MENU 0x44f5d4
+extern IUnknown_ *direct_input;
+
+// FUNCTION: MENU 0x4183d0
+void release_input_devices()
+{
+    if (input_objects_ready) {
+        if (input_device_1_ready) {
+            input_device_1_ready = 0;
+            input_device_1->Unacquire();
+            input_device_1->Release();
+        }
+        if (input_device_2_ready) {
+            input_device_2_ready = 0;
+            input_device_2->Unacquire();
+            input_device_2->Release();
+        }
+        direct_input->Release();
+        input_objects_ready = 0;
+    }
 }
