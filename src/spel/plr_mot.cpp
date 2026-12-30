@@ -281,7 +281,8 @@ char car_stopped;
 extern int abs_upgrade;
 // How long the car slides, at most 1.
 // GLOBAL: SPEL 0x4a6480
-extern float slide_time;
+// volatile gives the order of slide_time * steering in drive_sideways (0x40fa9e); that the game had it is not known.
+extern volatile float slide_time;
 // How long the coupling is held with the gas down.
 // GLOBAL: SPEL 0x4a6484
 extern float rev_time;

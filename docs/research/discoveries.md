@@ -9844,3 +9844,11 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   stays in the wrong place.
 - Also left in it: the game joins the corner's pointer of both types before it reads x (0x454c6a), ours reads x in each branch. About 1,600 forms (helpers for the product,
   `*=`, copies of the whole corner, corners by value, conditional expressions) change neither that nor the operands of the multiplication at 0x454cbb.
+
+## Session 94: `drive_sideways`
+
+- CONFIRMED (0x40f3c0, byte-identical): `drive_sideways` matches when `slide_time` (0x4a6480) is declared `volatile`; that puts the load of `slide_time` before the
+  parameter in `slide_time * steering` (0x40fa9e), the last 2 rows. That the game's source had `volatile` there is SPECULATIVE: it is the only declaration of 12
+  that gives the order (defined here, `static`, `extern "C"`, in a struct, an array of one and others do not).
+- `volatile` on each global number that a function uses, one by one and in pairs, does not help `calc_top_speed`, `drive_player_2`, `fade_skid`, `init_race_3d`,
+  `rotate_around_y`, `load_tga` or the two contact functions. `calc_speed`, `is_behind` and `in_reach` use no such global.
