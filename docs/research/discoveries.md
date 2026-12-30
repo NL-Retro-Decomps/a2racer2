@@ -9771,3 +9771,34 @@ All CONFIRMED by the full check (byte-identical), unless a line says otherwise.
 - Leads noted: in `c_mesh::prepare` (0x454ab0), declaring `Vec4 v, to;` outside the loop swaps `v` and `to` to their game stack slots (`0x20` and `0x30`, 36 to 18 rows),
   but adds 4 constructor stores before the loop; in `fade_skid` (0x41e1e0), `alpha += step` matches the top half (`esi`/`ecx` registers, 9 to 7 rows) while swapping `eax`/`ecx` below.
 
+## Session 90: menu.dat's window controls, `alloc_mem_image`, and what steers registers
+
+menu.dat went from 403 to 460 of 463, spel.dat from 1644 to 1645 of 1662.
+
+- CONFIRMED (0x46be30 and menu 0x414270, both byte-identical): `alloc_mem_image` puts the allocation in a local, stores it through `Track *track = &track_data[i]`, and
+  its case 4 sets `f1c` and returns by itself. The sign was that every short-lived register after one call stood one step further in the cycle eax, ecx, edx: there one
+  temporary is missing from our source at that place, not at the later rows that differ.
+- CONFIRMED (menu 0x40be30): `scroll_special_animation` has a `Rect` for the target and a local for `h * 2`. Written out twice, the compiler makes that value a common
+  subexpression of its own, which took `cx`'s register. With the local, it calculates it again at both places, as the game does.
+- CONFIRMED (menu 0x40d2a0): `txt_get_word` has its `i++` once, behind the `switch`. In every case apart it changed the priority of the registers.
+- CONFIRMED (menu 0x4179d0): `handle_ownedit_key` matches with `int i;` as the first local. The same function with `i` as the last one is 65 rows off.
+- CONFIRMED: a `switch` numbers its byte table by runs of consecutive case values, not by body: `case 3: case 8: case 0x16:` with one body still has three entries
+  (`ownedit_message`, `edit_box_message`). An empty `case X: break;` moves the pivot of the comparisons (`radiobutton_message`).
+- CONFIRMED: headers decide the order of operands here too. `clip_blit` (menu 0x4126a0) and `next_smacker_frame` (0x416be0) match with `<ddraw.h>`, `palette_color` and
+  `rgb_color` (0x4185a0, 0x418450) with `<stdio.h>` and `<ddraw.h>`. Which headers the originals had is not known.
+- CONFIRMED (import table): `is_key_down` calls `GetAsyncKeyState` in both programs (menu 0x451474, spel 0x4fd478). It was `GetKeyState` in `src/` and counted as a match.
+- LIKELY (one address serves the hotkey function of three kinds of control, 0x419ae0, and the redraw function of two, 0x41a9a0): the linker joined identical functions.
+- Searching: many renamed copies of a function in one source file score hundreds of forms in seconds, but the place in that file counts as well. `next_smacker_frame`
+  matched there and was 4 rows off in the real file, until the header was added. Confirm in the real file.
+
+Still open in menu.dat:
+
+- `load_font` (0x40eec0) 46 to 20 rows, only stack slots. Assigning `key.low = key.high = ...` in each case gives the game's frame. Left: `i` stands before the shorts and the
+  offset before `pitch`. The order in which the four shorts are assigned to the font decides their slots; names, declarations and about 400 small rewrites do not.
+- `handle_special_animation` (0x40bc20) 33 to 8 rows: y, x, width and height are locals and the vertical middle is written out twice. Left: `x` and `midx` have each
+  other's register. About 7,000 forms tried.
+- `show_button_frame` (0x40c660) 84 rows. LIKELY `idx * b->h` is the `top` of a `Rect`: that gives its stack slot (0x34). The game calculates `(r.top - prev_y) + top` in
+  that order; ours joins the terms differently in all of about 3,000 forms.
+
+Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (804), `load_anim_config` (180) and `rotate_around_y` (1,152).
+
