@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ddraw.h>
+#include <dsound.h>
 
 #pragma auto_inline(off)
 
@@ -384,9 +386,10 @@ void handle_special_animation(SpecialAnim *a)
     trace("Entry handle_special_animation\n");
     int y = a->y;
     int x = a->x;
-    int midx = x + a->xlen / 2;
-    int midy = y + a->ylen / 2;
-    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, a->xlen, a->ylen, midx, midy);
+    int w = a->xlen;
+    int h = a->ylen;
+    int midx = x + w / 2;
+    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, w, h, midx, y + h / 2);
     int now = timeGetTime();
     if (now - a->last_time > 33) {
         int bg = get_anim_image(__FILE__, 339, a->bg_anim, 0);
@@ -395,7 +398,7 @@ void handle_special_animation(SpecialAnim *a)
         if (a->frame >= a->count)
             a->frame = 0;
         int fg = get_anim_image(__FILE__, 349, a->fg_anim, a->frame);
-        clip_blit_centered(1, fg, midx, midy, 0);
+        clip_blit_centered(1, fg, midx, y + h / 2, 0);
         a->last_time = now;
     }
 }
@@ -524,14 +527,16 @@ void scroll_special_animation(int anim1, int anim2, AnimObj *a, int dir)
     int sine[20];
     unsigned long last_time = 0;
     trace("Entry scroll_special_animation\n");
-    int x1 = a->x;
-    int y1 = a->y;
+    Rect dst;
     int w = a->width;
     int h = a->height;
-    int x2 = x1 + w;
-    int y2 = y1 + h;
+    dst.left = a->x;
+    dst.top = a->y;
+    dst.right = a->x + w;
+    dst.bottom = a->y + h;
     int cx = w / 2;
     int cy = h / 2;
+    int h2 = h * 2;
     create_sine_table(sine, 20, w);
     int bg = get_anim_image(__FILE__, 473, a->anim_id, 0);
     int step = 0;
@@ -552,8 +557,8 @@ void scroll_special_animation(int anim1, int anim2, AnimObj *a, int dir)
                 sx = sine[step];
             else
                 sx = a->width - sine[step];
-            stretch_blit(2, 2, sx, 0, sx + a->width, h, 0, h, w, h * 2, 8);
-            stretch_blit(2, 0, 0, h, w, h * 2, x1, y1, x2, y2, 0);
+            stretch_blit(2, 2, sx, 0, sx + a->width, h, 0, h, w, h2, 8);
+            stretch_blit(2, 0, 0, h, w, h2, dst.left, dst.top, dst.right, dst.bottom, 0);
             step++;
         }
     }
@@ -614,7 +619,6 @@ extern char font_butfnt[];
 // FUNCTION: MENU 0x40c660
 void show_button_frame(AnimBtnEntry *b, int idx)
 {
-    Rect r, r2, orig_r;
     trace("Entry show_button_frame\n");
     if (b->f68)
         return;
@@ -627,36 +631,41 @@ void show_button_frame(AnimBtnEntry *b, int idx)
     }
     int cur_x = b->x0 + b->sin_x[b->f1c];
     int cur_y = b->y0 + b->sin_y[b->f1c];
-    int buf_y = idx * b->h;
+    Rect base;
+    base.top = idx * b->h;
+    Rect src;
     if (b->f1c) {
         int prev_x = b->x0 + b->sin_x[b->f1c - 1];
         int prev_y = b->y0 + b->sin_y[b->f1c - 1];
+        Rect r;
         r.left = prev_x;
         r.top = prev_y;
         r.right = prev_x + b->w - 1;
         r.bottom = prev_y + b->h - 1;
         if (clip_rect_to_screen(&r)) {
-            int sx = r.left - prev_x;
-            int sy = r.top - prev_y + buf_y;
-            stretch_blit(2, 1, sx, sy, sx + (r.right - r.left), sy + (r.bottom - r.top),
-                         r.left, r.top, r.right, r.bottom, 0);
+            src.left = r.left - prev_x;
+            src.top = r.top - prev_y + base.top;
+            src.right = src.left + (r.right - r.left);
+            src.bottom = src.top + (r.bottom - r.top);
+            stretch_blit(2, 1, src.left, src.top, src.right, src.bottom, r.left, r.top, r.right, r.bottom, 0);
         }
     }
-    orig_r.left = r2.left = cur_x;
-    orig_r.top = r2.top = cur_y;
-    orig_r.right = r2.right = cur_x + b->w - 1;
-    orig_r.bottom = r2.bottom = cur_y + b->h - 1;
-    if (clip_rect_to_screen(&r2)) {
-        int sx = r2.left - cur_x;
-        int sy = r2.top - cur_y + buf_y;
-        stretch_blit(1, 2, r2.left, r2.top, r2.right, r2.bottom,
-                     sx, sy, sx + (r2.right - r2.left), sy + (r2.bottom - r2.top), 0);
+    Rect r2 = { cur_x, cur_y, cur_x + b->w - 1, cur_y + b->h - 1 };
+    Rect full;
+    full = r2;
+    int seen = clip_rect_to_screen(&r2);
+    if (seen) {
+        src.left = r2.left - cur_x;
+        src.top = r2.top - cur_y + base.top;
+        src.right = src.left + (r2.right - r2.left);
+        src.bottom = src.top + (r2.bottom - r2.top);
+        stretch_blit(1, 2, r2.left, r2.top, r2.right, r2.bottom, src.left, src.top, src.right, src.bottom, 0);
     }
     int img = get_anim_image(__FILE__, 1032, b->anim, 0);
     clip_blit_centered(1, img, cur_x, cur_y, 3);
     trace("RECT=%d, %d, %d, %d, src_x:%d, src_y:%d\n",
-          orig_r.left, orig_r.top, orig_r.right, orig_r.bottom, b->x0, b->y0);
-    print_centered_text(1, orig_r, font_butfnt, b->text);
+          full.left, full.top, full.right, full.bottom, b->x0, b->y0);
+    print_centered_text(1, full, font_butfnt, b->text);
     b->f1c++;
     if (b->f1c >= 8)
         b->f68 = 1;

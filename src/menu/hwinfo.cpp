@@ -366,3 +366,9 @@ int is_mode_available(int mode)
         fatal_error(" %s(%d) : illegal mode index, undefined internal mode\n", "C:\\work\\winlib\\Hwinfo.cpp", 446);
     return display_modes[mode].available;
 }
+
+// An empty function, which the options screen calls in its loop. What it once did, and its name, are not known.
+// FUNCTION: MENU 0x4195a0
+void opties_loop_nop()
+{
+}

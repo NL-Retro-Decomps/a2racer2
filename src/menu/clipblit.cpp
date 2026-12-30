@@ -1,6 +1,7 @@
 // clipblit.cpp: drawing limits and blitting (C:\work\winlib\Clipblit.cpp).
 #include <windows.h>
 #include <stdio.h>
+#include <ddraw.h>
 
 // FUNCTION: MENU 0x40d650
 void fatal_error(const char *fmt, ...);
@@ -92,6 +93,83 @@ extern ClipSurface *front_buffer;
 extern ClipSurface *third_surface;
 // FUNCTION: MENU 0x40df60
 void restore_surface(ClipSurface *surface);
+
+// FUNCTION: MENU 0x411ff0
+void blit_region(int source, int dest, int left, int top, int right, int bottom, int f)
+{
+    ClipRect to, from;
+    long result;
+    unsigned long flags = 0x1000000;
+    if (f & 8)
+        flags |= 0x8000;
+    if (right < 0 || left > display_width || bottom < 0 || top > display_height || source == dest)
+        return;
+    if (left < 0)
+        left = 0;
+    if (top < 0)
+        top = 0;
+    if (bottom > display_height)
+        bottom = display_height;
+    if (right > display_width)
+        right = display_width;
+    if (left >= right || top >= bottom)
+        return;
+    to.left = left;
+    to.right = right;
+    to.top = top;
+    to.bottom = bottom;
+    from.left = left;
+    from.right = right;
+    from.top = top;
+    from.bottom = bottom;
+    switch (dest) {
+    case 0:
+        restore_surface(back_buffer);
+        if (source == 1) {
+            restore_surface(front_buffer);
+            result = back_buffer->lpVtbl->Blt(back_buffer, &to, front_buffer, &from, flags, 0);
+            if (result)
+                fatal_error(" %s(%d) : blitting error (%s).", CLIPBLIT, 165, dd_error(result));
+        } else {
+            restore_surface(third_surface);
+            result = back_buffer->lpVtbl->Blt(back_buffer, &to, third_surface, &from, flags, 0);
+            if (result)
+                fatal_error(" %s(%d) : blitting error (%s).", CLIPBLIT, 174, dd_error(result));
+        }
+        break;
+    case 1:
+        restore_surface(front_buffer);
+        if (source == 0) {
+            restore_surface(back_buffer);
+            result = front_buffer->lpVtbl->Blt(front_buffer, &to, back_buffer, &from, flags, 0);
+            if (result)
+                fatal_error(" %s(%d) : blitting error (%s).", CLIPBLIT, 190, dd_error(result));
+        } else {
+            restore_surface(third_surface);
+            result = front_buffer->lpVtbl->Blt(front_buffer, &to, third_surface, &from, flags, 0);
+            if (result)
+                fatal_error(" %s(%d) : blitting error (%s).", CLIPBLIT, 200, dd_error(result));
+        }
+        break;
+    case 2:
+        restore_surface(third_surface);
+        if (source == 0) {
+            restore_surface(back_buffer);
+            result = third_surface->lpVtbl->Blt(third_surface, &to, back_buffer, &from, flags, 0);
+            if (result)
+                fatal_error(" %s(%d) : blitting error (%s).", CLIPBLIT, 215, dd_error(result));
+        } else {
+            restore_surface(front_buffer);
+            result = third_surface->lpVtbl->Blt(third_surface, &to, front_buffer, &from, flags, 0);
+            if (result)
+                fatal_error(" %s(%d) : blitting error (%s).", CLIPBLIT, 225, dd_error(result));
+        }
+        break;
+    default:
+        fatal_error(" %s(%d) : unidentified focus error (%d).\n", CLIPBLIT, 230, source);
+        break;
+    }
+}
 
 // FUNCTION: MENU 0x4122e0
 void stretch_blit(int source, int dest, int left, int top, int right, int bottom, int to_left, int to_top, int to_right, int to_bottom, unsigned char f)

@@ -2,6 +2,8 @@
 #include <math.h>
 #include <windows.h>
 #include <string.h>
+#include <stdio.h>
+#include <ddraw.h>
 #include "com.h"
 
 struct PixelFormat {
@@ -61,7 +63,7 @@ int b_pos;
 // FUNCTION: MENU 0x418450
 unsigned long rgb_color(unsigned long rgb)
 {
-    int r, g, b;
+    int g, b, r;
     NEED_FORMAT(229);
     switch (display_bits) {
     case 8:
@@ -134,7 +136,7 @@ unsigned long palette_color(unsigned long colour, int bits)
             b >>= b_shift;
             if (colour != transparent_index && r == transparent_r && g == transparent_g && b == transparent_b)
                 r = transparent_r + 1;
-            return (r << r_pos) + (g << g_pos) + (b << b_pos);
+            return (g << g_pos) + (b << b_pos) + (r << r_pos);
         } else if (display_bits == 24)
             return (palette_entries[colour].r << 16) | (palette_entries[colour].g << 8) | palette_entries[colour].b;
         break;

@@ -1,5 +1,6 @@
 // smacker.cpp: Smacker video playback (C:\work\winlib\Smacker.cpp).
 // COMPILED BY: vc50sp1
+#include <ddraw.h>
 #include "com.h"
 
 #pragma auto_inline(off)
@@ -123,7 +124,8 @@ void next_smacker_frame()
     }
     SmackNextFrame(smack_handle);
     check_smacker_keys();
-    if ((!(smacker_frame_count & 1)) & smacker_playing) {
+    int frame = smacker_frame_count;
+    if (~frame & smacker_playing & 1) {
         while (SmackWait(smack_handle) && smacker_playing && !smacker_paused)
             check_smacker_keys();
     }

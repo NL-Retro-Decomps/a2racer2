@@ -439,6 +439,12 @@ void load_set26();
 void load_set0();
 
 // Loads the models of the stage, a small set for the software renderer. The name is the game's own.
+inline int mesh_count()
+{
+    int count = d3d_meshes.count;
+    return count;
+}
+
 // FUNCTION: SPEL 0x4236d0
 void load_anim_config()
 {
@@ -525,6 +531,6 @@ void load_anim_config()
     default:
         fatal_error("(load_anim_config) %s(%d) : Invalid etappe %d, no anims defined use 0 or 2", "C:\\work\\A2racII\\Game\\gm_init.cpp", 400, etappe);
     }
-    for (int i = 0; i < d3d_meshes.count; i++)
+    for (int i = 0; i < mesh_count(); i++)
         new_damage(i, d3d_meshes[i].name.get());
 }

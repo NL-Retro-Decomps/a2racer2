@@ -576,6 +576,12 @@ int no_lane_trigger;
 // The last speed and lane triggers behind an object, chunk by chunk back to the start of the
 // road; the defaults are "no limit" and two lanes. The names are the game's own.
 // Not matching yet: 22 instructions use other registers, from the "Side" trace on.
+inline int last_chunk()
+{
+    int count = chunk_count;
+    return count - 1;
+}
+
 // FUNCTION: SPEL 0x408080
 void backtrack_speed_trigger(int p_object, int *p_speed_trigger, int *p_lane_trigger)
 {
@@ -584,14 +590,15 @@ void backtrack_speed_trigger(int p_object, int *p_speed_trigger, int *p_lane_tri
     *p_lane_trigger = 0;
     int l_chunk = vehicles[p_object].chunk;
     trace("Chunk = %d.\n", l_chunk);
-    trace("Side = %d.\n", vehicles[p_object].side);
+    int l_side = vehicles[p_object].side;
+    trace("Side = %d.\n", l_side);
     int l_step = -1;
     if (reversed)
         l_step = 1;
     trace("Side is right.\n");
     trace("Starting loop...\n");
     trace("Checking chunk %d.\n", l_chunk);
-    while (l_chunk <= chunk_count - 1 && l_chunk >= 0) {
+    while (l_chunk <= last_chunk() && l_chunk >= 0) {
         for (int i = 0; i < 2; i++) {
             trace("Checking trigger %d.\n", i);
             int l_trigger = chunks[l_chunk].trigger[i];
