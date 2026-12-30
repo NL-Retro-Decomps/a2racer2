@@ -9816,3 +9816,20 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   `handle_special_animation` (about 14,000 with the new headers).
 - Lead for `is_behind`: the game passes both lengths and their sum through one 4-byte place (0x408896 to 0x4088c4), keeps the first on the float stack and adds the second
   from memory.
+
+## Session 92: accessors that copy into a local
+
+- CONFIRMED (spel 0x408080 and 0x4236d0, both byte-identical): `backtrack_speed_trigger` and `load_anim_config` needed an inline accessor that first copies the count into
+  a local of its own (`int count = chunk_count; return count - 1;`). The same accessor without the local does not match in either. `backtrack_speed_trigger` also needs the
+  side in a local before its trace. That the game's source had such accessors is LIKELY; their names here are ours.
+- How to recognise it: in `load_anim_config` only two registers were swapped through the whole loop (`esi` and `edi`), in `backtrack_speed_trigger` the short-lived registers
+  were one step off in the eax/ecx/edx cycle.
+- Method: put each read of a function through `template <class T> inline T w(T x) { T r = x; return r; }`, one at a time and then in pairs. As a control it finds the
+  solution of `load_anim_config`; the form that returns `x` directly does not.
+- One read at a time solves none of the other near misses (both programs, `c_mesh::prepare` not tried; up to about a tenth of the forms did not compile, for `load_tga` a
+  fifth). A sample of pairs does not either, for `fade_skid`, `init_race_3d`, `rotate_around_y`, `in_reach`, `handle_special_animation` and the two contact functions.
+- Tried without success: `calc_speed` (1,514 forms: accessors, helpers for the cross product and the desired speed, other locals), `fade_skid` (4,556 forms of the colour),
+  `rotate_around_y` (780 forms, with 0 and with 90 names more in front).
+- Lead for `fade_skid`: `step += alpha` in place of `alpha += step` gives the game's `add eax, ecx` and the clamp in `eax`, but then the old colour and `alpha` swap `esi` and
+  `ecx` (9 rows).
+- `DirectInputCreateA` (0x43e1c0) is the import library's jump (`jmp [0x4fd2e4]`), see above: there is no C++ of the game to write for it.
