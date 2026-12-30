@@ -9833,3 +9833,22 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - Lead for `fade_skid`: `step += alpha` in place of `alpha += step` gives the game's `add eax, ecx` and the clamp in `eax`, but then the old colour and `alpha` swap `esi` and
   `ecx` (9 rows).
 - `DirectInputCreateA` (0x43e1c0) is the import library's jump (`jmp [0x4fd2e4]`), see above: there is no C++ of the game to write for it.
+
+## Session 93: `c_mesh::prepare` and `drive_player_2`, no new match
+
+- `drive_player_2` (0x40cfd0): with the yaw rate read through an accessor that copies it into a local, 6 rows instead of 8 in a test file. What is left are three
+  stores that stand elsewhere among the zeros: `[esp+0x28]`, `[esp+0x80]` and `[esp+0x14]`. About 3,000 other orders of the declarations and 896 forms of the velocity, yaw
+  rate and slip angles (with 0 and with 160 names more) do not go below 6. Not in the source yet: not tried in the real file.
+- `c_mesh::prepare` (0x454ab0): CONFIRMED (experiment) that `v` gets the game's place on the stack (0x20) when a constructor writes to it before the loop, but
+  the game has no such stores there. 17 rows is the best that way (36 in the source), so it is a clue and not a solution. A `v` outside the loop whose constructor does nothing
+  stays in the wrong place.
+- Also left in it: the game joins the corner's pointer of both types before it reads x (0x454c6a), ours reads x in each branch. About 1,600 forms (helpers for the product,
+  `*=`, copies of the whole corner, corners by value, conditional expressions) change neither that nor the operands of the multiplication at 0x454cbb.
+
+## Session 94: `drive_sideways`
+
+- CONFIRMED (0x40f3c0, byte-identical): `drive_sideways` matches when `slide_time` (0x4a6480) is declared `volatile`; that puts the load of `slide_time` before the
+  parameter in `slide_time * steering` (0x40fa9e), the last 2 rows. That the game's source had `volatile` there is SPECULATIVE: it is the only declaration of 12
+  that gives the order (defined here, `static`, `extern "C"`, in a struct, an array of one and others do not).
+- `volatile` on each global number that a function uses, one by one and in pairs, does not help `calc_top_speed`, `drive_player_2`, `fade_skid`, `init_race_3d`,
+  `rotate_around_y`, `load_tga` or the two contact functions. `calc_speed`, `is_behind` and `in_reach` use no such global.
