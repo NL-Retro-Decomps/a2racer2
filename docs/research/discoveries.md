@@ -9908,3 +9908,9 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - Without effect on the three stores: the place of the half lengths (280 forms), 11 ways to copy the velocity with the yaw rate and the timer's call in other places (528),
   every order of the four values, the length and the velocity (480), and all even numbers of names from 0 to 510 before the function.
 - Scores of this function from a batch of copies are not to be trusted, also not for the kind of instruction: a form with 3 of another kind there had none in the real file.
+
+## Session 99: the grinder on `drive_player_2`, and `handle_special_animation`; no new match
+
+- `drive_player_2` (0x40cfd0): one hour of `grind run` on this computer from the 6-row form (the yaw accessor), 23,786 tries, nothing below 6 rows.
+- `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed. About 11,000 more forms, none below 8: inline helpers for drawing and for the middle, fields in place of
+  locals in every order of declaration and with `midx` at every place, and all variables declared at the top in every order.
