@@ -9884,3 +9884,13 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `fade_skid` (0x41e1e0): about 5,200 forms with the alpha repeated, clamped by helpers, macros or `?:` stay at the swap of `esi` and `ecx` for the old colour and its alpha.
 - By kind of instruction, `calc_speed` and `handle_car_contact` have all of the game's instructions in the game's order already, with other registers or stack slots.
   `load_tga` has them all with two out of order.
+
+## Session 97: `in_reach`, 14 to 11 rows, no match
+
+- `in_reach` (0x446a10): the plain sum is in the source now, 11 rows. What is left is one thing: the game keeps `radius_a * 1.25f` on the float stack until after the
+  comparison (`fsubr st(2)`, then `fstp st(0)` at 0x446b54), ours uses it up in the sum (`fsubp`).
+- CONFIRMED (experiment): every placement of up to three breaks between basic blocks in twelve orders of its statements (2,035 forms). One break after the first radius is read
+  and before it is used gives the game's integers and loads (11 rows). The radius stays on the stack only when it is read and multiplied in the same block;
+  then the second index is worked out first, or the second lookup comes too late. No placement gives both.
+- Also without success, about 19,000 forms: radii passed as inline parameters or by reference, the square as a macro that writes its argument twice, 20 ways to write the
+  mesh lookup, later uses of the radius that do nothing, other types for it. The number of names before the function (0 to 504, in steps of 12) makes no difference.

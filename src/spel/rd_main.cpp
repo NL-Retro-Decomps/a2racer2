@@ -699,18 +699,9 @@ int objects_touch(int a, int b)
     return 0;
 }
 
-inline float mesh_radius(int object)
-{
-    int mesh = object_mesh(object);
-    if (mesh == -1)
-        mesh = mesh;
-    float radius = d3d_meshes[mesh].radius;
-    return radius;
-}
-inline float squared(float v) { return v * v; }
-
 // Can one vehicle reach another within half a second?
-// Not matching yet: the game keeps the first radius on the float stack, ours goes through memory.
+// Not matching yet: the game keeps `own` on the float stack to the end, ours drops it at the sum. The test of
+// `mesh_b` does nothing; it only puts the integers in the game's order.
 // FUNCTION: SPEL 0x446a10
 int in_reach(int a, int b)
 {
@@ -719,10 +710,16 @@ int in_reach(int a, int b)
     D3DVECTOR way = (*(D3DVECTOR *)&vehicles[b].lateral) * 0.5f + d3d_objects[vehicles[b].d3d].pos;
     p.x -= way.x;
     p.z -= way.z;
-    float radius = mesh_radius(a);
-    radius *= 1.25f;
-    float r = radius - ((mesh_radius(b) * -1.25f) + ((other.f70 + other.lateral) * -0.5f));
-    if (p.x * p.x + p.z * p.z < squared(r))
+    int mesh_a = object_mesh(a);
+    float radius_a = d3d_meshes[mesh_a].radius;
+    int mesh_b = object_mesh(b);
+    if (mesh_b == -1)
+        mesh_b = mesh_b;
+    float own = radius_a * 1.25f;
+    float r = own + d3d_meshes[mesh_b].radius * 1.25f + (other.f70 + other.lateral) * 0.5f;
+    float reach = r * r;
+    float distance = p.x * p.x + p.z * p.z;
+    if (distance < reach)
         return 1;
     return 0;
 }
