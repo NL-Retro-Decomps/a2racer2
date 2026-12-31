@@ -9852,3 +9852,15 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   that gives the order (defined here, `static`, `extern "C"`, in a struct, an array of one and others do not).
 - `volatile` on each global number that a function uses, one by one and in pairs, does not help `calc_top_speed`, `drive_player_2`, `fade_skid`, `init_race_3d`,
   `rotate_around_y`, `load_tga` or the two contact functions. `calc_speed`, `is_behind` and `in_reach` use no such global.
+
+## Session 95: the contact functions, `rotate_around_y` and `drive_player_2`, no new match
+
+- `drive_player_2` (0x40cfd0): CONFIRMED in the real file, the yaw rate through an accessor with a local gives 6 rows instead of 8. Not applied: its new names, in front of
+  `drive_along` (0x40f0d0, then 3 rows) and `fn_40ff90` (0x40ff90, then 4), cost both their match. Six spellings of the accessor, 12 numbers of names behind the function
+  and the accessor in seven other places of the file do not give them back. Pairs of wrapped reads (400) do not go below 6.
+- Measure a function that depends on the number of names in the real file, not in a batch of copies: the same `handle_wall_contact` has 2 rows there and 2 or 12 in a batch.
+- `handle_wall_contact` (0x449570) stays at 2 rows: not one of 29 sets of options with three versions of the compiler; not inline dot products for one sum or both
+  (768 forms, 19 rows); not loose floats in place of `across` (163 forms in the real file, 14 rows).
+- `rotate_around_y` (0x448e30) stays at 3 rows: the game stores the new x in the place of `v.x`, ours in that of `angle` first. Only the form with x in a local, then z,
+  then x comes this close. In the real file: 780 forms, 449 with `float` and `double` mixed, 177 with helpers and split products, and 16 forms with 0 to 504 names more.
+  Three floats as parameters in place of the vector: 16 rows or more.
