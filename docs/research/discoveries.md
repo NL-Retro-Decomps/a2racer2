@@ -10018,3 +10018,14 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   in a register of its own; one that is used once is moved into its use. Leads: an extra use of the old colour gave the game's registers (5 rows), masking twice gave 2 rows, and a second use of both
   the shifted alpha and the masked colour gave 0. The number of real uses did not matter.
 - `in_reach` (0x446a10): one hour of `grind run` from the 20-row form (about 40,000 tries) ended at the grinder's score 15, the same as the form in the source. No match.
+
+### `rotate_around_y`: the new x straight in `v.x`, no match
+
+- `rotate_around_y` (0x448e30) stays at 3 rows in the source, not changed. CONFIRMED (experiment): the game's store of the new x straight in the place of `v.x` (0x448e85), which no earlier form gave, comes
+  when `v.x` is assigned directly instead of from a local: `float z = v.x * s + v.z * c; v.x = v.x * c - v.z * s; v.z = z;`. Then the multiplications come in another order (14 rows; 9 with
+  `v.z * s` in a local first). With three products in locals and `v.z` assigned first it is 5 rows, but `v.z * s` is then rounded through memory (`fstp`, then `fsub`), which the game does not do.
+- A product in a local that is still needed after its own source is changed is rounded through memory. The game rounds none, so LIKELY both coordinates are worked out before the first store.
+- The parameter is a struct: three floats in its place give 28 rows or more, with 0 to 7 names more in front (STRONGLY SUPPORTED).
+- Watch out: the comparison of rows masks addresses. With `cos_table` read first the direct form seems to have 5 rows, but the game reads `sin_table` first (0x448e3c). `src/check.sh` does see it.
+- Tried without success, more than 100,000 compiles with several numbers of names in front: repeated and folded uses, products in locals of both types, setters, constructors and helpers, both
+  coordinates in steps, one coordinate written twice.
