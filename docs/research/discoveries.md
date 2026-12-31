@@ -9867,9 +9867,20 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 
 ## Session 96: `is_behind`, and `DirectInputCreateA` counted as library code
 
-- `DirectInputCreateA` (0x43e1c0) is no longer in the count of spel.dat: it is DINPUT.LIB's code, see session 91. The total went from 1662 to 1661.
+- `DirectInputCreateA` (0x43e1c0) is no longer in the count of spel.dat: it is DINPUT.LIB's code, see session 92. The total went from 1662 to 1661.
 - CONFIRMED (0x408780, byte-identical): `is_behind` matches with an inline `float` helper that keeps the sum of the squares in a `float` local and returns its
   root, the direction's length before the point's, and the point copied to `q` before the car's position is subtracted, as the function does for `d`.
 - Method: the form with the right helper had been compiled sessions ago and was thrown away, because it had 27 rows against 11 for the wrong one. It was found by
   comparing only the order of the loads, stores and roots, with the stack slots renumbered (`fst t`, `fstp t`, `fadd t`). Rank by such a fingerprint
   first, then vary what feeds it.
+- `in_reach` (0x446a10), not matching yet, 14 rows in the source. CONFIRMED (experiment): the plain sum `r1 + radius_b * 1.25f + speeds * 0.5f`, with
+  `r1 = radius_a * 1.25f`, compiles to the constants -1.25 and -0.5 by itself, and to exactly the game's instructions in another order. The negative factors in our
+  source are therefore not needed. The first radius stays on the float stack when `r1` is one expression, and is dropped when the radius has a name of its own first.
+- The order of the integers in `in_reach` comes out right only with something between the lookup of the second mesh and the reading of the radii that ends a basic block.
+  Our `if (mesh == -1) mesh = mesh;` does that. With one such break after both lookups the radius stays on the stack too, but the second radius's index is worked out first
+  (`ebp` is not used). More than 30,000 forms (the larger sets sampled); none has everything at once.
+- `calc_top_speed` (0x40ce10): 3 instructions of another kind are left (the game stores `max_revs`, pops it and loads it again). About 4,500 forms with named coefficients of
+  the torque curve, inline squares and other orders do not give that.
+- `fade_skid` (0x41e1e0): about 5,200 forms with the alpha repeated, clamped by helpers, macros or `?:` stay at the swap of `esi` and `ecx` for the old colour and its alpha.
+- By kind of instruction, `calc_speed` and `handle_car_contact` have all of the game's instructions in the game's order already, with other registers or stack slots.
+  `load_tga` has them all with two out of order.
