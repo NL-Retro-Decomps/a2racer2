@@ -9892,5 +9892,5 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - CONFIRMED (experiment): every placement of up to three breaks between basic blocks in twelve orders of its statements (2,035 forms). One break after the first radius is read
   and before it is used gives the game's integers and loads (11 rows). The radius stays on the stack only when it is read and multiplied in the same block;
   then the second index is worked out first, or the second lookup comes too late. No placement gives both.
-- Also without success, about 19,000 forms: radii passed as inline parameters or by reference, the square as a macro that writes its argument twice, 20 ways to write the
+- Also without success, about 17,000 forms: radii passed as inline parameters or by reference, the square as a macro that writes its argument twice, 20 ways to write the
   mesh lookup, later uses of the radius that do nothing, other types for it. The number of names before the function (0 to 504, in steps of 12) makes no difference.
