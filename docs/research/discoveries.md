@@ -9950,6 +9950,15 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   labels are at the same place, the end of the function. Of 3,846 forms (`return`, `goto`, `break`, `continue`, `else` chains, loops, inline functions) only those with two labels
   match; two `return`s, one shared label, or a `goto` and a `return` are joined. That the original had `goto`s is LIKELY, not proven.
 
+### `load_tga` matches: a third pointer
+
+- `load_tga` (0x4636d0), 14 rows to a match. CONFIRMED (byte-identical): the lock's result goes into a pointer of its own, `data` and `start` are copied from it, and it is set to
+  `data` again at the head of each row (`line = data; to = line + row * pitch`). `data = start` stays at the end of the row, without a test for an empty row.
+- The game skips the reload at 0x4639e8 when a row is empty. That is the compiler's work: `if (w > 0) { ...; data = start; }` gives the reload too, but over 2,000 forms with it keep
+  `ebx` and `ebp` swapped.
+- The names, and which of the three pointers the original set again, are SPECULATIVE: 50 of 4,300 forms with three pointers match, in several arrangements.
+- Lesson: when a value is kept in a register and on the stack at once, try one more copy of it, set again in the loop.
+
 ### Tried without success
 
 - `handle_special_animation` (menu.dat 0x40bc20): 6,120 forms that use a variable again for another value; none below 8 rows.

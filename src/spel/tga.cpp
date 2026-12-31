@@ -50,7 +50,7 @@ SurfaceC *load_tga(const char *name, int *width, int *height, unsigned long caps
     unsigned char r, g, b, alpha;
     unsigned short w, h;
     long pitch;
-    unsigned char *data, *start;
+    unsigned char *data, *line, *start;
     int i, x, y, row, step;
     SurfaceC *surface;
     trace("Rshift: %d, Rpos: %d\n", r_shift, r_pos);
@@ -91,10 +91,12 @@ SurfaceC *load_tga(const char *name, int *width, int *height, unsigned long caps
             row = h - 1;
         }
         restore_surface(surface);
-        data = (unsigned char *)lock_surface_pitch(surface, &pitch);
-        start = data;
+        line = (unsigned char *)lock_surface_pitch(surface, &pitch);
+        data = line;
+        start = line;
         for (y = 0; y < h; y++) {
-            unsigned short *to = (unsigned short *)(data + row * pitch);
+            line = data;
+            unsigned short *to = (unsigned short *)(line + row * pitch);
             for (x = 0; x < w; x++) {
                 fread(&b, 1, 1, file);
                 fread(&g, 1, 1, file);
