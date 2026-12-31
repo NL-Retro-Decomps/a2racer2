@@ -10029,3 +10029,5 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - Watch out: the comparison of rows masks addresses. With `cos_table` read first the direct form seems to have 5 rows, but the game reads `sin_table` first (0x448e3c). `src/check.sh` does see it.
 - Tried without success, more than 100,000 compiles with several numbers of names in front: repeated and folded uses, products in locals of both types, setters, constructors and helpers, both
   coordinates in steps, one coordinate written twice.
+- Two local grinds of one hour (about 33,000 tries each), no match. From the direct form with `v.z * s` in a local the score went from 12 to 6, but both forms with 6 assign `v.x` before `z` is worked out from it,
+  so they compute something else. From the three products in locals it went from 9 to 7, with the same calculation as the game. The grinder's scores are not the row counts above.
