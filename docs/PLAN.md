@@ -31,11 +31,9 @@ Where the project stands and what is next. History is in git.
 
 ## Later: the near misses on the grind machine
 
-Not started. The [grind machine](https://grindmachine.retrodecomps.nl/) can run `tools/msvc/permute.py` for hours, as it does for Grachten Racer.
+On one's own computer it works: `grind run spel:0xADDR` (the settings are in `grind.toml`), and it uploads nothing. Not started on the server.
 
-- Needed: a `grind.toml` (Grachten Racer's is the example), and on
-  the server Wine with both compilers ([COMPILER.md](COMPILER.md)). `tools/msvc/permute.py` already prints the status lines its page reads (`iteration N, E errors, score = S`).
-- To decide first: a job needs `spel.dat`, and this project does not upload the game's files. `grind run` on one's own computer
-  does not need that. Keep volunteers off.
-- Worth the hours: `drive_player_2`, `in_reach`, and the two contact functions (`handle_wall_contact`, `handle_car_contact`).
-- Not worth them: `drive_sideways` and `draw_text` (thousands of forms tried), `init_race_3d` (needs another idea, not more tries).
+- To decide first: a job on the server needs `spel.dat`, and this project does not upload the game's files. Keep volunteers off.
+- An hour each on one computer gave nothing for `drive_player_2` (two starting points), `in_reach` and `handle_special_animation` (session 99).
+- The matches of session 99 came from other ideas, not from more tries: variables shared or split per scope, a wrong variable hidden by swapped stack slots, and two
+  exits with a label each. Look for such a thing before starting a long run.

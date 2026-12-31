@@ -9949,3 +9949,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `init_race_3d` (0x4234e0), 6 rows to a match. CONFIRMED (byte-identical): the two equal error exits stay apart when each has a `goto` to a label of its own, also when both
   labels are at the same place, the end of the function. Of 3,846 forms (`return`, `goto`, `break`, `continue`, `else` chains, loops, inline functions) only those with two labels
   match; two `return`s, one shared label, or a `goto` and a `return` are joined. That the original had `goto`s is LIKELY, not proven.
+
+### Tried without success
+
+- `handle_special_animation` (menu.dat 0x40bc20): 6,120 forms that use a variable again for another value; none below 8 rows.
+- `fade_skid` (0x41e1e0): about 24,600 forms with colour, alpha, step and sum shared or split, the new colour written out at both stores, the alpha as a bit field, and helpers that
+  return the colour. Two results only: `alpha` takes the sum (7 rows), or the sum is in `eax` as in the game, but the old colour and its alpha swap `esi` and `ecx` (9 rows).
+- `rotate_around_y` (0x448e30): 5,376 forms with copies and used-again variables at 0 to 3 names more, 3,240 with other number types and helpers; none below 3 rows.
+- `handle_wall_contact` (0x449570): 600 forms in the real file with `-r.z` or `c->normal.x` in the arm; none below 2 rows.
+- `calc_top_speed` (0x40ce10): 9,000 orders of the five values read after the loop, with named squares and quotients; none below 12 rows.
