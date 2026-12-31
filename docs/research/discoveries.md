@@ -9990,3 +9990,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   other's slots, compare the formulas, not the rows. For `handle_wall_contact` (0x449570) the same comparison up to 0x449690 shows no difference in meaning.
 - Tried without success: `handle_wall_contact` (0x449570), 5,600 forms with the vectors declared in other orders, apart from their first value or at the top, and both arms and sums
   in other spellings. None below 2 rows: at 0x449652 the game loads `n.x` and multiplies by `across.x`, ours the other way round. The declaration order does not turn it here.
+
+### `drive_player_2`: no hidden mistake, no match
+
+- `drive_player_2` (0x40cfd0) stays at 8 rows. The x87 and store code from 0x40cfe6 to 0x40d202, run symbolically, leaves the same value in every stack slot as ours, and all rows after
+  it are equal. So STRONGLY SUPPORTED: no wrong variable or sign as in `calc_speed` and `handle_car_contact`; only the place of four stores differs.
+- `front_length` and `front_slip` share a slot (0x24), as do `rear_length` and `rear_v` (0x20), and `length` and `yaw_rate` (0x1c). One variable for each pair gives 9 rows at best.
+- Where the two lengths are read and added up hardly matters: 661 placements among the vectors and the four values give 12 results, the best 8 rows.
+- Tried without success, each form compiled alone at its real place, 2,565 in all: the above, later variables cleared at the top (751), chained assignments and vectors made from one
+  number (676). With the yaw rate through an accessor the best stays 6 rows.
