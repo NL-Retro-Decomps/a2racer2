@@ -5,7 +5,7 @@ Where the project stands and what is next. History is in git.
 ## State
 
 - **`spel.dat`, the race:** almost all functions are byte-identical; [progress/PROGRESS.md](progress/PROGRESS.md) has the count. What is
-  left are near misses, and `DirectInputCreateA` (0x43e1c0), which is not in `src/spel` yet.
+  left are near misses. `DirectInputCreateA` (0x43e1c0) is library code (DINPUT.LIB) and is not counted.
 - **`menu.dat`, the menus:** started in `src/menu/` (`src/menu/check.sh`). It has the same structure and shares `C:\work\winlib\` with `spel.dat`. Its function lists are in
   `data/menu_*.tsv`.
 - **The port** plays the whole game, on Linux and in the browser. It is an engine of its own, written from the research, and does not use

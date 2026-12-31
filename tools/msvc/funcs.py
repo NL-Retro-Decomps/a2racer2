@@ -129,9 +129,16 @@ def starts(prog, end=None):
                     far = 0
     for a in DATA.get(prog, ()):
         ev[a] = {'data'}
+    for a in LIBRARY.get(prog, ()):
+        ev[a] = {'library'}
     out = sorted(ev)
     return [(a, (out[k + 1] if k + 1 < len(out) else end) - a, ','.join(sorted(ev[a])))
             for k, a in enumerate(out)]
+
+
+# Library code between the game's own objects: progress.py does not count it, there is no source of the game for it.
+# 0x43e1c0 is DINPUT.LIB's DirectInputCreateA: a jump through the import table, and the keyboard format's data.
+LIBRARY = {'spel': (0x43e1c0,)}
 
 
 def load(prog):
