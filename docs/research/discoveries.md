@@ -9910,7 +9910,7 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   every order of the four values, the length and the velocity (480), and all even numbers of names from 0 to 510 before the function.
 - Scores of this function from a batch of copies are not to be trusted, also not for the kind of instruction: a form with 3 of another kind there had none in the real file.
 
-## Session 99: both `load_font`s, `c_mesh::prepare` and `calc_speed` match; the grinder on `drive_player_2`; `handle_special_animation`
+## Session 99: both `load_font`s, `c_mesh::prepare`, `calc_speed` and `init_race_3d` match; the grinder on `drive_player_2`; `handle_special_animation`
 
 - `grind run` on this computer, one hour each, no improvement: `drive_player_2` (0x40cfd0) from two different 6-row forms (23,786 and 26,733 tries), `in_reach` (0x446a10, 33,497
   tries) and `handle_special_animation` (31,147 tries).
@@ -9943,3 +9943,9 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   - The return value is `l_current_speed` itself (`l_current_speed = l_new_speed - l_current_speed`), and what both traces print is a double with the old speed.
 - The wrong variable was not among the 29 rows. Ours had two variables in each other's place on the stack, so the wrong one was read from the right address.
 - Lesson: when places or registers are swapped, a row that does NOT differ is suspect. If all uses of two variables differ but one, that one probably reads the wrong variable.
+
+### `init_race_3d` matches: two exits that stay apart
+
+- `init_race_3d` (0x4234e0), 6 rows to a match. CONFIRMED (byte-identical): the two equal error exits stay apart when each has a `goto` to a label of its own, also when both
+  labels are at the same place, the end of the function. Of 3,846 forms (`return`, `goto`, `break`, `continue`, `else` chains, loops, inline functions) only those with two labels
+  match; two `return`s, one shared label, or a `goto` and a `return` are joined. That the original had `goto`s is LIKELY, not proven.
