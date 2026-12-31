@@ -530,7 +530,11 @@ void move_cars(int object)
     }
 }
 
-inline double flat_length(float x, float z) { return sqrt(x * x + z * z); }
+inline float flat_length(float x, float z)
+{
+    float square = x * x + z * z;
+    return sqrt(square);
+}
 
 // Whether a point lies behind the car, by the road's direction at its waypoint. On a waypoint without
 // links the game asks for the bearing of a point it has not set.
@@ -563,10 +567,12 @@ int is_behind(int object, const D3DVECTOR *point)
     d.z -= p.z;
     int d3d = vehicles[object].d3d;
     D3DVECTOR q;
-    q.x = point->x - d3d_objects[d3d].pos.x;
-    q.z = point->z - d3d_objects[d3d].pos.z;
+    q.x = point->x;
+    q.z = point->z;
+    q.x -= d3d_objects[d3d].pos.x;
+    q.z -= d3d_objects[d3d].pos.z;
     float n = d.x * q.x + d.z * q.z;
-    float l = flat_length(q.x, q.z) + flat_length(d.x, d.z);
+    float l = flat_length(d.x, d.z) + flat_length(q.x, q.z);
     if (n / l < 0.0f)
         return 1;
     return 0;

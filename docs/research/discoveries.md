@@ -9852,3 +9852,35 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   that gives the order (defined here, `static`, `extern "C"`, in a struct, an array of one and others do not).
 - `volatile` on each global number that a function uses, one by one and in pairs, does not help `calc_top_speed`, `drive_player_2`, `fade_skid`, `init_race_3d`,
   `rotate_around_y`, `load_tga` or the two contact functions. `calc_speed`, `is_behind` and `in_reach` use no such global.
+
+## Session 95: the contact functions, `rotate_around_y` and `drive_player_2`, no new match
+
+- `drive_player_2` (0x40cfd0): CONFIRMED in the real file, the yaw rate through an accessor with a local gives 6 rows instead of 8. Not applied: its new names, in front of
+  `drive_along` (0x40f0d0, then 3 rows) and `fn_40ff90` (0x40ff90, then 4), cost both their match. Six spellings of the accessor, 12 numbers of names behind the function
+  and the accessor in seven other places of the file do not give them back. Pairs of wrapped reads (400) do not go below 6.
+- Measure a function that depends on the number of names in the real file, not in a batch of copies: the same `handle_wall_contact` has 2 rows there and 2 or 12 in a batch.
+- `handle_wall_contact` (0x449570) stays at 2 rows: not one of 29 sets of options with three versions of the compiler; not inline dot products for one sum or both
+  (768 forms, 19 rows); not loose floats in place of `across` (163 forms in the real file, 14 rows).
+- `rotate_around_y` (0x448e30) stays at 3 rows: the game stores the new x in the place of `v.x`, ours in that of `angle` first. Only the form with x in a local, then z,
+  then x comes this close. In the real file: 780 forms, 449 with `float` and `double` mixed, 177 with helpers and split products, and 16 forms with 0 to 504 names more.
+  Three floats as parameters in place of the vector: 16 rows or more.
+
+## Session 96: `is_behind`, and `DirectInputCreateA` counted as library code
+
+- `DirectInputCreateA` (0x43e1c0) is no longer in the count of spel.dat: it is DINPUT.LIB's code, see session 92. The total went from 1662 to 1661.
+- CONFIRMED (0x408780, byte-identical): `is_behind` matches with an inline `float` helper that keeps the sum of the squares in a `float` local and returns its
+  root, the direction's length before the point's, and the point copied to `q` before the car's position is subtracted, as the function does for `d`.
+- Method: the form with the right helper had been compiled sessions ago and was thrown away, because it had 27 rows against 11 for the wrong one. It was found by
+  comparing only the order of the loads, stores and roots, with the stack slots renumbered (`fst t`, `fstp t`, `fadd t`). Rank by such a fingerprint
+  first, then vary what feeds it.
+- `in_reach` (0x446a10), not matching yet, 14 rows in the source. CONFIRMED (experiment): the plain sum `r1 + radius_b * 1.25f + speeds * 0.5f`, with
+  `r1 = radius_a * 1.25f`, compiles to the constants -1.25 and -0.5 by itself, and to exactly the game's instructions in another order. The negative factors in our
+  source are therefore not needed. The first radius stays on the float stack when `r1` is one expression, and is dropped when the radius has a name of its own first.
+- The order of the integers in `in_reach` comes out right only with something between the lookup of the second mesh and the reading of the radii that ends a basic block.
+  Our `if (mesh == -1) mesh = mesh;` does that. With one such break after both lookups the radius stays on the stack too, but the second radius's index is worked out first
+  (`ebp` is not used). More than 30,000 forms (the larger sets sampled); none has everything at once.
+- `calc_top_speed` (0x40ce10): 3 instructions of another kind are left (the game stores `max_revs`, pops it and loads it again). About 4,500 forms with named coefficients of
+  the torque curve, inline squares and other orders do not give that.
+- `fade_skid` (0x41e1e0): about 5,200 forms with the alpha repeated, clamped by helpers, macros or `?:` stay at the swap of `esi` and `ecx` for the old colour and its alpha.
+- By kind of instruction, `calc_speed` and `handle_car_contact` have all of the game's instructions in the game's order already, with other registers or stack slots.
+  `load_tga` has them all with two out of order.

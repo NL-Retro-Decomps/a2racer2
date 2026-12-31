@@ -159,7 +159,9 @@ def measure(prog, check_cmd):
     named = {v: k for k, v in where.items()}
 
     allf = []
-    for a, n, _ in fl:
+    for a, n, how in fl:
+        if how == 'library':
+            continue
         sub = written_in.get(a) or module_label(mods, a)
         if a in done_map:
             nm, _, ok = done_map[a]
@@ -189,6 +191,7 @@ def main():
     img, fl, done_map, allf, order, al = measure('spel', 'src/check.sh')
     _, _, _, menu_allf, menu_order, menu_al = measure('menu', 'src/menu/check.sh')
 
+    names = {v: k for k, v in M.annotations(SRC, PROG)[0].items()}
     code_start, lib_start = fl[0][0], fl[-1][0] + fl[-1][1]
     tva, text = img.text
     code_end = tva + len(text.rstrip(b'\0'))
@@ -255,6 +258,10 @@ def main():
       'library), `src/spel/` | 0x%06X-0x%06X, %s bytes | %d of %d functions byte-identical (%s), %d near misses, '
       '%d not written yet |' % (code_start, lib_start - 1, num(lib_start - code_start), done, total,
                                 pct(done, total), near, unwritten))
+    for a, n, how in fl:
+        if how == 'library':
+            w('| `%s`, inside the game\'s own code | 0x%06X-0x%06X, %s bytes | library code, linked in; nothing to rewrite, '
+              'not counted |' % (names.get(a, 'fn_%06x' % a), a, a + n - 1, num(n)))
     w('| Visual C++ 5.0 C library (`LIBC.LIB`) | 0x%06X-0x%06X | %d functions, %s bytes, identified byte for byte; '
       'linked from the library, nothing to rewrite |' % (lib_start, lib_end - 1, len(lib), num(lib_bytes)))
     w('| Not identified yet, after the game\'s code | inside 0x%06X-0x%06X '

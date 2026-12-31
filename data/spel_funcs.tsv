@@ -785,7 +785,7 @@
 0x43dd40	240	pad
 0x43de30	800	call,pad
 0x43e150	112	pad
-0x43e1c0	4112	call,pad
+0x43e1c0	4112	library
 0x43f1d0	144	data
 0x43f260	736	data
 0x43f540	32	data
