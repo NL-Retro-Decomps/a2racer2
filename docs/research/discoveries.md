@@ -9988,3 +9988,5 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   Eight orders match, so the original's is not known.
 - Found by running the x87 code of the game and of ours symbolically and comparing what each slot holds. Lesson, for the second time after `calc_speed`: when values are in each
   other's slots, compare the formulas, not the rows. For `handle_wall_contact` (0x449570) the same comparison up to 0x449690 shows no difference in meaning.
+- Tried without success: `handle_wall_contact` (0x449570), 5,600 forms with the vectors declared in other orders, apart from their first value or at the top, and both arms and sums
+  in other spellings. None below 2 rows: at 0x449652 the game loads `n.x` and multiplies by `across.x`, ours the other way round. The declaration order does not turn it here.
