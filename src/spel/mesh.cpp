@@ -692,6 +692,10 @@ extern D3Device d3_device;
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+// Which headers the original had is not known; prepare and on_screen need about as many names as these give.
+#include <ctype.h>
+#include <time.h>
+#include <search.h>
 // GLOBAL: SPEL 0x4ea4b8
 extern Matrix zero;
 inline Matrix operator*(const Matrix &a, const Matrix &b)
@@ -709,9 +713,20 @@ struct Vec4 {
     float &operator[](int i) { return (&x)[i]; }
     float operator[](int i) const { return (&x)[i]; }
     Vec4(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
-    Vec4(const Corner &v) { x = v.x; y = v.y; z = v.z; w = 1; }
 };
 inline Vec4 operator*(const Vec4 &v, const Matrix &m)
+{
+    Vec4 to;
+    for (int j = 0; j < 4; j++) {
+        float sum = 0;
+        for (int k = 0; k < 4; k++)
+            sum += v[k] * m.m[k][j];
+        to[j] = sum;
+    }
+    return to;
+}
+// The same product for prepare: a const vector gives the other order in the multiplication there.
+inline Vec4 transformed(Vec4 &v, const Matrix &m)
 {
     Vec4 to;
     for (int j = 0; j < 4; j++) {
@@ -741,15 +756,7 @@ extern int display_height;
 // GLOBAL: SPEL 0x4ea83c
 extern int zbuffer_on;
 
-inline Corner *corner_of(int type, Vertex *vertices, LVertex *lvertices, int i)
-{
-    if (type == 2)
-        return (Corner *)&lvertices[i];
-    return (Corner *)&vertices[i];
-}
-
 // Works out where the corners are on the screen and which triangles have one there.
-// Not matching yet.
 // FUNCTION: SPEL 0x454ab0
 void c_mesh::prepare()
 {
@@ -762,11 +769,24 @@ void c_mesh::prepare()
     m = projection * m;
     memset(flags, 0, screen_count);
     memset(flags2, 0, screen_count);
-    int i;
+    int i, j;
+    int a, b, c;
     for (i = 0; i < screen_count; i++) {
         unsigned char inside = 1;
-        Vec4 v(*corner_of(type, vertices, lvertices, i));
-        Vec4 to = v * m;
+        Vec4 v;
+        if (type == 2) {
+            v.x = lvertices[i].x;
+            v.y = lvertices[i].y;
+            v.z = lvertices[i].z;
+            v.w = 1;
+        } else {
+            v.x = vertices[i].x;
+            v.y = vertices[i].y;
+            v.z = vertices[i].z;
+            v.w = 1;
+        }
+        Vec4 to;
+        to = transformed(v, m);
         v = to;
         float scale = half_width / v.w;
         screen[i].x = v.x * scale + half_width;
@@ -804,7 +824,6 @@ void c_mesh::prepare()
     if (zbuffer_on) {
         int at = 0;
         for (i = 0; i < n; i++) {
-            int a, b, c;
             a = indices[i * 3];
             b = indices[i * 3 + 1];
             c = indices[i * 3 + 2];
@@ -817,11 +836,11 @@ void c_mesh::prepare()
         drawn_count = at;
     } else {
         int count = 0;
-        SortedTriangle *list = (SortedTriangle *)malloc(n * sizeof(SortedTriangle));
-        for (i = 0; i < n; i++) {
-            int a = indices[i * 3];
-            int b = indices[i * 3 + 1];
-            int c = indices[i * 3 + 2];
+        SortedTriangle *list = new SortedTriangle[n];
+        for (j = 0; j < n; j++) {
+            a = indices[j * 3];
+            b = indices[j * 3 + 1];
+            c = indices[j * 3 + 2];
             if (flags[a] + flags[b] + flags[c]) {
                 list[count].a = a;
                 list[count].b = b;
@@ -832,13 +851,13 @@ void c_mesh::prepare()
         }
         qsort(list, count, sizeof(SortedTriangle), compare_keys);
         int at = 0;
-        for (i = 0; i < count; i++) {
-            drawn[at++] = list[i].a;
-            drawn[at++] = list[i].b;
-            drawn[at++] = list[i].c;
+        for (j = 0; j < count; j++) {
+            drawn[at++] = list[j].a;
+            drawn[at++] = list[j].b;
+            drawn[at++] = list[j].c;
         }
         drawn_count = at;
-        free(list);
+        delete[] list;
     }
 }
 

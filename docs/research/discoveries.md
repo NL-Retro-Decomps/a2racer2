@@ -9909,7 +9909,7 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   every order of the four values, the length and the velocity (480), and all even numbers of names from 0 to 510 before the function.
 - Scores of this function from a batch of copies are not to be trusted, also not for the kind of instruction: a form with 3 of another kind there had none in the real file.
 
-## Session 99: both `load_font`s match; the grinder on `drive_player_2`; `handle_special_animation`
+## Session 99: both `load_font`s and `c_mesh::prepare` match; the grinder on `drive_player_2`; `handle_special_animation`
 
 - `drive_player_2` (0x40cfd0): one hour of `grind run` on this computer from the 6-row form (the yaw accessor), 23,786 tries, nothing below 6 rows.
 - `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed. About 11,000 more forms, none below 8: inline helpers for drawing and for the middle, fields in place of
@@ -9921,3 +9921,15 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   (`case 4: { for (int y = 0; ...`), not one `y` for the function. In spel.dat also `key.low = key.high = ...` in each case, and four separate shorts, no block.
 - CONFIRMED (experiment): sharing or splitting a variable that is kept in memory changes the places of all others, also of those it has nothing to do with.
   Dead uses, accessors, unused locals and declarations elsewhere (about 5,000 forms) did not. So with only stack slots wrong, try one variable per scope first.
+
+### `c_mesh::prepare` matches
+
+- `c_mesh::prepare` (0x454ab0), 36 rows to a match. CONFIRMED (byte-identical):
+  - x, y, z and w are set one by one in each branch (`if (type == 2) { v.x = lvertices[i].x; ...`). The compiler joins the equal ends of the branches, all but the pointer. This
+    also puts `v` and `to` in the game's places.
+  - `a`, `b` and `c` are shared by the loops with and without a z-buffer, and the second one has a counter of its own.
+  - The list comes from `new` and goes with `delete[]` (0x470340, 0x470230), not `malloc` and `free`.
+- The product takes `v` by a reference that is not const here, but `on_screen` (0x456310) matches only with a const one. So there are two of them in the source; whether the original
+  had two is SPECULATIVE.
+- It needs about 90 names more before it. `<ctype.h>`, `<time.h>` and `<search.h>` give them, and so do other sets: which headers the original had is not known.
+- Lesson: when a branch and its join do not fit, write the work out in each branch, and check the calls' targets when all bytes are equal and there is still no match.
