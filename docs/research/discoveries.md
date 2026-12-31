@@ -9967,3 +9967,15 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `rotate_around_y` (0x448e30): 5,376 forms with copies and used-again variables at 0 to 3 names more, 3,240 with other number types and helpers; none below 3 rows.
 - `handle_wall_contact` (0x449570): 600 forms in the real file with `-r.z` or `c->normal.x` in the arm; none below 2 rows.
 - `calc_top_speed` (0x40ce10): 9,000 orders of the five values read after the loop, with named squares and quotients; none below 12 rows.
+
+### `calc_top_speed`: what is left, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows. CONFIRMED (0x40ce8c to 0x40cec8): after the loop the game loads `ratio`, `final_ratio`, `max_revs` and `radius` in that order, stores
+  `max_revs`, pops it and loads it again. Ours loads `ratio` third and keeps `max_revs` with `fst`. The rest of the function is equal, so the formulas are right (STRONGLY SUPPORTED).
+- Where a tuning value is read in the source makes no difference by itself: the compiler moves the read into the value's first use.
+- CONFIRMED (96 compiles of the same source): the result depends on the number of names before the function, with a period of 16. It gives 12, 16 or 20 rows. Row counts of copies in
+  one file cannot be compared for this function; compare which instructions occur instead.
+- Close, but not it: when `max_revs` and `efficiency` are one variable, `radius` gets the store and reload that `max_revs` needs. `torque / max_revs * (k * 2.0f)` with the
+  squares in a `double` gives the game's first four loads, but then other products change.
+- Tried without success, about 33,000 forms: statement orders, copies, inline functions, a variable used again for a later value, the gear loop as an inline function, named products
+  as `float` or `double`. 9,500 of them also at four other numbers of names. The local grinder: 11,363 tries, no gain.
