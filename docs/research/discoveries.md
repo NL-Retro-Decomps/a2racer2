@@ -9909,8 +9909,15 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   every order of the four values, the length and the velocity (480), and all even numbers of names from 0 to 510 before the function.
 - Scores of this function from a batch of copies are not to be trusted, also not for the kind of instruction: a form with 3 of another kind there had none in the real file.
 
-## Session 99: the grinder on `drive_player_2`, and `handle_special_animation`; no new match
+## Session 99: both `load_font`s match; the grinder on `drive_player_2`; `handle_special_animation`
 
 - `drive_player_2` (0x40cfd0): one hour of `grind run` on this computer from the 6-row form (the yaw accessor), 23,786 tries, nothing below 6 rows.
 - `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed. About 11,000 more forms, none below 8: inline helpers for drawing and for the middle, fields in place of
   locals in every order of declaration and with `midx` at every place, and all variables declared at the top in every order.
+
+### Both `load_font`s match
+
+- `load_font` in menu.dat (0x40eec0, 20 rows to a match) and in spel.dat (0x46a2d0, 19 rows to a match). The missing thing was the row counter: each colour mode has its own
+  (`case 4: { for (int y = 0; ...`), not one `y` for the function. In spel.dat also `key.low = key.high = ...` in each case, and four separate shorts, no block.
+- CONFIRMED (experiment): sharing or splitting a variable that is kept in memory changes the places of all others, also of those it has nothing to do with.
+  Dead uses, accessors, unused locals and declarations elsewhere (about 5,000 forms) did not. So with only stack slots wrong, try one variable per scope first.

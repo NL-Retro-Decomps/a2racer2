@@ -79,10 +79,9 @@ const char *dd_error(long result);
 int load_font(Font *font)
 {
     GlyphEntry entries[256];
-    unsigned long colour;
     long pitch;
-    struct { short n7c, n78, n70, n74; } n;
-    int i, x, y;
+    short n70, n74, n78, n7c;
+    int i, x;
     Font *old = get_font();
     trace("Load_new_ascii_set(%s) \n", font->name);
     FILE *file = open_resource(font->name);
@@ -101,14 +100,14 @@ int load_font(Font *font)
     if (largest < 0 || which < 0)
         return 1000;
     trace("\tLargest buffer size of character set found, %d of char %d.\n", largest, which);
-    fread(&n.n70, 1, 2, file);
-    fread(&n.n74, 1, 2, file);
-    fread(&n.n78, 1, 2, file);
-    fread(&n.n7c, 1, 2, file);
-    font->f70 = n.n70;
-    font->f74 = n.n74;
-    font->f78 = n.n78;
-    font->f7c = n.n7c;
+    fread(&n70, 1, 2, file);
+    fread(&n74, 1, 2, file);
+    fread(&n78, 1, 2, file);
+    fread(&n7c, 1, 2, file);
+    font->f70 = n70;
+    font->f74 = n74;
+    font->f78 = n78;
+    font->f7c = n7c;
     font->f6c = 3;
     font->count = 256;
     font->width = entries[which].width;
@@ -135,27 +134,25 @@ int load_font(Font *font)
             current_font->glyphs[i].image->surface = create_surface(current_font->glyphs[i].image->width, current_font->glyphs[i].image->height);
             if (!current_font->glyphs[i].image->surface)
                 return 2000;
+            FontColourKey key;
             switch (f_4eacbc) {
             default:
-                colour = palette_color(key_colour, 8);
+                key.low = key.high = palette_color(key_colour, 8);
                 break;
             case 4:
-                colour = palette_color(f_4eac14, 24);
+                key.low = key.high = palette_color(f_4eac14, 24);
                 break;
             case 0:
-                colour = key_colour;
+                key.low = key.high = key_colour;
                 break;
             }
-            FontColourKey key;
-            key.high = colour;
-            key.low = colour;
             long result = current_font->glyphs[i].image->surface->lpVtbl->SetColorKey(current_font->glyphs[i].image->surface, 8, &key);
             if (result)
                 fatal_error(" %s(%d) : failed to set color key(%s)\n", ASCII, 1059, dd_error(result));
             unsigned char *data = (unsigned char *)lock_glyph(i, &pitch);
             switch (f_4eacbc) {
-            case 4:
-                for (y = 0; y < current_font->glyphs[i].image->height; y++) {
+            case 4: {
+                for (int y = 0; y < current_font->glyphs[i].image->height; y++) {
                     unsigned short *to = (unsigned short *)data;
                     for (x = 0; x < current_font->glyphs[i].image->width; x++) {
                         unsigned char b, g, r;
@@ -167,8 +164,9 @@ int load_font(Font *font)
                     data += pitch;
                 }
                 break;
-            case 1:
-                for (y = 0; y < current_font->glyphs[i].image->height; y++) {
+            }
+            case 1: {
+                for (int y = 0; y < current_font->glyphs[i].image->height; y++) {
                     unsigned short *to = (unsigned short *)data;
                     for (x = 0; x < current_font->glyphs[i].image->width; x++) {
                         unsigned char c;
@@ -178,8 +176,9 @@ int load_font(Font *font)
                     data += pitch;
                 }
                 break;
-            case 2:
-                for (y = 0; y < current_font->glyphs[i].image->height; y++) {
+            }
+            case 2: {
+                for (int y = 0; y < current_font->glyphs[i].image->height; y++) {
                     unsigned char *to = data;
                     for (x = 0; x < current_font->glyphs[i].image->width; x++) {
                         unsigned char c;
@@ -190,12 +189,14 @@ int load_font(Font *font)
                     data += pitch;
                 }
                 break;
-            case 0:
-                for (y = 0; y < current_font->glyphs[i].image->height; y++) {
+            }
+            case 0: {
+                for (int y = 0; y < current_font->glyphs[i].image->height; y++) {
                     fread(data, 1, current_font->glyphs[i].image->width, file);
                     data += pitch;
                 }
                 break;
+            }
             }
             unlock_glyph(i, data);
             trace("\t\tData read to surface %d (%d,%d)\n", i, current_font->glyphs[i].image->width, current_font->glyphs[i].image->height);

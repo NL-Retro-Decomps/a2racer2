@@ -172,7 +172,7 @@ int load_font(Font *font)
     unsigned char avail[256];
     long pitch;
     short w, h, c1, c2;
-    int i, x, y;
+    int i, x;
     Font *old;
     void *skip_buf;
     FontColourKey key;
@@ -245,8 +245,8 @@ int load_font(Font *font)
             trace("Reading data to surface %d (%d,%d)\n", i, current_font->glyphs[i].image->width, current_font->glyphs[i].image->height);
             unsigned char *data = (unsigned char *)lock_glyph(i, &pitch);
             switch (bpp_mode) {
-            case 4:
-                for (y = 0; y < font->height; y++) {
+            case 4: {
+                for (int y = 0; y < font->height; y++) {
                     unsigned short *to = (unsigned short *)data;
                     for (x = 0; x < font->width; x++) {
                         unsigned char b, g, r;
@@ -258,8 +258,9 @@ int load_font(Font *font)
                     data += pitch;
                 }
                 break;
-            case 1:
-                for (y = 0; y < font->height; y++) {
+            }
+            case 1: {
+                for (int y = 0; y < font->height; y++) {
                     unsigned short *to = (unsigned short *)data;
                     for (x = 0; x < font->width; x++) {
                         unsigned char c;
@@ -269,8 +270,9 @@ int load_font(Font *font)
                     data += pitch;
                 }
                 break;
-            case 2:
-                for (y = 0; y < font->height; y++) {
+            }
+            case 2: {
+                for (int y = 0; y < font->height; y++) {
                     unsigned char *to = data;
                     for (x = 0; x < font->width; x++) {
                         unsigned char c;
@@ -281,12 +283,14 @@ int load_font(Font *font)
                     data += pitch;
                 }
                 break;
-            case 0:
-                for (y = 0; y < font->height; y++) {
+            }
+            case 0: {
+                for (int y = 0; y < font->height; y++) {
                     fread(data, 1, font->width, file);
                     data += pitch;
                 }
                 break;
+            }
             }
             unlock_glyph(i, data);
             if (ferror(file))
