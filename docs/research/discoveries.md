@@ -3158,6 +3158,7 @@ deceleration**.
     desired = min(desired, ai_max_speed_allowed)
     if desired > current:  new = current + accel * frame_time;  cap at ai[+0x5c] * preferred
     if desired < current:  new = current - decel * frame_time;  floor 0
+    (corrected in session 99: that last line only while current > 0, else new = desired)
 
 - `ai_chosen_speed` (ai+0x1c) is set to `bh_preferred_speed` at creation
   (0x4069da). `|cross|` is the sine of the angle between the object's forward
@@ -9909,9 +9910,10 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   every order of the four values, the length and the velocity (480), and all even numbers of names from 0 to 510 before the function.
 - Scores of this function from a batch of copies are not to be trusted, also not for the kind of instruction: a form with 3 of another kind there had none in the real file.
 
-## Session 99: both `load_font`s and `c_mesh::prepare` match; the grinder on `drive_player_2`; `handle_special_animation`
+## Session 99: both `load_font`s, `c_mesh::prepare` and `calc_speed` match; the grinder on `drive_player_2`; `handle_special_animation`
 
-- `drive_player_2` (0x40cfd0): one hour of `grind run` on this computer from the 6-row form (the yaw accessor), 23,786 tries, nothing below 6 rows.
+- `grind run` on this computer, one hour each, no improvement: `drive_player_2` (0x40cfd0) from two different 6-row forms (23,786 and 26,733 tries), `in_reach` (0x446a10, 33,497
+  tries) and `handle_special_animation` (31,147 tries).
 - `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed. About 11,000 more forms, none below 8: inline helpers for drawing and for the middle, fields in place of
   locals in every order of declaration and with `midx` at every place, and all variables declared at the top in every order.
 
@@ -9933,3 +9935,11 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   had two is SPECULATIVE.
 - It needs about 90 names more before it. `<ctype.h>`, `<time.h>` and `<search.h>` give them, and so do other sets: which headers the original had is not known.
 - Lesson: when a branch and its join do not fit, write the work out in each branch, and check the calls' targets when all bytes are equal and there is still no match.
+
+### `calc_speed` matches, and it had a wrong variable
+
+- `calc_speed` (0x407140), 29 rows to a match. CONFIRMED (byte-identical):
+  - At 0x4074d4 the game tests `l_current_speed > 0`, not the desired speed: it brakes only while the car moves, and a car that stands still gets the desired speed at once.
+  - The return value is `l_current_speed` itself (`l_current_speed = l_new_speed - l_current_speed`), and what both traces print is a double with the old speed.
+- The wrong variable was not among the 29 rows. Ours had two variables in each other's place on the stack, so the wrong one was read from the right address.
+- Lesson: when places or registers are swapped, a row that does NOT differ is suspect. If all uses of two variables differ but one, that one probably reads the wrong variable.
