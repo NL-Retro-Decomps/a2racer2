@@ -353,18 +353,21 @@ void init_race_3d()
         if (d3_device_interface->GetCaps(&hw, &sw)) {
             trace("Can't get alpha caps: alpha blending disabled.\n");
             f_4d9b18 = 0;
-            return;
+            goto no_caps;
         }
         if (!hw.source_blends && !hw.dest_blends) {
             trace("No source or destination alpha blending supported.\n");
             f_4d9b18 = 0;
-            return;
+            goto no_blending;
         }
         alpha_source_caps = hw.source_blends;
         alpha_dest_caps = hw.dest_blends;
         trace("Alpha blending supported.\n");
         list_blend_modes();
     }
+    // Two labels: with one, or with return, the compiler joins the two exits.
+no_caps:
+no_blending:;
 }
 
 // A mesh of lib3d.h, as far as it is used here.

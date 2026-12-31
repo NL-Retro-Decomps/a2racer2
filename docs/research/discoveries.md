@@ -3158,6 +3158,7 @@ deceleration**.
     desired = min(desired, ai_max_speed_allowed)
     if desired > current:  new = current + accel * frame_time;  cap at ai[+0x5c] * preferred
     if desired < current:  new = current - decel * frame_time;  floor 0
+    (corrected in session 99: that last line only while current > 0, else new = desired)
 
 - `ai_chosen_speed` (ai+0x1c) is set to `bh_preferred_speed` at creation
   (0x4069da). `|cross|` is the sine of the angle between the object's forward
@@ -9884,3 +9885,97 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `fade_skid` (0x41e1e0): about 5,200 forms with the alpha repeated, clamped by helpers, macros or `?:` stay at the swap of `esi` and `ecx` for the old colour and its alpha.
 - By kind of instruction, `calc_speed` and `handle_car_contact` have all of the game's instructions in the game's order already, with other registers or stack slots.
   `load_tga` has them all with two out of order.
+
+## Session 97: `in_reach`, 14 to 11 rows, no match
+
+- `in_reach` (0x446a10): the plain sum is in the source now, 11 rows. What is left is one thing: the game keeps `radius_a * 1.25f` on the float stack until after the
+  comparison (`fsubr st(2)`, then `fstp st(0)` at 0x446b54), ours uses it up in the sum (`fsubp`).
+- CONFIRMED (experiment): every placement of up to three breaks between basic blocks in twelve orders of its statements (2,035 forms). One break after the first radius is read
+  and before it is used gives the game's integers and loads (11 rows). The radius stays on the stack only when it is read and multiplied in the same block;
+  then the second index is worked out first, or the second lookup comes too late. No placement gives both.
+- Also without success, about 17,000 forms: radii passed as inline parameters or by reference, the square as a macro that writes its argument twice, 20 ways to write the
+  mesh lookup, later uses of the radius that do nothing, other types for it. The number of names before the function (0 to 504, in steps of 12) makes no difference.
+
+## Session 98: `drive_player_2`, no new match
+
+- `drive_player_2` (0x40cfd0), 8 rows in the source, not changed. All of the game's instructions are there. With the yaw rate through an accessor that copies it (6 rows), only
+  three stores stand elsewhere: `[esp+0x28]`, `[esp+0x80]` and `[esp+0x14]`.
+- CONFIRMED (experiment in the real file): that accessor together with two or three unused locals in `drive_player_2` keeps the matches of `drive_along` and `fn_40ff90`, which the
+  accessor alone breaks. That gives 7 rows: another `fxch` (0x40d32f) then differs. LIKELY the original has more names here than ours. Not in the source: the
+  names are made up and gain one row.
+- From the calls' arguments: `[esp+0x24]` is `front_slip`, `[esp+0x28]` is `rear_slip`, `[esp+0x8c]` is `front_v` and `[esp+0x20]` is `rear_v`; the game clears them in this order.
+  In ours the value that is cleared first always gets 0x28, whatever the order of the declarations. So clearing `front_slip` first (34 rows) is not the answer.
+- The length has to come after at least one of these four is cleared; right after the vectors, the compiler does not store the two lengths separately (69 rows).
+- Without effect on the three stores: the place of the half lengths (280 forms), 11 ways to copy the velocity with the yaw rate and the timer's call in other places (528),
+  every order of the four values, the length and the velocity (480), and all even numbers of names from 0 to 510 before the function.
+- Scores of this function from a batch of copies are not to be trusted, also not for the kind of instruction: a form with 3 of another kind there had none in the real file.
+
+## Session 99: both `load_font`s, `c_mesh::prepare`, `calc_speed` and `init_race_3d` match; the grinder on `drive_player_2`; `handle_special_animation`
+
+- `grind run` on this computer, one hour each, no improvement: `drive_player_2` (0x40cfd0) from two different 6-row forms (23,786 and 26,733 tries), `in_reach` (0x446a10, 33,497
+  tries) and `handle_special_animation` (31,147 tries).
+- `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed. About 11,000 more forms, none below 8: inline helpers for drawing and for the middle, fields in place of
+  locals in every order of declaration and with `midx` at every place, and all variables declared at the top in every order.
+
+### Both `load_font`s match
+
+- `load_font` in menu.dat (0x40eec0, 20 rows to a match) and in spel.dat (0x46a2d0, 19 rows to a match). The missing thing was the row counter: each colour mode has its own
+  (`case 4: { for (int y = 0; ...`), not one `y` for the function. In spel.dat also `key.low = key.high = ...` in each case, and four separate shorts, no block.
+- CONFIRMED (experiment): sharing or splitting a variable that is kept in memory changes the places of all others, also of those it has nothing to do with.
+  Dead uses, accessors, unused locals and declarations elsewhere (about 5,000 forms) did not. So with only stack slots wrong, try one variable per scope first.
+
+### `c_mesh::prepare` matches
+
+- `c_mesh::prepare` (0x454ab0), 36 rows to a match. CONFIRMED (byte-identical):
+  - x, y, z and w are set one by one in each branch (`if (type == 2) { v.x = lvertices[i].x; ...`). The compiler joins the equal ends of the branches, all but the pointer. This
+    also puts `v` and `to` in the game's places.
+  - `a`, `b` and `c` are shared by the loops with and without a z-buffer, and the second one has a counter of its own.
+  - The list comes from `new` and goes with `delete[]` (0x470340, 0x470230), not `malloc` and `free`.
+- The product takes `v` by a reference that is not const here, but `on_screen` (0x456310) matches only with a const one. So there are two of them in the source; whether the original
+  had two is SPECULATIVE.
+- It needs about 90 names more before it. `<ctype.h>`, `<time.h>` and `<search.h>` give them, and so do other sets: which headers the original had is not known.
+- Lesson: when a branch and its join do not fit, write the work out in each branch, and check the calls' targets when all bytes are equal and there is still no match.
+
+### `calc_speed` matches, and it had a wrong variable
+
+- `calc_speed` (0x407140), 29 rows to a match. CONFIRMED (byte-identical):
+  - At 0x4074d4 the game tests `l_current_speed > 0`, not the desired speed: it brakes only while the car moves, and a car that stands still gets the desired speed at once.
+  - The return value is `l_current_speed` itself (`l_current_speed = l_new_speed - l_current_speed`), and what both traces print is a double with the old speed.
+- The wrong variable was not among the 29 rows. Ours had two variables in each other's place on the stack, so the wrong one was read from the right address.
+- Lesson: when places or registers are swapped, a row that does NOT differ is suspect. If all uses of two variables differ but one, that one probably reads the wrong variable.
+
+### `init_race_3d` matches: two exits that stay apart
+
+- `init_race_3d` (0x4234e0), 6 rows to a match. CONFIRMED (byte-identical): the two equal error exits stay apart when each has a `goto` to a label of its own, also when both
+  labels are at the same place, the end of the function. Of 3,846 forms (`return`, `goto`, `break`, `continue`, `else` chains, loops, inline functions) only those with two labels
+  match; two `return`s, one shared label, or a `goto` and a `return` are joined. That the original had `goto`s is LIKELY, not proven.
+
+### `load_tga` matches: a third pointer
+
+- `load_tga` (0x4636d0), 14 rows to a match. CONFIRMED (byte-identical): the lock's result goes into a pointer of its own, `data` and `start` are copied from it, and it is set to
+  `data` again at the head of each row (`line = data; to = line + row * pitch`). `data = start` stays at the end of the row, without a test for an empty row.
+- The game skips the reload at 0x4639e8 when a row is empty. That is the compiler's work: `if (w > 0) { ...; data = start; }` gives the reload too, but over 2,000 forms with it keep
+  `ebx` and `ebp` swapped.
+- The names, and which of the three pointers the original set again, are SPECULATIVE: 50 of 4,300 forms with three pointers match, in several arrangements.
+- Lesson: when a value is kept in a register and on the stack at once, try one more copy of it, set again in the loop.
+
+### Tried without success
+
+- `handle_special_animation` (menu.dat 0x40bc20): 6,120 forms that use a variable again for another value; none below 8 rows.
+- `fade_skid` (0x41e1e0): about 24,600 forms with colour, alpha, step and sum shared or split, the new colour written out at both stores, the alpha as a bit field, and helpers that
+  return the colour. Two results only: `alpha` takes the sum (7 rows), or the sum is in `eax` as in the game, but the old colour and its alpha swap `esi` and `ecx` (9 rows).
+- `rotate_around_y` (0x448e30): 5,376 forms with copies and used-again variables at 0 to 3 names more, 3,240 with other number types and helpers; none below 3 rows.
+- `handle_wall_contact` (0x449570): 600 forms in the real file with `-r.z` or `c->normal.x` in the arm; none below 2 rows.
+- `calc_top_speed` (0x40ce10): 9,000 orders of the five values read after the loop, with named squares and quotients; none below 12 rows.
+
+### `calc_top_speed`: what is left, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows. CONFIRMED (0x40ce8c to 0x40cec8): after the loop the game loads `ratio`, `final_ratio`, `max_revs` and `radius` in that order, stores
+  `max_revs`, pops it and loads it again. Ours loads `ratio` third and keeps `max_revs` with `fst`. The rest of the function is equal, so the formulas are right (STRONGLY SUPPORTED).
+- Where a tuning value is read in the source makes no difference by itself: the compiler moves the read into the value's first use.
+- CONFIRMED (96 compiles of the same source): the result depends on the number of names before the function, with a period of 16. It gives 12, 16 or 20 rows. Row counts of copies in
+  one file cannot be compared for this function; compare which instructions occur instead.
+- Close, but not it: when `max_revs` and `efficiency` are one variable, `radius` gets the store and reload that `max_revs` needs. `torque / max_revs * (k * 2.0f)` with the
+  squares in a `double` gives the game's first four loads, but then other products change.
+- Tried without success, about 33,000 forms: statement orders, copies, inline functions, a variable used again for a later value, the gear loop as an inline function, named products
+  as `float` or `double`. 9,500 of them also at four other numbers of names. The local grinder: 11,363 tries, no gain.

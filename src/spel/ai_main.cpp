@@ -246,14 +246,16 @@ float yaw_rate_to(int object, int waypoint, int ai)
 
 // The change of the car's speed in this frame: towards its chosen speed, less in a corner (by
 // the sine of the angle to p_target_wp). The names are the game's own.
-// Not matching yet: l_current_speed and the cross product have each other's place on the stack.
+// At the end l_current_speed holds the change; the old speed is kept as a double for the trace.
+// A car that has to slow down but stands still gets its desired speed at once.
 // FUNCTION: SPEL 0x407140
 float calc_speed(int p_target_wp, int p_ai_index, int p_object)
 {
     trace("\nSTART --> calc_speed()\n");
     trace("p_object = %d, p_target_wp = %d, p_ai_index = %d.\n", p_object, p_target_wp, p_ai_index);
     float l_current_speed = vehicles[p_object].speed;
-    trace("l_current_speed = %f.\n", l_current_speed);
+    double l_old_speed = l_current_speed;
+    trace("l_current_speed = %f.\n", l_old_speed);
     int l_object3d = vehicles[p_object].d3d;
     trace("object3d index = %d.\n", l_object3d);
     int l_behavior = ai_instances[p_ai_index].behaviour;
@@ -292,7 +294,7 @@ float calc_speed(int p_target_wp, int p_ai_index, int p_object)
                 trace("Setting speed to top-speed.\n");
                 l_new_speed = ai_skill(p_ai_index) * bh_top_speed(l_behavior);
             }
-        } else if (l_desired_speed > 0) {
+        } else if (l_current_speed > 0) {
             trace("Braking, deceleration = %f.\n", ai_behaviours[l_behavior].deceleration);
             l_new_speed = l_current_speed - ai_behaviours[l_behavior].deceleration * game_timer.get_dt();
             if (l_new_speed < 0) {
@@ -303,10 +305,10 @@ float calc_speed(int p_target_wp, int p_ai_index, int p_object)
             l_new_speed = l_desired_speed;
     } else
         l_new_speed = l_desired_speed;
-    float l_return = l_new_speed - l_current_speed;
-    trace("l_new_speed = %f, l_current_speed = %f.\nReturn-value = %f.\n", l_new_speed, l_current_speed, l_return);
+    l_current_speed = l_new_speed - l_current_speed;
+    trace("l_new_speed = %f, l_current_speed = %f.\nReturn-value = %f.\n", l_new_speed, l_old_speed, l_current_speed);
     trace("FINISH -> calc_speed()\n");
-    return l_return;
+    return l_current_speed;
 }
 
 // The waypoint after wp; at the end of a lane one beside it, else wp itself. It never writes
