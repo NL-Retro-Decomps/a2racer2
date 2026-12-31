@@ -9999,3 +9999,13 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - Where the two lengths are read and added up hardly matters: 661 placements among the vectors and the four values give 12 results, the best 8 rows.
 - Tried without success, each form compiled alone at its real place, 2,565 in all: the above, later variables cleared at the top (751), chained assignments and vectors made from one
   number (676). With the yaw rate through an accessor the best stays 6 rows.
+
+### `in_reach`: the float part solved in a test form, no match
+
+- `in_reach` (0x446a10) stays at 11 rows in the source, not changed. Run symbolically, the game and ours compute the same reach and distance, so no wrong variable or sign (STRONGLY SUPPORTED).
+- CONFIRMED (experiment): `own` stays on the float stack to the end when it is copied and the copy is changed: `float own = radius_a * 1.25f; … float r = own; r += radius_b * 1.25f + speeds * 0.5f;`.
+  Everything from 0x446b1f to the end is then equal, without the `if` that does nothing. It has 20 rows: the compiler moves the lookup of the second mesh to where it is used, and reads the first
+  radius before it; the game does both lookups first.
+- With that form it makes no difference in which order the statements stand (6,802 forms), how the mesh is looked up (temporaries, references, two steps, helpers: about 19,000), or which options or
+  service pack are used (144 sets, none below 20). The `if` on `mesh_b`, which puts the integers right in our source, breaks the float part here. About 79,000 forms in all.
+- In matching code a value is dropped after the comparison (`fstp st(0)`) when it is used twice: squared (`ai_target_caught`), or the same call written twice (`tumble_object`).
