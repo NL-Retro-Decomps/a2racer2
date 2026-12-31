@@ -60,17 +60,16 @@ inline D3DVECTOR &operator*=(D3DVECTOR &v, float s)
 }
 
 // Throws two vehicles apart: an impulse along the normal, at the point where they hit.
-// Not matching yet.
 // FUNCTION: SPEL 0x448eb0
 void handle_car_contact(Contact *c)
 {
     int a = c->a;
     int b = c->b;
-    D3DVECTOR across_a, across_b;
     int heading_a = (int)body_of(a).yaw;
     int heading_b = (int)body_of(b).yaw;
     c->point *= 0.1f;
-    D3DVECTOR n, ra, va, vb, rb, ua;
+    D3DVECTOR across_a, across_b;
+    D3DVECTOR ra, rb, va, vb, ua, n;
     n = rotate_around_y(c->normal, heading_a);
     ra = rotate_around_y(c->point, heading_a);
     va = rotate_around_y(velocity_of(a), heading_a);
@@ -86,7 +85,7 @@ void handle_car_contact(Contact *c)
     vb = vb + across_b * yaw_rate_of(b);
     float arm_a = n.x * across_a.x + n.z * across_a.z + n.y * across_a.y;
     float arm_b = n.x * across_b.x + n.z * across_b.z + n.y * across_b.y;
-    va = vb - ua;
+    va = ua - vb;
     float into = DotProduct(va, n);
     float bounce = (((restitution_of(b)) + restitution_of(a)) * 0.5f);
     float mass = inverse_mass_of(a) + inverse_mass_of(b);

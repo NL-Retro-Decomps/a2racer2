@@ -9979,3 +9979,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   squares in a `double` gives the game's first four loads, but then other products change.
 - Tried without success, about 33,000 forms: statement orders, copies, inline functions, a variable used again for a later value, the gear loop as an inline function, named products
   as `float` or `double`. 9,500 of them also at four other numbers of names. The local grinder: 11,363 tries, no gain.
+
+### `handle_car_contact` matches, and it had the wrong sign
+
+- `handle_car_contact` (0x448eb0), 16 rows to a match. CONFIRMED (byte-identical): the speed of the impact is that of car a less that of car b (`va = ua - vb`), at 0x44919f to
+  0x4491db. Ours had `vb - ua`. The two sums stood in each other's stack slots, so the subtraction itself was not among the differing rows.
+- The last pair, `n.z * across_a.z` with its factors swapped, follows the order of the declarations: `n` has to come after `ra`, and `across_a` and `across_b` right before them.
+  Eight orders match, so the original's is not known.
+- Found by running the x87 code of the game and of ours symbolically and comparing what each slot holds. Lesson, for the second time after `calc_speed`: when values are in each
+  other's slots, compare the formulas, not the rows. For `handle_wall_contact` (0x449570) the same comparison up to 0x449690 shows no difference in meaning.
