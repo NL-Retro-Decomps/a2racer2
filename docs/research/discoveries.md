@@ -9894,3 +9894,17 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   then the second index is worked out first, or the second lookup comes too late. No placement gives both.
 - Also without success, about 17,000 forms: radii passed as inline parameters or by reference, the square as a macro that writes its argument twice, 20 ways to write the
   mesh lookup, later uses of the radius that do nothing, other types for it. The number of names before the function (0 to 504, in steps of 12) makes no difference.
+
+## Session 98: `drive_player_2`, no new match
+
+- `drive_player_2` (0x40cfd0), 8 rows in the source, not changed. All of the game's instructions are there. With the yaw rate through an accessor that copies it (6 rows), only
+  three stores stand elsewhere: `[esp+0x28]`, `[esp+0x80]` and `[esp+0x14]`.
+- CONFIRMED (experiment in the real file): that accessor together with two or three unused locals in `drive_player_2` keeps the matches of `drive_along` and `fn_40ff90`, which the
+  accessor alone breaks. That gives 7 rows: another `fxch` (0x40d32f) then differs. LIKELY the original has more names here than ours. Not in the source: the
+  names are made up and gain one row.
+- From the calls' arguments: `[esp+0x24]` is `front_slip`, `[esp+0x28]` is `rear_slip`, `[esp+0x8c]` is `front_v` and `[esp+0x20]` is `rear_v`; the game clears them in this order.
+  In ours the value that is cleared first always gets 0x28, whatever the order of the declarations. So clearing `front_slip` first (34 rows) is not the answer.
+- The length has to come after at least one of these four is cleared; right after the vectors, the compiler does not store the two lengths separately (69 rows).
+- Without effect on the three stores: the place of the half lengths (280 forms), 11 ways to copy the velocity with the yaw rate and the timer's call in other places (528),
+  every order of the four values, the length and the velocity (480), and all even numbers of names from 0 to 510 before the function.
+- Scores of this function from a batch of copies are not to be trusted, also not for the kind of instruction: a form with 3 of another kind there had none in the real file.
