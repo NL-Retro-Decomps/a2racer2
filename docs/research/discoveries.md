@@ -9864,3 +9864,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `rotate_around_y` (0x448e30) stays at 3 rows: the game stores the new x in the place of `v.x`, ours in that of `angle` first. Only the form with x in a local, then z,
   then x comes this close. In the real file: 780 forms, 449 with `float` and `double` mixed, 177 with helpers and split products, and 16 forms with 0 to 504 names more.
   Three floats as parameters in place of the vector: 16 rows or more.
+
+## Session 96: `is_behind`, and `DirectInputCreateA` counted as library code
+
+- `DirectInputCreateA` (0x43e1c0) is no longer in the count of spel.dat: it is DINPUT.LIB's code, see session 91. The total went from 1662 to 1661.
+- CONFIRMED (0x408780, byte-identical): `is_behind` matches with an inline `float` helper that keeps the sum of the squares in a `float` local and returns its
+  root, the direction's length before the point's, and the point copied to `q` before the car's position is subtracted, as the function does for `d`.
+- Method: the form with the right helper had been compiled sessions ago and was thrown away, because it had 27 rows against 11 for the wrong one. It was found by
+  comparing only the order of the loads, stores and roots, with the stack slots renumbered (`fst t`, `fstp t`, `fadd t`). Rank by such a fingerprint
+  first, then vary what feeds it.
