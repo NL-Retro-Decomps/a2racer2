@@ -10009,3 +10009,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - With that form it makes no difference in which order the statements stand (6,802 forms), how the mesh is looked up (temporaries, references, two steps, helpers: about 19,000), or which options or
   service pack are used (144 sets, none below 20). The `if` on `mesh_b`, which puts the integers right in our source, breaks the float part here. About 79,000 forms in all.
 - In matching code a value is dropped after the comparison (`fstp st(0)`) when it is used twice: squared (`ai_target_caught`), or the same call written twice (`tumble_object`).
+
+### `fade_skid` matches; the grinder on `in_reach`
+
+- `fade_skid` (0x41e1e0) matches. The new colour is a variable of its own, made after `step <<= 24; color &= 0xffffff;`, and it is merged twice: `faded = step | color; faded |= step | color;`.
+  CONFIRMED that this compiles to the game's bytes; that the original had a doubled merge is SPECULATIVE. A second mask, a `|= step` and a `|= color` in a row, or a helper do the same.
+- What it teaches: an operation that is repeated and then folded away leaves no code, but until then the values in it count as used more than once. Such a value is worked out where the source says,
+  in a register of its own; one that is used once is moved into its use. Leads: an extra use of the old colour gave the game's registers (5 rows), masking twice gave 2 rows, and a second use of both
+  the shifted alpha and the masked colour gave 0. The number of real uses did not matter.
+- `in_reach` (0x446a10): one hour of `grind run` from the 20-row form (about 40,000 tries) ended at the grinder's score 15, the same as the form in the source. No match.
