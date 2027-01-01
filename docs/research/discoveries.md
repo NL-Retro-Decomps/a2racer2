@@ -10053,3 +10053,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - Tried first without success: the order of the declarations and which vectors are declared apart, now also with 0 to 7 names more; `across` made in twelve ways; `n` and `across` through references,
   elements and copies.
 - The same on `rotate_around_y` (reads and stores of `v.x` and `v.z`, and the sine and cosine): none below 3 rows.
+
+### `drive_player_2`: three stores one place late, no match
+
+- `drive_player_2` (0x40cfd0) stays at 8 rows, 6 in test forms with the yaw rate through an accessor. In all three places that are left, the game does one store later than ours: `[esp+0x28]` after `[esp+0x24]`
+  (0x40d169), `v.x` after `[esp+0x80]` (0x40d186), `v.y` after `[esp+0x74]` (0x40d1d3). SPECULATIVE: one cause for all three, a step in the scheduler that leaves no instruction.
+- None of these goes below 6 rows: `volatile` on every local, read and store, and on the four cleared values in every order that starts with a slip angle; the velocity and the half lengths
+  set by member, also through `volatile`; the length added up in steps between the cleared values (14 ways); 24 statements that leave no code, at every line up to `divide_weight`; five ways to call
+  the timer. Twelve of the best forms, each compiled at its real place with 0 to 16 names more in the body, give 6 or more as well.
+- Another form with 6 rows, also with the accessor: `length = rear_length;` and, after the next cleared value, `length += front_length;`. The same three stores are left.
