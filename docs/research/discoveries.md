@@ -10259,3 +10259,21 @@ Method as above: the real `C2.EXE` 11.00.7022 in the emulator, on a copy of `spe
 - CONFIRMED (compiled and compared): the gain comes with `(other.f70 + other.lateral)` in a `double`, which makes the compiler multiply by an 8-byte 0.5. The game has only 4-byte constants in this function. With a `float`
   there, the same forms have 46 rows. `own` still leaves the float stack at the sum, as in our source and not as in the game.
 - Without success: 576 clean forms with `own`, `r`, `radius_a` and `reach` as `float` or `double`, `0.5` or `0.5f`, four ways to write the sum, with and without the test of `mesh_b`. None below 11 rows.
+
+### What the last two functions still need, narrowed down (no match)
+
+- Nothing in `src/` changed: `handle_special_animation` (menu.dat 0x40bc20) stays at 8 rows, `in_reach` (spel.dat 0x446a10) at 11.
+- The same function in another game: none found. The texts of `handle_special_animation` (`MIDX:%d`, `Entry scroll`) are in no program found in the folders of the other games here, and a text search of their sources finds nothing of its shape.
+- Outside help: [c2scope](https://github.com/NoahBPeterson/c2scope) (MIT) describes the register allocator of Visual C++ 7.1 and later. Its rule for the weights (`docs/c2/regalloc_cost.md`, 4.3: uses times the
+  number of values in the block, minus that number for a block a value only lives through) is the one we had read from 5.0, where a tie goes to the longer life and not to the later definition.
+- CONFIRMED (experiment, keys read in the emulator): 29 spellings of `handle_special_animation` with the same instructions have the same keys for `a`, `x`, `y` and `midx`. Respelling an expression does not help.
+- CONFIRMED (experiment): with one more in-place step on both coordinates right after they are read, `int x = (a->x << 1) >> 1;` and the same for `y`, `x` read first, every register is the game's. The 8 lines that are
+  left are the shifts themselves. Two more uses of `x` and `y` in the block that draws the first picture (a test on `x - y` round the frame's wrap) do the same, and leave 13 lines.
+- So what is missing is a use of `x` and `y` that is there when registers are handed out and is gone in the code (STRONGLY SUPPORTED). What was tried goes too early: `+ 0`, `* 1`, `| 0`, casts, `__int64`, unions,
+  structs copied, returned and passed by value, out parameters, inline checks. A destructor, even an empty one, leaves code.
+- CONFIRMED (experiment): two equal branches, `if (c) { S } else { S }`, are merged after the registers are handed out. They change the weights and leave only the compare of `c`. With `if (y)` round the
+  calculation of `midx`, `y` gets its register, `x` and `midx` are still swapped, and the compare is the only instruction too many. 9,016 forms with conditions on calculated values, whose compare could
+  be free, give no match.
+- In all about 17,000 forms of `handle_special_animation`, and 32 sets of compiler options (a few hundred forms did not compile): no match.
+- `in_reach`: 2,497 forms with a vanishing test at every place between the lookups and the compare, and 2,051 with a vanishing use of each value at or after the compare: none is below 11 rows. The test that
+  ends a block need not be on `mesh_b`: on `a`, `b` or `mesh_a` it gives the same 11 rows (CONFIRMED), so the one in the source says nothing about what the game tested.
