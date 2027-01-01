@@ -10234,3 +10234,21 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   The "6-row" form of `calc_top_speed` has 8 rows with it.
 - CONFIRMED (all 1,792 compared functions of `spel.dat`, copies included, and 463 of `menu.dat`): what `check.sh` calls a match has 0 rows, and the other way round. `in_reach` (11) and `handle_special_animation` (8) keep
   their count, so neither hides a wrong address.
+
+### How the compiler hands out registers, and what `handle_special_animation` still needs (no match)
+
+Method as above: the real `C2.EXE` 11.00.7022 in the emulator, on a copy of `special_anim.cpp` cut off after the function. Addresses are of `C2.EXE`.
+
+- CONFIRMED (read at 0x432156 and logged): values that live across blocks get their registers one by one, the highest key first; on a tie, the one with the longer life. 0x4308f1 then takes the allowed register with the lowest
+  cost, and on a tie the first of `eax`, `ecx`, `edx`, `esi`, `edi`, `ebx`, `ebp`.
+- CONFIRMED (read at 0x41e1a7-0x41eaf3, and equal to the logged keys of this function): the key is a sum over blocks. A use counts 2 times N, the number of such values used in that block. A block that a value only lives through
+  takes N off. Most first assignments count as a use; one that changes the value in place mostly does not.
+- CONFIRMED (log of 0x43843c): `int midx = x + w / 2` is computed in a temporary and copied. The copy is removed and the two become one value, so the halving and the adding count for `midx`.
+- So in `handle_special_animation` (menu.dat 0x40bc20, 8 rows) the keys are `a` 0xd4, `midx` 0x56, `y` 0x40, `x` 0x40, and `midx` gets `edi`. The game gave them out in the order `a`, `x`, `y`, `midx`.
+- CONFIRMED (experiment in the emulator): with `x` declared before `y`, and nothing changed but 0x18 more on the keys of `x` and `y` (or 0x18 less on that of `midx`), only the 2 rows of that test file are left that come from
+  its file name. So the instructions of our source are right. What is missing is something that makes `x` and `y` weigh more, or `midx` less, and leaves no code.
+- STRONGLY SUPPORTED: `midx` is one value with its temporary in the game too. In the forms tried where they stay apart (the sum written out instead of `midx`) the scratch registers further on change as well, and in ours they match.
+- Without success: 1,850 mixtures of locals and fields for the six values, 288 ways to read `ylen`, 66 places for a statement that makes no code (`x = x`, empty tests, `x ^= 0`), 200 ways to write the body of the `if`, and 12 loops that run
+  once. The statements are gone before the count, and so are the loops, except one that leaves code.
+- `x` declared first shows more rows (12) than `y` first (8), and is still the better start: judge a form here by the keys, not by its rows.
+- `in_reach` (0x446a10) gets nothing from this: in the source as it is, its integer registers all match, and its 11 rows are only the order on the float stack.
