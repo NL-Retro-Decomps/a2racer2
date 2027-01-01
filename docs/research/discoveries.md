@@ -10116,6 +10116,10 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - No help for that block either (CONFIRMED, experiment, best stays 4 rows): chains on the values that are only loaded (2,373 forms), plain copies in `a` and `b` (5,922 forms, best 6 rows), and
   `float`, `double`, a cast or no name for `h`, `k`, `q` and `sq` with `float` or `double` for `a` and `b` (2,160 forms). In that last batch only the form with every one of them a `float` has 4 rows,
   at 0 and 12 names more; at 3, 6, 9 and 15 names it has 8 to 11 rows.
+- CONFIRMED (experiment, 4,752 forms): the game's `max_revs` comes back only when `h`, `q` and `sq` all three have a name (216 forms), never with one of them missing. So it is not the number of named
+  floats: up to six copies that nothing uses, chains on `a`, `b`, x1 and x2, and other ways to write the end do not take their place.
+- The square of `max_revs` in a small inline function (5,940 forms: by value, reference and pointer, `float` and `double`, and `pow(max_revs, 2)`) gives the game's `max_revs` too, but in the best forms
+  only with the result in a `float` of its own and with `h` and `q`, so with the same block of four too many. Best 13 rows.
 - `rotate_around_y` (0x448e30): 45 minutes of `grind` from the 2-row form with x right (13,060 tries) found nothing better.
 - `rotate_around_y`, 13,368 more forms (25 of them written by another AI assistant, Gemini, the rest combinations and our own), none below 2 rows. CONFIRMED (experiment): x in a
   `union { float f; int i; }`, copied to `v.x` as the int, gives the 2-row form with z right; only x's place differs, `[esp+0x1c]` (that of `angle`) for the game's `[esp+0x10]` (that of `v.x`).
