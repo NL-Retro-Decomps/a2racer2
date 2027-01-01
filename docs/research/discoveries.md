@@ -10062,3 +10062,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   set by member, also through `volatile`; the length added up in steps between the cleared values (14 ways); 24 statements that leave no code, at every line up to `divide_weight`; five ways to call
   the timer. Twelve of the best forms, each compiled at its real place with 0 to 16 names more in the body, give 6 or more as well.
 - Another form with 6 rows, also with the accessor: `length = rear_length;` and, after the next cleared value, `length += front_length;`. The same three stores are left.
+
+### `calc_top_speed`: how `max_revs` gets stored and loaded again, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows. What is left is one thing: the game has `fstp` and later `fld` of `max_revs` (0x40ceaa, 0x40ceb6), ours `fst`.
+- CONFIRMED (experiment): read straight from the table, without the local in `tuning()`, `max_revs` does get a store of its own and is loaded again, but the copy is an integer `mov` (19 rows). So the
+  game's form is a read that stays a statement of its own and still goes through the FPU. That is not found yet.
+- LIKELY: a value read through `tuning()` is stored with `fst` when its first use has to load it, and with `fstp` when its first use takes it from memory, as `efficiency` does here.
+- Tried without success, about 5,700 forms: `volatile` on every local and read, alone and in pairs, and on the table; second assignments that leave no code; about 30 ways to read a value; the square
+  through functions, references, pointers and copies; `torque / max_revs` computed before the square.
