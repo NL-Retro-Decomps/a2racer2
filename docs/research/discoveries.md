@@ -10117,3 +10117,8 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   `float`, `double`, a cast or no name for `h`, `k`, `q` and `sq` with `float` or `double` for `a` and `b` (2,160 forms). In that last batch only the form with every one of them a `float` has 4 rows,
   at 0 and 12 names more; at 3, 6, 9 and 15 names it has 8 to 11 rows.
 - `rotate_around_y` (0x448e30): 45 minutes of `grind` from the 2-row form with x right (13,060 tries) found nothing better.
+- `rotate_around_y`, 13,368 more forms (25 of them written by another AI assistant, Gemini, the rest combinations and our own), none below 2 rows. CONFIRMED (experiment): x in a
+  `union { float f; int i; }`, copied to `v.x` as the int, gives the 2-row form with z right; only x's place differs, `[esp+0x1c]` (that of `angle`) for the game's `[esp+0x10]` (that of `v.x`).
+  Through a pointer to a struct with a union for each member it is 2 rows at all 16 numbers of names. Copies of x and z as an int, a union, a struct or by `memcpy` put both in the wrong place (4 rows).
+- With `s * v.x` named first and the sums stored straight in `v.x` and `v.z`, both places are right, but that product is rounded through memory (9 rows; 8 with the name given in a comma expression).
+  Not it either: a new or second vector as the result (31 rows or more), `angle &= angle_mask` (6), old values in locals (15 or more).
