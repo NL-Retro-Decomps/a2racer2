@@ -10090,3 +10090,5 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   locals of their own (621, best 44 rows).
 - Also without the pattern in fewer than 19 rows: `k` grouped in eight ways with seven forms of the quotient (1,760 forms). Strict floats for this function alone (`#pragma optimize("p", on)`) give the
   pattern but round everywhere (87 rows); eleven other settings of that pragma do not help.
+- The simplest form with the pattern and 19 rows: `(float)((double)(torque / (max_revs * max_revs)) * k * k)`, with `k` itself cast to `float`. 1,824 combinations of that with `k` through a `double`, the air
+  drag's sign written in six ways and four forms of `b` give nothing below 19. Left there: a rounding store of the product, and `k` loaded with `fld` where the game multiplies from memory.
