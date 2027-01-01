@@ -123,7 +123,6 @@ void handle_car_contact(Contact *c)
 }
 
 // Throws a vehicle back from a barrier: an impulse along the normal, at the point where it hit.
-// Not matching yet.
 // FUNCTION: SPEL 0x449570
 void handle_wall_contact(Contact *c)
 {
@@ -135,7 +134,8 @@ void handle_wall_contact(Contact *c)
     // The game adds one and the same 0 to both, which the compiler makes of across.y * n.y. What the first
     // one really said is not known.
     float into = v.x * n.x + v.z * n.z + across.y * n.y;
-    float arm = (across.x * (n.x)) + (r.x * n.z) + n.y * across.y;
+    // volatile gives the order of n.x * across.x (0x449652); that the game had it is not known.
+    float arm = *(volatile float *)&n.x * across.x + r.x * n.z + n.y * across.y;
     float j = -((1.0 + restitution_of(object)) * into);
     if (inverse_mass_of(object) != 0.0f || inverse_inertia_of(object) != 0.0f) {
         if (inverse_mass_of(object) != 0.0f)
