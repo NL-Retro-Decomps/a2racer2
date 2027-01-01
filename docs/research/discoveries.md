@@ -9979,3 +9979,55 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   squares in a `double` gives the game's first four loads, but then other products change.
 - Tried without success, about 33,000 forms: statement orders, copies, inline functions, a variable used again for a later value, the gear loop as an inline function, named products
   as `float` or `double`. 9,500 of them also at four other numbers of names. The local grinder: 11,363 tries, no gain.
+
+### `handle_car_contact` matches, and it had the wrong sign
+
+- `handle_car_contact` (0x448eb0), 16 rows to a match. CONFIRMED (byte-identical): the speed of the impact is that of car a less that of car b (`va = ua - vb`), at 0x44919f to
+  0x4491db. Ours had `vb - ua`. The two sums stood in each other's stack slots, so the subtraction itself was not among the differing rows.
+- The last pair, `n.z * across_a.z` with its factors swapped, follows the order of the declarations: `n` has to come after `ra`, and `across_a` and `across_b` right before them.
+  Eight orders match, so the original's is not known.
+- Found by running the x87 code of the game and of ours symbolically and comparing what each slot holds. Lesson, for the second time after `calc_speed`: when values are in each
+  other's slots, compare the formulas, not the rows. For `handle_wall_contact` (0x449570) the same comparison up to 0x449690 shows no difference in meaning.
+- Tried without success: `handle_wall_contact` (0x449570), 5,600 forms with the vectors declared in other orders, apart from their first value or at the top, and both arms and sums
+  in other spellings. None below 2 rows: at 0x449652 the game loads `n.x` and multiplies by `across.x`, ours the other way round. The declaration order does not turn it here.
+
+### `drive_player_2`: no hidden mistake, no match
+
+- `drive_player_2` (0x40cfd0) stays at 8 rows. The x87 and store code from 0x40cfe6 to 0x40d202, run symbolically, leaves the same value in every stack slot as ours, and all rows after
+  it are equal. So STRONGLY SUPPORTED: no wrong variable or sign as in `calc_speed` and `handle_car_contact`; only the place of four stores differs.
+- `front_length` and `front_slip` share a slot (0x24), as do `rear_length` and `rear_v` (0x20), and `length` and `yaw_rate` (0x1c). One variable for each pair gives 9 rows at best.
+- Where the two lengths are read and added up hardly matters: 661 placements among the vectors and the four values give 12 results, the best 8 rows.
+- Tried without success, each form compiled alone at its real place, 2,565 in all: the above, later variables cleared at the top (751), chained assignments and vectors made from one
+  number (676). With the yaw rate through an accessor the best stays 6 rows.
+
+### `in_reach`: the float part solved in a test form, no match
+
+- `in_reach` (0x446a10) stays at 11 rows in the source, not changed. Run symbolically, the game and ours compute the same reach and distance, so no wrong variable or sign (STRONGLY SUPPORTED).
+- CONFIRMED (experiment): `own` stays on the float stack to the end when it is copied and the copy is changed: `float own = radius_a * 1.25f; … float r = own; r += radius_b * 1.25f + speeds * 0.5f;`.
+  Everything from 0x446b1f to the end is then equal, without the `if` that does nothing. It has 20 rows: the compiler moves the lookup of the second mesh to where it is used, and reads the first
+  radius before it; the game does both lookups first.
+- With that form it makes no difference in which order the statements stand (6,802 forms), how the mesh is looked up (temporaries, references, two steps, helpers: about 19,000), or which options or
+  service pack are used (144 sets, none below 20). The `if` on `mesh_b`, which puts the integers right in our source, breaks the float part here. About 79,000 forms in all.
+- In matching code a value is dropped after the comparison (`fstp st(0)`) when it is used twice: squared (`ai_target_caught`), or the same call written twice (`tumble_object`).
+
+### `fade_skid` matches; the grinder on `in_reach`
+
+- `fade_skid` (0x41e1e0) matches. The new colour is a variable of its own, made after `step <<= 24; color &= 0xffffff;`, and it is merged twice: `faded = step | color; faded |= step | color;`.
+  CONFIRMED that this compiles to the game's bytes; that the original had a doubled merge is SPECULATIVE. A second mask, a `|= step` and a `|= color` in a row, or a helper do the same.
+- What it teaches: an operation that is repeated and then folded away leaves no code, but until then the values in it count as used more than once. Such a value is worked out where the source says,
+  in a register of its own; one that is used once is moved into its use. Leads: an extra use of the old colour gave the game's registers (5 rows), masking twice gave 2 rows, and a second use of both
+  the shifted alpha and the masked colour gave 0. The number of real uses did not matter.
+- `in_reach` (0x446a10): one hour of `grind run` from the 20-row form (about 40,000 tries) ended at the grinder's score 15, the same as the form in the source. No match.
+
+### `rotate_around_y`: the new x straight in `v.x`, no match
+
+- `rotate_around_y` (0x448e30) stays at 3 rows in the source, not changed. CONFIRMED (experiment): the game's store of the new x straight in the place of `v.x` (0x448e85), which no earlier form gave, comes
+  when `v.x` is assigned directly instead of from a local: `float z = v.x * s + v.z * c; v.x = v.x * c - v.z * s; v.z = z;`. Then the multiplications come in another order (14 rows; 9 with
+  `v.z * s` in a local first). With three products in locals and `v.z` assigned first it is 5 rows, but `v.z * s` is then rounded through memory (`fstp`, then `fsub`), which the game does not do.
+- A product in a local that is still needed after its own source is changed is rounded through memory. The game rounds none, so LIKELY both coordinates are worked out before the first store.
+- The parameter is a struct: three floats in its place give 28 rows or more, with 0 to 7 names more in front (STRONGLY SUPPORTED).
+- Watch out: the comparison of rows masks addresses. With `cos_table` read first the direct form seems to have 5 rows, but the game reads `sin_table` first (0x448e3c). `src/check.sh` does see it.
+- Tried without success, more than 100,000 compiles with several numbers of names in front: repeated and folded uses, products in locals of both types, setters, constructors and helpers, both
+  coordinates in steps, one coordinate written twice.
+- Two local grinds of one hour (about 33,000 tries each), no match. From the direct form with `v.z * s` in a local the score went from 12 to 6, but both forms with 6 assign `v.x` before `z` is worked out from it,
+  so they compute something else. From the three products in locals it went from 9 to 7, with the same calculation as the game. The grinder's scores are not the row counts above.

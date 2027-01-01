@@ -31,5 +31,8 @@ name = "a2racer2"
 [grind]
 work = ".work/perm"
 
+[github]
+pull_requests = true
+
 [remote]
 hub = "https://grindmachine.retrodecomps.nl"   # over HTTPS; token in ~/.config/grind/token
