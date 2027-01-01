@@ -10252,3 +10252,10 @@ Method as above: the real `C2.EXE` 11.00.7022 in the emulator, on a copy of `spe
   once. The statements are gone before the count, and so are the loops, except one that leaves code.
 - `x` declared first shows more rows (12) than `y` first (8), and is still the better start: judge a form here by the keys, not by its rows.
 - `in_reach` (0x446a10) gets nothing from this: in the source as it is, its integer registers all match, and its 11 rows are only the order on the float stack.
+
+### `in_reach`: the grind server's find is no step closer (no match)
+
+- The job of 2027-01-01 found forms of `in_reach` (0x446a10) with 13 differing lines where the source has 15. With `fndiff`, which checks addresses too, that is 10 rows against 11.
+- CONFIRMED (compiled and compared): the gain comes with `(other.f70 + other.lateral)` in a `double`, which makes the compiler multiply by an 8-byte 0.5. The game has only 4-byte constants in this function. With a `float`
+  there, the same forms have 46 rows. `own` still leaves the float stack at the sum, as in our source and not as in the game.
+- Without success: 576 clean forms with `own`, `r`, `radius_a` and `reach` as `float` or `double`, `0.5` or `0.5f`, four ways to write the sum, with and without the test of `mesh_b`. None below 11 rows.
