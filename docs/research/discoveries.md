@@ -10196,3 +10196,11 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - CONFIRMED (same): it works in windows. The later pass ends one after 80 instructions; the earlier pass goes on to the first place from 80 on where the float stack is empty (0x481934). So code far above a spot can change it
   by moving the end of a window.
 - CONFIRMED (same): `x = 0.0f` is a load and a store in the earlier pass, and one `mov` in the later pass, in the place of the load. In `drive_player_2` the stack slots follow the order of the first stores in the earlier pass.
+
+### `calc_top_speed`: brackets and orders do not remove the extra store
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows in the source, not changed. CONFIRMED (experiment): brackets round the expression for `k` and round six of the tuning values, and other orders of `k`, `torque` and `max_revs`
+  (1,376 forms, 0 to 6 names more in front), give 6 rows at best in a test file. What is left is the same as in session 100.
+- CONFIRMED (experiment, in the real file): the bracketed forms give 16 rows, or 10 with four names more, and either way a neighbour loses its match. So a row count from a test file says little for this function.
+- `grind run` on this computer for an hour from the form with `k` from an inline function: score 8 at the start and after 19,038 tries.
+- Not tried yet: forcing its instructions in the emulator, as was done for `drive_player_2`.
