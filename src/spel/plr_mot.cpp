@@ -181,7 +181,6 @@ float calc_top_speed(int object)
 }
 
 // A step of the player's car in the other driving model (discoveries, "stuur_model"): the forces of its wheels.
-// Not matching yet.
 // FUNCTION: SPEL 0x40cfd0
 void drive_player_2(int object, float steer, float gas)
 {
@@ -197,17 +196,20 @@ void drive_player_2(int object, float steer, float gas)
     D3DVECTOR rear(0.0f, 0.0f, 0.0f);
     D3DVECTOR front_drive(0.0f, 0.0f, 0.0f);
     D3DVECTOR rear_drive(0.0f, 0.0f, 0.0f);
-    float rear_slip = 0.0f;
+    D3DVECTOR front_at;
+    front_at.x = 0.0f;
     float front_slip = 0.0f;
+    float rear_slip = 0.0f;
     float length = rear_length + front_length;
     float front_v = 0.0f;
     float rear_v = 0.0f;
     D3DVECTOR v = *(D3DVECTOR *)&vehicles[object].lateral;
-    D3DVECTOR front_at(0.0f, 0.0f, (float)(length * 0.5));
+    front_at.y = 0.0f;
+    front_at.z = (float)(length * 0.5);
     D3DVECTOR rear_at(0.0f, 0.0f, (float)(length * -0.5));
     D3DVECTOR drag(0.0f, 0.0f, 0.0f);
     D3DVECTOR middle(0.0f, 0.0f, 0.0f);
-    float yaw_rate = vehicles[object].yaw_rate;
+    float yaw_rate = (vehicles[object].yaw_rate);
     game_timer.get_dt();
     skid = 0;
     divide_weight(object, 0.0f, &front_weight, &rear_weight);

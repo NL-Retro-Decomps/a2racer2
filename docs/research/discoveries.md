@@ -10175,3 +10175,24 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed: 2,600 forms in the style of its neighbour `scroll_special_animation` (the corner in a `Rect`, fields and locals mixed, other orders), none below 8.
 - CONFIRMED (strings in `C2.EXE` 11.00.7022): the compiler's second pass names its own source files, among them `schedmd.c` (the scheduler), `fppeeps.c` (float peepholes) and `lowerflt.c`. Those strings lead to the code
   that places the three stores of `drive_player_2` and the extra store of `calc_top_speed`. Not followed yet.
+
+## Session 101: following the compiler's scheduler, `drive_player_2` matches
+
+### `drive_player_2` matches: one clear of a vector stands before the two slips
+
+- `drive_player_2` (0x40cfd0), 8 rows to a match. CONFIRMED (byte-identical, `tools/check.sh`): `front_at.x = 0.0f;` stands before `front_slip` and `rear_slip`, in that order, and `front_at.y` and `front_at.z` are set
+  after the velocity is read. The yaw rate has the brackets of session 100; without them 2 rows are left.
+- CONFIRMED (experiment, in the real file): the vector and its first clear can stand in seven places above the slips with the same bytes. So that the clear stands above the slips is supported by the bytes, its exact
+  place is not known, and another spelling may give the same bytes. The one in the source is the closest to the slips.
+- Why it was missed: with `front_slip` first and nothing else changed the two stack slots swap (34 rows), so that order was given up. The notes of sessions 98 to 100 looked for the three stores with `rear_slip` first.
+
+### How the compiler orders instructions
+
+- Method: the real `C2.EXE` 11.00.7022 ran in an emulator (Unicorn) on the files that the front end writes, with hooks that read or change the scheduler's priorities. Its object has the same rows as the real
+  compiler's. Forcing a change first shows which instruction has to move; the C++ for it is looked for after that. With `front_slip` first, a window moved by one instruction and the first clear of `front_at` moved
+  to the front, the forced run had 0 rows. That pointed to the source above.
+- CONFIRMED (code and traces of `C2.EXE`): it schedules twice, before and after register allocation (flag 0x49b7dc is 1, then 0). The graph is built at 0x43acf4, the priorities at 0x43be83, the choice is made at 0x43c94d.
+- CONFIRMED (same): the priority is mostly the height in the graph, then the number of successors, with a bonus for float instructions. A tie goes to the instruction that came first.
+- CONFIRMED (same): it works in windows. The later pass ends one after 80 instructions; the earlier pass goes on to the first place from 80 on where the float stack is empty (0x481934). So code far above a spot can change it
+  by moving the end of a window.
+- CONFIRMED (same): `x = 0.0f` is a load and a store in the earlier pass, and one `mov` in the later pass, in the place of the load. In `drive_player_2` the stack slots follow the order of the first stores in the earlier pass.
