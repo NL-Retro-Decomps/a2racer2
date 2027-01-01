@@ -59,13 +59,14 @@ def align_all(img, objdir, near, sizes):
     import glob
     objs = [coff.Obj(open(p, 'rb').read()) for p in sorted(glob.glob(os.path.join(objdir, '*.obj')))]
     out = {}
+    where, _ = M.annotations(SRC, PROG)
     for addr, name in near.items():
         for ob in objs:
             hit = D.find(ob, name)
             if not hit:
                 continue
             glen = len(coff.body(img.read(addr, sizes[addr]), 0, sizes[addr])) if addr in sizes else None
-            B, A, ops = D.diff(img, ob, *hit, addr, glen)
+            B, A, ops = D.diff(img, ob, *hit, addr, glen, where)
             d = D.rows(ops)
             eq = sum(i2 - i1 for t, i1, i2, j1, j2 in ops if t == 'equal')
             out[addr] = {'d': d, 'i': eq + d, 'r': round(2.0 * eq / max(1, len(A) + len(B)), 4),

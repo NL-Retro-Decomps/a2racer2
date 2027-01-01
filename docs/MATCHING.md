@@ -293,7 +293,7 @@ What the last near misses taught (several files, sessions 62 to 65 of the discov
 - The number of names before a function changes the operand order in it: headers, prototypes and the locals of earlier functions count.
   A better form of one function can therefore cost a match further down the file.
 - To try many forms quickly, put some fifty variants of the function in one source file, each under its own name. That compiles about as
-  fast as one. Confirm the winner on its own: the row count of `fndiff.py` does not show a wrong address, `src/check.sh` does.
+  fast as one. Confirm the winner on its own: `fndiff.py` counts a wrong address too, but `src/check.sh` decides.
 
 ## 6. Names, after the match, with their evidence
 

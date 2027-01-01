@@ -10227,3 +10227,10 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   under 9. So the order of the early pass does not explain it; LIKELY the registers are given out in another way.
 - Without success: brackets on every part of that form (2,048 forms), 1,500 random mixtures of brackets and ways to write the sum, and tests without code that read the first mesh in an earlier block (1,392 forms).
 - Note for the emulator: check that a hook has fired before believing that a change does nothing. The window is looked for in both passes, so test the flag at 0x49b7dc too.
+
+### The row count now shows a wrong address
+
+- `fndiff.py` hid every address, so two loads of one record in the wrong order, or another constant, counted as equal. It now checks them as `check.sh` does and shows both, as `{0x484b8a}` and `{car_table+0x66}`.
+  The "6-row" form of `calc_top_speed` has 8 rows with it.
+- CONFIRMED (all 1,792 compared functions of `spel.dat`, copies included, and 463 of `menu.dat`): what `check.sh` calls a match has 0 rows, and the other way round. `in_reach` (11) and `handle_special_animation` (8) keep
+  their count, so neither hides a wrong address.
