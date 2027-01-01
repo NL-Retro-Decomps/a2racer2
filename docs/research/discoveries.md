@@ -10068,7 +10068,8 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `calc_top_speed` (0x40ce10) stays at 12 rows. What is left is one thing: the game has `fstp` and later `fld` of `max_revs` (0x40ceaa, 0x40ceb6), ours `fst`.
 - CONFIRMED (experiment): read straight from the table, without the local in `tuning()`, `max_revs` does get a store of its own and is loaded again, but the copy is an integer `mov` (19 rows). So the
   game's form is a read that stays a statement of its own and still goes through the FPU. That is not found yet.
-- LIKELY: a value read through `tuning()` is stored with `fst` when its first use has to load it, and with `fstp` when its first use takes it from memory, as `efficiency` does here.
+- Wrong (tested after this was written): that the first use decides, `fst` when it has to load the value and `fstp` when it takes it from memory. With `torque / max_revs` as the first use, in steps
+  before `a`, none of 2,328 forms has the game's `fstp` and `fld`.
 - Tried without success, about 5,700 forms: `volatile` on every local and read, alone and in pairs, and on the table; second assignments that leave no code; about 30 ways to read a value; the square
   through functions, references, pointers and copies; `torque / max_revs` computed before the square.
 
@@ -10087,3 +10088,5 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   product a `float` again gives the `fmul` back, but adds a rounding store that the game does not have. Best form with the pattern: 19 rows, `(float)((double)((double)(q) * k) * k)`.
 - Without the pattern or worse: the order of each operand after the quotient (2,304 forms), a break between basic blocks between the reads and the uses (1,920), and the quotient in inline functions with
   locals of their own (621, best 44 rows).
+- Also without the pattern in fewer than 19 rows: `k` grouped in eight ways with seven forms of the quotient (1,760 forms). Strict floats for this function alone (`#pragma optimize("p", on)`) give the
+  pattern but round everywhere (87 rows); eleven other settings of that pragma do not help.
