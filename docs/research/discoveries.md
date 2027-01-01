@@ -10122,3 +10122,6 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   Through a pointer to a struct with a union for each member it is 2 rows at all 16 numbers of names. Copies of x and z as an int, a union, a struct or by `memcpy` put both in the wrong place (4 rows).
 - With `s * v.x` named first and the sums stored straight in `v.x` and `v.z`, both places are right, but that product is rounded through memory (9 rows; 8 with the name given in a comma expression).
   Not it either: a new or second vector as the result (31 rows or more), `angle &= angle_mask` (6), old values in locals (15 or more).
+- `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed: 3,816 more forms, 8 of them by Gemini, none below 8. CONFIRMED (experiment): in none of them has x `edi` and `midx` `ebp` as
+  in the game, whatever else differs. Tried: x and y (and the size) in a struct, a copy of the whole record, `long`, `register`, an early return, `midx` in two steps, without a name (33 rows) or as
+  `(x + x + w) / 2` (10), and uses of x that the compiler takes out again. `w >> 1` for the half is not it (13).
