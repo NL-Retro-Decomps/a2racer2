@@ -10092,3 +10092,6 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   pattern but round everywhere (87 rows); eleven other settings of that pragma do not help.
 - The simplest form with the pattern and 19 rows: `(float)((double)(torque / (max_revs * max_revs)) * k * k)`, with `k` itself cast to `float`. 1,824 combinations of that with `k` through a `double`, the air
   drag's sign written in six ways and four forms of `b` give nothing below 19. Left there: a rounding store of the product, and `k` loaded with `fld` where the game multiplies from memory.
+- Block breaks around the reads do not give `calc_top_speed` either (about 5,450 compiled forms). Equal branches around every run of up to four statements: the pattern comes back in 132 of 1,349 forms, best 26 rows,
+  and the two best keep a test and a jump that the game does not have. Breaks inside an inline reader (2,112 forms): best 78 rows with the pattern. One pointer or index to the car for all
+  reads (1,015 forms): never the pattern, best 12 rows. Index checks, `switch` and loops of one turn in an inline reader (972 forms): the pattern in 4, best 33 rows, with the loop still there.
