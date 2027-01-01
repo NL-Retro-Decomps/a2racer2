@@ -705,21 +705,48 @@ int objects_touch(int a, int b)
 // FUNCTION: SPEL 0x446a10
 int in_reach(int a, int b)
 {
+    float temp;
+    float tmp2;
+    float r;
+    int mesh_a;
+    double own;
     Vehicle &other = vehicles[b];
+    int mesh_b;
     D3DVECTOR p = d3d_objects[vehicles[a].d3d].pos;
-    D3DVECTOR way = (*(D3DVECTOR *)&vehicles[b].lateral) * 0.5f + d3d_objects[vehicles[b].d3d].pos;
-    p.x -= way.x;
+    D3DVECTOR way = d3d_objects[vehicles[b].d3d].pos + (*(D3DVECTOR *)&vehicles[b].lateral) * 0.5;
+    p.x = (p.x) - way.x;
     p.z -= way.z;
-    int mesh_a = object_mesh(a);
+    int cond;
+    mesh_a = object_mesh(a);
     float radius_a = d3d_meshes[mesh_a].radius;
-    int mesh_b = object_mesh(b);
-    if (mesh_b == -1)
+    {
+    temp = other.lateral;
+    tmp2 = other.f70;
+    }
+    double t2;
+    mesh_b = object_mesh(b);
+    float value;
+    t2 = tmp2;
+    cond = (((!((0 == (0 != (0 != (!((0 != (0 != (!(((!((0 == (!((0 == !(((!(((0 == ((0 == (0 == (((!(!((0 == (0 == !(((0 == (!((mesh_b == -1) != 0 == 0))) == 0)))) == 0))) == 0) == 0)) != 0 ? 1 : 0) != 0)) == 0)))))) != 0 != 0))) != 0 == 0 != 0 != 0))))) != 0)) != 0 != 0))) != 0)) == 0 == 0)) != 0) == 0);
+    if (cond)
         mesh_b = mesh_b;
-    float own = radius_a * 1.25f;
-    float r = own + d3d_meshes[mesh_b].radius * 1.25f + (other.f70 + other.lateral) * 0.5f;
-    float reach = r * r;
-    float distance = p.x * p.x + p.z * p.z;
-    if (distance < reach)
+    tmp2 = ((t2) + (temp));
+    t2 = (other.lateral + (t2));
+    value = radius_a;
+    {
+    own = value;
+    {
+    value = 1.25f * (value);
+    }
+    own = (radius_a * 1.25f);
+    }
+    double t;
+    t = (other.lateral + other.f70);
+    r = own + d3d_meshes[mesh_b].radius * 1.25f + (t) * 0.5;
+    double tmp = other.f70 + (other.lateral);
+    temp = t2;
+    if (!(((p.x) * (p.x) + p.z * (p.z)) >= ((r * (r)))) != 0) {
         return 1;
+    }
     return 0;
 }
