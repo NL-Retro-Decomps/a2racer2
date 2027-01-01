@@ -10113,4 +10113,15 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   `k = h = ...`; and the square has a name, `float sq = max_revs * max_revs; float q = torque / sq;`. No `volatile` and no cast is needed.
 - The two `fst` too many are the roundings of `h` and `q`, names whose values are used from the stack (STRONGLY SUPPORTED: they are in the places of those two values). Without either name `max_revs` loses the game's
   code again, in 4,704 forms with 0 to 7 names more; neither chains that use both names nor small inline functions help (2,688 forms).
+- No help for that block either (CONFIRMED, experiment, best stays 4 rows): chains on the values that are only loaded (2,373 forms), plain copies in `a` and `b` (5,922 forms, best 6 rows), and
+  `float`, `double`, a cast or no name for `h`, `k`, `q` and `sq` with `float` or `double` for `a` and `b` (2,160 forms). In that last batch only the form with every one of them a `float` has 4 rows,
+  at 0 and 12 names more; at 3, 6, 9 and 15 names it has 8 to 11 rows.
 - `rotate_around_y` (0x448e30): 45 minutes of `grind` from the 2-row form with x right (13,060 tries) found nothing better.
+- `rotate_around_y`, 13,368 more forms (25 of them written by another AI assistant, Gemini, the rest combinations and our own), none below 2 rows. CONFIRMED (experiment): x in a
+  `union { float f; int i; }`, copied to `v.x` as the int, gives the 2-row form with z right; only x's place differs, `[esp+0x1c]` (that of `angle`) for the game's `[esp+0x10]` (that of `v.x`).
+  Through a pointer to a struct with a union for each member it is 2 rows at all 16 numbers of names. Copies of x and z as an int, a union, a struct or by `memcpy` put both in the wrong place (4 rows).
+- With `s * v.x` named first and the sums stored straight in `v.x` and `v.z`, both places are right, but that product is rounded through memory (9 rows; 8 with the name given in a comma expression).
+  Not it either: a new or second vector as the result (31 rows or more), `angle &= angle_mask` (6), old values in locals (15 or more).
+- `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed: 3,816 more forms, 8 of them by Gemini, none below 8. CONFIRMED (experiment): in none of them has x `edi` and `midx` `ebp` as
+  in the game, whatever else differs. Tried: x and y (and the size) in a struct, a copy of the whole record, `long`, `register`, an early return, `midx` in two steps, without a name (33 rows) or as
+  `(x + x + w) / 2` (10), and uses of x that the compiler takes out again. `w >> 1` for the half is not it (13).
