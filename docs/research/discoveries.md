@@ -10031,3 +10031,14 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   coordinates in steps, one coordinate written twice.
 - Two local grinds of one hour (about 33,000 tries each), no match. From the direct form with `v.z * s` in a local the score went from 12 to 6, but both forms with 6 assign `v.x` before `z` is worked out from it,
   so they compute something else. From the three products in locals it went from 9 to 7, with the same calculation as the game. The grinder's scores are not the row counts above.
+
+### `rotate_around_y`: one instruction left in a test form, no match
+
+- `rotate_around_y` (0x448e30) stays at 3 rows in the source. CONFIRMED (experiment): with one more copy of the new x, as a double, all is equal but one instruction too many, `fst [esp+0x1c]` before
+  the store at 0x448e85: `float x = v.x * c - v.z * s; v.z = s * v.x + c * v.z; double to = x; v.x = to;`. It computes the same as the source. The grinder found it with its new rewrite `rw_hold`.
+- The `fst` is x rounded to a float before it becomes a double. As a double from the start, x gets eight bytes on the stack instead (23 rows).
+- That form is not in the source: its extra name makes `handle_car_contact` (0x448eb0), further on in the file, lose its match. So LIKELY the original has no extra local here, or another one less.
+- Tried around it without success: spellings of x, its store and its sum, steps, folded conditions, a new vector, setters and constructors with doubles, table values as doubles (about 20,000 forms);
+  13 sets of optimizations with 9 other options, and the compiler of service pack 1 (572 compiles, none below 1 row).
+- The grind machine on all six open functions (2027-01-01, one or two hours on 8 cores, about 910,000 tries, before the new rewrites): `in_reach` from the grinder's score 15 to 13, with other precision
+  and a turned comparison, so not used; the other five no gain.
