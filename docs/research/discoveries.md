@@ -10053,3 +10053,54 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - Tried first without success: the order of the declarations and which vectors are declared apart, now also with 0 to 7 names more; `across` made in twelve ways; `n` and `across` through references,
   elements and copies.
 - The same on `rotate_around_y` (reads and stores of `v.x` and `v.z`, and the sine and cosine): none below 3 rows.
+
+### `drive_player_2`: three stores one place late, no match
+
+- `drive_player_2` (0x40cfd0) stays at 8 rows, 6 in test forms with the yaw rate through an accessor. In all three places that are left, the game does one store later than ours: `[esp+0x28]` after `[esp+0x24]`
+  (0x40d169), `v.x` after `[esp+0x80]` (0x40d186), `v.y` after `[esp+0x74]` (0x40d1d3). SPECULATIVE: one cause for all three, a step in the scheduler that leaves no instruction.
+- None of these goes below 6 rows: `volatile` on every local, read and store, and on the four cleared values in every order that starts with a slip angle; the velocity and the half lengths
+  set by member, also through `volatile`; the length added up in steps between the cleared values (14 ways); 24 statements that leave no code, at every line up to `divide_weight`; five ways to call
+  the timer. Twelve of the best forms, each compiled at its real place with 0 to 16 names more in the body, give 6 or more as well.
+- Another form with 6 rows, also with the accessor: `length = rear_length;` and, after the next cleared value, `length += front_length;`. The same three stores are left.
+
+### `calc_top_speed`: how `max_revs` gets stored and loaded again, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows. What is left is one thing: the game has `fstp` and later `fld` of `max_revs` (0x40ceaa, 0x40ceb6), ours `fst`.
+- CONFIRMED (experiment): read straight from the table, without the local in `tuning()`, `max_revs` does get a store of its own and is loaded again, but the copy is an integer `mov` (19 rows). So the
+  game's form is a read that stays a statement of its own and still goes through the FPU. That is not found yet.
+- Wrong (tested after this was written): that the first use decides, `fst` when it has to load the value and `fstp` when it takes it from memory. With `torque / max_revs` as the first use, in steps
+  before `a`, none of 2,328 forms has the game's `fstp` and `fld`.
+- Tried without success, about 5,700 forms: `volatile` on every local and read, alone and in pairs, and on the table; second assignments that leave no code; about 30 ways to read a value; the square
+  through functions, references, pointers and copies; `torque / max_revs` computed before the square.
+
+### `in_reach`: neutral operations and doubled mesh numbers, no match
+
+- `in_reach` (0x446a10) stays at 11 rows in the source. About 1,900 new forms: one or two neutral operations (`* 1`, `* 1.0f`, `(0, x)`, `-(-x)`, casts) on every value of the sum, and 21 uses of the
+  mesh numbers that are folded away (`|= x`, the lookup merged twice, tests without effect). None below 11 rows, or below 20 with the copy of `own`, whose float part is right.
+- The grinder's score is not the row count: from the form with the copy, one neutral operation takes it from 44 to 22, and from the source `(r * 1) * r` takes it from 15 to 14; the rows do not improve.
+- `calc_top_speed` (0x40ce10): of the 37,600 older forms, 88 store a value with `fstp` and load it again before the first division. In the best one (35 rows, `ct10.py`) it is `max_revs`, as in the game (CONFIRMED in the listing); other products differ there. Where to go on.
+
+### `calc_top_speed`: the quotient as a `double` gives the game's `max_revs`, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows in the source. CONFIRMED (experiment, 3,000 forms): `max_revs` is stored, popped and loaded again, as at 0x40ceaa to 0x40ceb6, in exactly those forms
+  where `torque / (max_revs * max_revs)` is made a `double`, by a cast or an inline function. Whether the square alone is one makes no difference.
+- It is not the whole answer: after a `double` the compiler loads each following `float` with `fld` and keeps `k` with `fst`, where the game has `fmul dword ptr` from memory (0x40cee0 on). Making the
+  product a `float` again gives the `fmul` back, but adds a rounding store that the game does not have. Best form with the pattern: 19 rows, `(float)((double)((double)(q) * k) * k)`.
+- Without the pattern or worse: the order of each operand after the quotient (2,304 forms), a break between basic blocks between the reads and the uses (1,920), and the quotient in inline functions with
+  locals of their own (621, best 44 rows).
+- Also without the pattern in fewer than 19 rows: `k` grouped in eight ways with seven forms of the quotient (1,760 forms). Strict floats for this function alone (`#pragma optimize("p", on)`) give the
+  pattern but round everywhere (87 rows); eleven other settings of that pragma do not help.
+- The simplest form with the pattern and 19 rows: `(float)((double)(torque / (max_revs * max_revs)) * k * k)`, with `k` itself cast to `float`. 1,824 combinations of that with `k` through a `double`, the air
+  drag's sign written in six ways and four forms of `b` give nothing below 19. Left there: a rounding store of the product, and `k` loaded with `fld` where the game multiplies from memory.
+- Block breaks around the reads do not give `calc_top_speed` either (about 5,450 compiled forms). Equal branches around every run of up to four statements: the pattern comes back in 132 of 1,349 forms, best 26 rows,
+  and the two best keep a test and a jump that the game does not have. Breaks inside an inline reader (2,112 forms): best 78 rows with the pattern. One pointer or index to the car for all
+  reads (1,015 forms): never the pattern, best 12 rows. Index checks, `switch` and loops of one turn in an inline reader (972 forms): the pattern in 4, best 33 rows, with the loop still there.
+
+### `rotate_around_y`: each store right on its own, not yet both, no match
+
+- `rotate_around_y` (0x448e30) stays at 3 rows in the source, not changed. CONFIRMED (experiment): without one instruction too many, the new x goes straight into the place of `v.x` (0x448e85) in
+  `float x = v.x * c - v.z * s; float z = v.x * s + v.z * c; v.x = x; *(int *)&v.z = *(int *)&z;`. Two rows are left: z goes through `[esp+0x18]`, the place of `v.y`, and in the game through `[esp+0x14]`.
+- CONFIRMED (experiment): with the integer copy on x instead, z is right and x goes through `[esp+0x1c]`, also 2 rows. With an integer copy of both, both are in the wrong place (4 rows).
+- CONFIRMED (experiment): with two plain copies, x first, z goes to its own place too, but both sums come before both stores (14 rows); the game stores x before it adds up z. What makes that order is open.
+- No help: casts on parts of the calculation, `angle` used until after the stores, x held in a compiler's temporary (a helper's parameter, a comma expression), the members through pointers, elements or
+  another struct, a second vector, and `v.y` used until after the stores.
