@@ -10078,3 +10078,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   mesh numbers that are folded away (`|= x`, the lookup merged twice, tests without effect). None below 11 rows, or below 20 with the copy of `own`, whose float part is right.
 - The grinder's score is not the row count: from the form with the copy, one neutral operation takes it from 44 to 22, and from the source `(r * 1) * r` takes it from 15 to 14; the rows do not improve.
 - `calc_top_speed` (0x40ce10): of the 37,600 older forms, 88 store a value with `fstp` and load it again before the first division. In the best one (35 rows, `ct10.py`) it is `max_revs`, as in the game (CONFIRMED in the listing); other products differ there. Where to go on.
+
+### `calc_top_speed`: the quotient as a `double` gives the game's `max_revs`, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows in the source. CONFIRMED (experiment, 3,000 forms): `max_revs` is stored, popped and loaded again, as at 0x40ceaa to 0x40ceb6, in exactly those forms
+  where `torque / (max_revs * max_revs)` is made a `double`, by a cast or an inline function. Whether the square alone is one makes no difference.
+- It is not the whole answer: after a `double` the compiler loads each following `float` with `fld` and keeps `k` with `fst`, where the game has `fmul dword ptr` from memory (0x40cee0 on). Making the
+  product a `float` again gives the `fmul` back, but adds a rounding store that the game does not have. Best form with the pattern: 19 rows, `(float)((double)((double)(q) * k) * k)`.
+- Without the pattern or worse: the order of each operand after the quotient (2,304 forms), a break between basic blocks between the reads and the uses (1,920), and the quotient in inline functions with
+  locals of their own (621, best 44 rows).
