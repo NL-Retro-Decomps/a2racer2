@@ -10071,3 +10071,10 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - LIKELY: a value read through `tuning()` is stored with `fst` when its first use has to load it, and with `fstp` when its first use takes it from memory, as `efficiency` does here.
 - Tried without success, about 5,700 forms: `volatile` on every local and read, alone and in pairs, and on the table; second assignments that leave no code; about 30 ways to read a value; the square
   through functions, references, pointers and copies; `torque / max_revs` computed before the square.
+
+### `in_reach`: neutral operations and doubled mesh numbers, no match
+
+- `in_reach` (0x446a10) stays at 11 rows in the source. About 1,900 new forms: one or two neutral operations (`* 1`, `* 1.0f`, `(0, x)`, `-(-x)`, casts) on every value of the sum, and 21 uses of the
+  mesh numbers that are folded away (`|= x`, the lookup merged twice, tests without effect). None below 11 rows, or below 20 with the copy of `own`, whose float part is right.
+- The grinder's score is not the row count: from the form with the copy, one neutral operation takes it from 44 to 22, and from the source `(r * 1) * r` takes it from 15 to 14; the rows do not improve.
+- `calc_top_speed` (0x40ce10): of the 37,600 older forms, 88 store a value with `fstp` and load it again before the first division. Best 35 rows; not looked into which value it is.
