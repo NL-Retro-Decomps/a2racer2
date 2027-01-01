@@ -10104,3 +10104,13 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - CONFIRMED (experiment): with two plain copies, x first, z goes to its own place too, but both sums come before both stores (14 rows); the game stores x before it adds up z. What makes that order is open.
 - No help: casts on parts of the calculation, `angle` used until after the stores, x held in a compiler's temporary (a helper's parameter, a comma expression), the members through pointers, elements or
   another struct, a second vector, and `v.y` used until after the stores.
+
+### `calc_top_speed`: one spot left in a test form, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows in the source, not changed. CONFIRMED (experiment): there is a form in which every instruction of the game occurs in order, `max_revs` stored and loaded again
+  included, with one block of four too many before the store of k: `fst [esp+4]; fxch st(2); fst [esp+4]; fxch st(2)` (4 rows). `grind` found the way there, a reducer took out what did not matter.
+- What makes the difference in that form: `air` is read before `drag` and `front`; one float is the loop's counter, then the final ratio, then the discriminant; `k` gets its value in a chain,
+  `k = h = ...`; and the square has a name, `float sq = max_revs * max_revs; float q = torque / sq;`. No `volatile` and no cast is needed.
+- The two `fst` too many are the roundings of `h` and `q`, names whose values are used from the stack (STRONGLY SUPPORTED: they are in the places of those two values). Without either name `max_revs` loses the game's
+  code again, in 4,704 forms with 0 to 7 names more; neither chains that use both names nor small inline functions help (2,688 forms).
+- `rotate_around_y` (0x448e30): 45 minutes of `grind` from the 2-row form with x right (13,060 tries) found nothing better.
