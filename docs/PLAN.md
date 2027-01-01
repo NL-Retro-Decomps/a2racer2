@@ -32,11 +32,12 @@ Where the project stands and what is next. History is in git.
 ## The near misses on the grind machine
 
 On one's own computer: `grind run spel:0xADDR` (the settings are in `grind.toml`); it uploads nothing. On the server: `grind submit`, `grind status`, `grind pull`.
-The six functions that are open were sent there on 2027-01-01.
+The six functions that were open on 2027-01-01 were sent there. Open since: `in_reach`, `calc_top_speed` and `drive_player_2` in `spel.dat`, `handle_special_animation` in `menu.dat`.
 
 - A job on the server holds the whole `spel.dat` or `menu.dat`, and so does what a volunteer gets. The owner decided to allow that for the project's own grind machine;
   whoever gets volunteer rights for `a2racer2` receives those files. `grind submit --no-volunteers` keeps a job on the server.
 - The grind machine opens a pull request with a finished job's best find (`--no-pr`: not for that job). Read it before merging: fewer rows can also come from code that computes something else.
 - An hour each on one computer gave nothing for `drive_player_2` (two starting points), `in_reach` and `handle_special_animation` (session 99).
+- `rotate_around_y` was matched with the source of Vakantie Racer, a later version of this engine ([MATCHING.md](MATCHING.md), section 8). The best forms of the others are in session 100 of the discoveries.
 - The matches of session 99 came from other ideas, not from more tries: variables shared or split per scope, a wrong variable hidden by swapped stack slots, and two
   exits with a label each. Look for such a thing before starting a long run.

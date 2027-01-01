@@ -19,15 +19,17 @@ D3DVECTOR rail_origin;
 // SYNTHETIC: SPEL 0x448e20
 // $E9
 
+// Turns a vector about the vertical axis. It leaves the height of the result unset, as the same function of
+// Vakantie Racer does (TurnVector, 0x47a650 in its spel.dat), from which this form comes.
 // FUNCTION: SPEL 0x448e30
 D3DVECTOR rotate_around_y(D3DVECTOR v, int angle)
 {
     float s = sin_table[angle & angle_mask];
     float c = cos_table[angle & angle_mask];
-    float x = v.x * c - v.z * s;
-    v.z = s * v.x + c * v.z;
-    v.x = x;
-    return v;
+    D3DVECTOR result;
+    result.x = v.x * c - v.z * s;
+    result.z = v.z * c + v.x * s;
+    return result;
 }
 
 // GLOBAL: SPEL 0x4e6760

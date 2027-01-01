@@ -10116,6 +10116,10 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - No help for that block either (CONFIRMED, experiment, best stays 4 rows): chains on the values that are only loaded (2,373 forms), plain copies in `a` and `b` (5,922 forms, best 6 rows), and
   `float`, `double`, a cast or no name for `h`, `k`, `q` and `sq` with `float` or `double` for `a` and `b` (2,160 forms). In that last batch only the form with every one of them a `float` has 4 rows,
   at 0 and 12 names more; at 3, 6, 9 and 15 names it has 8 to 11 rows.
+- CONFIRMED (experiment, 4,752 forms): the game's `max_revs` comes back only when `h`, `q` and `sq` all three have a name (216 forms), never with one of them missing. So it is not the number of named
+  floats: up to six copies that nothing uses, chains on `a`, `b`, x1 and x2, and other ways to write the end do not take their place.
+- The square of `max_revs` in a small inline function (5,940 forms: by value, reference and pointer, `float` and `double`, and `pow(max_revs, 2)`) gives the game's `max_revs` too, but in the best forms
+  only with the result in a `float` of its own and with `h` and `q`, so with the same block of four too many. Best 13 rows.
 - `rotate_around_y` (0x448e30): 45 minutes of `grind` from the 2-row form with x right (13,060 tries) found nothing better.
 - `rotate_around_y`, 13,368 more forms (25 of them written by another AI assistant, Gemini, the rest combinations and our own), none below 2 rows. CONFIRMED (experiment): x in a
   `union { float f; int i; }`, copied to `v.x` as the int, gives the 2-row form with z right; only x's place differs, `[esp+0x1c]` (that of `angle`) for the game's `[esp+0x10]` (that of `v.x`).
@@ -10125,3 +10129,49 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed: 3,816 more forms, 8 of them by Gemini, none below 8. CONFIRMED (experiment): in none of them has x `edi` and `midx` `ebp` as
   in the game, whatever else differs. Tried: x and y (and the size) in a struct, a copy of the whole record, `long`, `register`, an early return, `midx` in two steps, without a name (33 rows) or as
   `(x + x + w) / 2` (10), and uses of x that the compiler takes out again. `w >> 1` for the half is not it (13).
+
+## Session 100: twins in Vakantie Racer, `rotate_around_y` matches
+
+- Vakantie Racer (2000) runs a later version of this engine, and its matched source (NL-Retro-Decomps/vakantieracer) has twins of functions here: `TurnVector` (0x47a650 in its `spel.dat`,
+  `obj_phys.cpp`) of `rotate_around_y`, and `DoObjectsTouch` and `AreObjectsNear` (0x47cc30, 0x47cd00, `touch.cpp`) of `objects_touch` and `in_reach`. Look there first for a function of the engine.
+
+### `rotate_around_y` matches: a result whose height is never set
+
+- `rotate_around_y` (0x448e30), 3 rows to a match. CONFIRMED (byte-identical): the function builds a second vector, `D3DVECTOR result; result.x = v.x * c - v.z * s; result.z = v.z * c + v.x * s;`, and
+  returns it with `y` never set. It does not change its argument, as we had thought since session 66 (LIKELY there, and wrong).
+- CONFIRMED (experiment): of 7,280 forms (35 spellings of the two sums, 13 bodies, 0 to 7 names more in front), 305 have 0 rows. So neither the order of the sums nor its brackets is known from the
+  bytes: 12 pairs of spellings get there, each with some numbers of names. The one in the source is Vakantie Racer's without its brackets.
+- Why it was missed: a second vector had been tried, with 31 rows or more, and was given up as a whole. The notes do not say with which spelling of the sums. A form that is right but for one detail can
+  have more rows than a wrong one.
+
+### `in_reach`: 11 to 8 rows in a test form, no match
+
+- `in_reach` (0x446a10) stays at 11 rows in the source, not changed. CONFIRMED (experiment, in the real file): 8 rows with the first mesh held by reference, `c_mesh &ca = d3d_meshes[object_mesh(a)];`, its radius
+  read with `get_radius()`, `own` copied before the sum, and brackets round the second radius and round `other.f70 + other.lateral`. The first value now stays on the float stack to the end, as in the game.
+- What is left there is one dead instruction, `lea edx, [ecx+ebp*4]` at 0x446b01, the address of that mesh, and what it moves. So something crosses the block like the reference, but needs no address. Inline
+  accessors that return a reference, pointers, a reference to the float and checks inside the accessor do not give it (3,712 forms).
+- Vakantie Racer's form of this function (`AreObjectsNear`) is far off here (60 rows or more in 5,376 forms): it does both lookups first and keeps no pointer to the second vehicle.
+- CONFIRMED (experiment): brackets round a radius that comes from `get_radius()` keep the value on the float stack in plain source, `float r = (...get_radius()) * 1.25f; r += ...`, without a copy by hand (20 rows,
+  float part 4). Without the brackets or with the bare member they do not.
+- Method: compare the integer and the float instructions each on their own. The source has all integers right (0 rows) and 11 float rows; the 20-row family has 9 and 4. The sum of rows hides that.
+
+### `drive_player_2`: brackets do what the accessor did, no match
+
+- `drive_player_2` (0x40cfd0), 8 rows in the source, not changed. CONFIRMED (experiment, in the real file): `float yaw_rate = (vehicles[object].yaw_rate);` gives 6 rows, with no new name, and `drive_along`, `fn_40ff90`
+  and `drive_sideways` keep their match. The accessor of session 95 gave the same 6 rows but cost two of them. All float instructions are then the game's; the same three stores are left one place early.
+- Without effect on those stores: the velocity and the turn speed through functions that return a vector's reference (as in Vakantie Racer) or a copy, the timer's result in a local, and the wheelbase from a helper, a
+  block or in steps with the four values cleared in eight orders (about 2,700 forms).
+
+### `calc_top_speed`: 6 rows without made-up names, no match
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows in the source, not changed. CONFIRMED (experiment): with `k` from a small inline function that keeps it in a `float` local, the game's store and reload of `max_revs`
+  (0x40ceaa, 0x40ceb6) comes by itself: `q`, `sq` and `h` are not needed. This replaces the note of session 99 that all three must have a name.
+- 6 rows are left: one rounding store of `k` too many, and with it the places of `k` and `max_revs` swapped. Only how `k` is made matters (112 ways); helpers for the torque and the force terms change nothing (432 forms),
+  nor do copies of `max_revs`, `torque` and the other tuning values (324 forms).
+- In the real file it needs six names more in front of it, and then `drive_along` and `fn_40ff90` lose their match. So it is a lead and not an improvement.
+
+### `handle_special_animation`, and the compiler itself
+
+- `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed: 2,600 forms in the style of its neighbour `scroll_special_animation` (the corner in a `Rect`, fields and locals mixed, other orders), none below 8.
+- CONFIRMED (strings in `C2.EXE` 11.00.7022): the compiler's second pass names its own source files, among them `schedmd.c` (the scheduler), `fppeeps.c` (float peepholes) and `lowerflt.c`. Those strings lead to the code
+  that places the three stores of `drive_player_2` and the extra store of `calc_top_speed`. Not followed yet.
