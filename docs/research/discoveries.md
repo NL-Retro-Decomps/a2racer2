@@ -10175,3 +10175,55 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed: 2,600 forms in the style of its neighbour `scroll_special_animation` (the corner in a `Rect`, fields and locals mixed, other orders), none below 8.
 - CONFIRMED (strings in `C2.EXE` 11.00.7022): the compiler's second pass names its own source files, among them `schedmd.c` (the scheduler), `fppeeps.c` (float peepholes) and `lowerflt.c`. Those strings lead to the code
   that places the three stores of `drive_player_2` and the extra store of `calc_top_speed`. Not followed yet.
+
+## Session 101: following the compiler's scheduler, `drive_player_2` matches
+
+### `drive_player_2` matches: one clear of a vector stands before the two slips
+
+- `drive_player_2` (0x40cfd0), 8 rows to a match. CONFIRMED (byte-identical, `tools/check.sh`): `front_at.x = 0.0f;` stands before `front_slip` and `rear_slip`, in that order, and `front_at.y` and `front_at.z` are set
+  after the velocity is read. The yaw rate has the brackets of session 100; without them 2 rows are left.
+- CONFIRMED (experiment, in the real file): the vector and its first clear can stand in seven places above the slips with the same bytes. So that the clear stands above the slips is supported by the bytes, its exact
+  place is not known, and another spelling may give the same bytes. The one in the source is the closest to the slips.
+- Why it was missed: with `front_slip` first and nothing else changed the two stack slots swap (34 rows), so that order was given up. The notes of sessions 98 to 100 looked for the three stores with `rear_slip` first.
+
+### How the compiler orders instructions
+
+- Method: the real `C2.EXE` 11.00.7022 ran in an emulator (Unicorn) on the files that the front end writes, with hooks that read or change the scheduler's priorities. Its object has the same rows as the real
+  compiler's. Forcing a change first shows which instruction has to move; the C++ for it is looked for after that. With `front_slip` first, a window moved by one instruction and the first clear of `front_at` moved
+  to the front, the forced run had 0 rows. That pointed to the source above.
+- CONFIRMED (code and traces of `C2.EXE`): it schedules twice, before and after register allocation (flag 0x49b7dc is 1, then 0). The graph is built at 0x43acf4, the priorities at 0x43be83, the choice is made at 0x43c94d.
+- CONFIRMED (same): the priority is mostly the height in the graph, then the number of successors, with a bonus for float instructions. A tie goes to the instruction that came first.
+- CONFIRMED (same): it works in windows. The later pass ends one after 80 instructions; the earlier pass goes on to the first place from 80 on where the float stack is empty (0x481934). So code far above a spot can change it
+  by moving the end of a window.
+- CONFIRMED (same): `x = 0.0f` is a load and a store in the earlier pass, and one `mov` in the later pass, in the place of the load. In `drive_player_2` the stack slots follow the order of the first stores in the earlier pass.
+
+### `calc_top_speed`: brackets and orders do not remove the extra store
+
+- `calc_top_speed` (0x40ce10) stays at 12 rows in the source, not changed. CONFIRMED (experiment): brackets round the expression for `k` and round six of the tuning values, and other orders of `k`, `torque` and `max_revs`
+  (1,376 forms, 0 to 6 names more in front), give 6 rows at best in a test file. What is left is the same as in session 100.
+- CONFIRMED (experiment, in the real file): the bracketed forms give 16 rows, or 10 with four names more, and either way a neighbour loses its match. So a row count from a test file says little for this function.
+- `grind run` on this computer for an hour from the form with `k` from an inline function: score 8 at the start and after 19,038 tries.
+- After this it was solved with the emulator: the next part.
+
+### `calc_top_speed` matches: brackets in the right places
+
+- `calc_top_speed` (0x40ce10), 12 rows to a match. CONFIRMED (byte-identical, `tools/check.sh`), with no made-up names and no function lost: brackets round the value of `radius`, round the whole of `k` and round its
+  numerator, and none round `torque / (max_revs * max_revs)`.
+- CONFIRMED (experiment, in the real file): seven of 161 spellings near that one have 0 rows, for example with brackets round one `max_revs` as well. So not every bracket of the original is known.
+- CORRECTION to sessions 99 and 100: the "6-row" forms were not that close. They load `radius` (field 21) before `max_revs` (field 24), and the game the other way round. `fndiff` and `bestdiff` do not show that, because
+  they hide addresses that are relocated. Compare the field offsets too when two loads of one record can change places.
+- How it was found: with the whole chain of `k` three heights higher, and nothing else changed, the emulator gave the game's code (two heights: 11 differences, four: 39). An inline function for `k` adds five.
+- CONFIRMED (traces): brackets round a float calculation give an instruction of their own in the scheduler's graph (opcode 0x138), one height more for everything before it. They make no code, but they change the order.
+  So to move one chain against another, add brackets in the one or take them out of the other.
+- Note for the emulator: a priority also holds a bonus for float instructions. Change the height by adding to the priority; writing a new one loses the bonus and gives false results.
+
+### `in_reach`: not a matter of order alone, no match
+
+- `in_reach` (0x446a10) stays at 11 rows in the source, not changed. CONFIRMED (read from the game): its constants are -0.5, -1.25 and 1.25, so it computes `own - (rb * -1.25 + s * -0.5)`. The compiler also subtracts
+  for our plain sum.
+- CONFIRMED (experiment): without the test of `mesh_b` that does nothing, `float own = d3d_meshes[mesh_a].radius * 1.25f; float r = own; r += (d3d_meshes[mesh_b].radius) * 1.25f + (other.f70 + other.lateral) * 0.5f;`
+  has 20 rows, but only 2 float rows; `own` then stays on the float stack as in the game. It is the most natural form so far. The second mesh is looked up later than in the game, and through `eax` instead of `ecx`.
+- CONFIRMED (emulator, from that form): moving the end of the late window by -16 to 18 instructions gives 18 rows at best, and raising or lowering the heights of either mesh's lookup never brings the integer rows
+  under 9. So the order of the early pass does not explain it; LIKELY the registers are given out in another way.
+- Without success: brackets on every part of that form (2,048 forms), 1,500 random mixtures of brackets and ways to write the sum, and tests without code that read the first mesh in an earlier block (1,392 forms).
+- Note for the emulator: check that a hook has fired before believing that a change does nothing. The window is looked for in both passes, so test the flag at 0x49b7dc too.
