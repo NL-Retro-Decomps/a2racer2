@@ -10037,8 +10037,19 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `rotate_around_y` (0x448e30) stays at 3 rows in the source. CONFIRMED (experiment): with one more copy of the new x, as a double, all is equal but one instruction too many, `fst [esp+0x1c]` before
   the store at 0x448e85: `float x = v.x * c - v.z * s; v.z = s * v.x + c * v.z; double to = x; v.x = to;`. It computes the same as the source. The grinder found it with its new rewrite `rw_hold`.
 - The `fst` is x rounded to a float before it becomes a double. As a double from the start, x gets eight bytes on the stack instead (23 rows).
-- That form is not in the source: its extra name makes `handle_car_contact` (0x448eb0), further on in the file, lose its match. So LIKELY the original has no extra local here, or another one less.
+- That form is not in the source: its extra name makes `handle_car_contact` (0x448eb0), further on in the file, lose its match.
+- CONFIRMED (experiment, 0 to 16 names more): a name declared inside the body counts as well, whether `extern`, a local, a type or a struct, and the effect has a period of 8. With seven more names
+  the one-row form keeps its row and `handle_car_contact` matches. So the lost match says nothing against an extra local; the number of names before these functions in the original is not known.
 - Tried around it without success: spellings of x, its store and its sum, steps, folded conditions, a new vector, setters and constructors with doubles, table values as doubles (about 20,000 forms);
   13 sets of optimizations with 9 other options, and the compiler of service pack 1 (572 compiles, none below 1 row).
 - The grind machine on all six open functions (2027-01-01, one or two hours on 8 cores, about 910,000 tries, before the new rewrites): `in_reach` from the grinder's score 15 to 13, with other precision
   and a turned comparison, so not used; the other five no gain.
+
+### `handle_wall_contact` matches: one read through `volatile`
+
+- `handle_wall_contact` (0x449570), 2 rows to a match. CONFIRMED (byte-identical): with `n.x` read through a `volatile float *` in the arm, the compiler loads it first and multiplies it by `across.x`, as the
+  game does at 0x449652. Of the nine forms with 0 rows in the sweep, the one in the source is the plainest. A `volatile float &` to `n.x` does not match.
+- That the original had a `volatile` here is SPECULATIVE. It is the second place where only that gives the game's order, after `slide_time` in `drive_sideways`: something else may be behind both.
+- Tried first without success: the order of the declarations and which vectors are declared apart, now also with 0 to 7 names more; `across` made in twelve ways; `n` and `across` through references,
+  elements and copies.
+- The same on `rotate_around_y` (reads and stores of `v.x` and `v.z`, and the sine and cosine): none below 3 rows.
