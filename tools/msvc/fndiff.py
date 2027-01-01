@@ -10,11 +10,14 @@ NAME is the source name ('CalculateStearing', 'Class::method', '$E4' for a compi
 function of this object); the address comes from the
 annotations in the .obj's source directory (src/spel for spel) unless given. Relocation bytes
 are masked on our side (shown as '@'), and 32-bit constants of 4+ hex digits read as '@' on
-both sides, so only instruction shapes count. Columns: the GAME on the left, OURS on the right.
+both sides. Two instructions that read alike but refer to another place (the other field of a
+record in a global table, another constant) count as different, and show both: {0x47fbe4} in the
+game, {name+0x54} in ours. Columns: the GAME on the left, OURS on the right.
 """
 import difflib
 import os
 import re
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -53,7 +56,9 @@ def align(a, b):
 def ours_masked(ob, sec, start, end):
     data = ob.sections[sec].data
     body = bytearray(coff.body(data, start, end))
-    for off, _typ, _sym in ob.relocs_in(sec, start, start + len(body)):
+    for off, _typ, sym in ob.relocs_in(sec, start, start + len(body)):
+        if sym.name == '__except_list':         # fs:[0], which has no address in the game either
+            continue
         for j in range(4):
             if 0 <= off - start + j < len(body):
                 body[off - start + j] = 0x90
@@ -70,8 +75,76 @@ def game_len(prog, addr):
     return None
 
 
-def diff(img, ob, sec, start, end, addr, glen=None):
-    """(game rows, our rows, opcodes): GAME is the first sequence, OURS the second. The game's
+def other_refs(img, ob, sec, start, end, addr, pairs, where=None):
+    """{k: (the game's address, ours)} of the (game row, our row) PAIRS that refer to another place. What a symbol's
+    address is: its annotation in WHERE, or else where most of its uses point. A literal is compared by its bytes."""
+    data = ob.sections[sec].data
+    rel = [r for r in ob.relocs_in(sec, start, end) if not r[2].name.startswith('$L')]
+    found, votes, out = [], {}, {}
+    for k, (b, a) in enumerate(pairs):
+        if a[1] != b[1]:
+            continue
+        o = a[0] - addr + start
+        for off, typ, sym in rel:
+            if not o <= off < o + a[1]:
+                continue
+            addend = struct.unpack_from('<i', data, off)[0]
+            raw = img.read(b[0] + off - o, 4)
+            if raw is None or len(raw) < 4 or typ not in (coff.REL_REL32, coff.REL_DIR32):
+                continue
+            to = struct.unpack('<I', raw)[0]
+            if typ == coff.REL_REL32:
+                to = (to + b[0] + off - o + 4) & 0xffffffff
+            placed = M.key('', sym.name) in (where or {})
+            lit = None if placed else M.const_bytes(ob, sym, addend if typ == coff.REL_DIR32 else 0)
+            if lit is not None and sym.name.startswith('$T') and off - 2 >= start and data[off - 2] in (0xd8, 0xd9):
+                lit = lit[:4]
+            found.append((k, to, sym.name, addend, lit))
+            if lit is None:
+                base = (to - addend) & 0xffffffff
+                votes.setdefault(sym.name, {}).setdefault(base, 0)
+                votes[sym.name][base] += 1
+    for k, to, name, addend, lit in found:
+        if lit is not None:
+            same = img.read(to, len(lit)) == lit
+        else:
+            known = (where or {}).get(M.key('', name))
+            base = known if known is not None else max(votes[name], key=votes[name].get)
+            same = (to - addend) & 0xffffffff == base
+        if not same:
+            value = ' %g' % struct.unpack('<f', lit)[0] if lit is not None and len(lit) == 4 else ''
+            out[k] = ('0x%x' % to, M.plain(name) + ('+0x%x' % addend if addend > 0 else '') + value)
+    return out
+
+
+def split_refs(img, ob, sec, start, end, addr, B, A, ops, where=None):
+    """OPS with the rows that only look alike (other_refs) taken out of the equal stretches, and their texts marked"""
+    at = [(i, j) for t, i1, i2, j1, j2 in ops if t == 'equal' for i, j in zip(range(i1, i2), range(j1, j2))]
+    bad = other_refs(img, ob, sec, start, end, addr, [(B[i], A[j]) for i, j in at], where)
+    if not bad:
+        return ops
+    wrong = set()
+    for k, (theirs, ours) in bad.items():
+        i, j = at[k]
+        B[i] = (*B[i][:2], '%s {%s}' % (B[i][2], theirs))
+        A[j] = (*A[j][:2], '%s {%s}' % (A[j][2], ours))
+        wrong.add(i)
+    out = []
+    for t, i1, i2, j1, j2 in ops:
+        if t != 'equal':
+            out.append((t, i1, i2, j1, j2))
+            continue
+        s = i1
+        for i in range(i1, i2 + 1):
+            if i == i2 or (i in wrong) != (s in wrong):
+                out.append(('replace' if s in wrong else 'equal', s, i, j1 + s - i1, j1 + i - i1))
+                s = i
+    return out
+
+
+def diff(img, ob, sec, start, end, addr, glen=None, where=None):
+    """(game rows, our rows, opcodes): GAME is the first sequence, OURS the second. WHERE has the
+    addresses of names (objmatch.annotations), to check what the instructions refer to. The game's
     bytes are masked where ours have a jump table (a run of relocations 4 bytes apart), so
     those read alike; elsewhere the game is left as it is (a mask there would cut its
     instructions wherever the two differ in length)."""
@@ -86,7 +159,7 @@ def diff(img, ob, sec, start, end, addr, glen=None):
             if 0 <= off - start + j < len(game):
                 game[off - start + j] = 0x90
     B = dis(bytes(game), addr)
-    return B, A, align([t[2] for t in B], [t[2] for t in A])
+    return B, A, split_refs(img, ob, sec, start, end, addr, B, A, align([t[2] for t in B], [t[2] for t in A]), where)
 
 
 def hunks(B, A, ops, context=3):
@@ -124,15 +197,15 @@ def main():
     if not hit:
         print('%s: not in %s' % (name, obj))
         return 1
+    where, _ = M.annotations(os.path.join(ROOT, 'src', prog), prog)
     if len(sys.argv) > 4:
         addr = int(sys.argv[4], 16)
     else:
-        where, _ = M.annotations(os.path.join(ROOT, 'src', prog), prog)
         addr = where.get(M.synthetic(obj, name) if name.startswith('$E') else name)
         if addr is None:
             print('%s: no FUNCTION annotation in src/%s' % (name, prog))
             return 1
-    B, A, ops = diff(img, ob, *hit, addr, game_len(prog, addr))
+    B, A, ops = diff(img, ob, *hit, addr, game_len(prog, addr), where)
     n = 0
     for t, i1, i2, j1, j2 in ops:
         if t == 'equal':

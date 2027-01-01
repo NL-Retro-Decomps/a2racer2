@@ -39,6 +39,7 @@ The six functions that were open on 2027-01-01 were sent there. Open since: `in_
 - The grind machine opens a pull request with a finished job's best find (`--no-pr`: not for that job). Read it before merging: fewer rows can also come from code that computes something else.
 - An hour each on one computer gave nothing for `in_reach` and `handle_special_animation` (session 99).
 - `rotate_around_y` was matched with the source of Vakantie Racer, a later version of this engine ([MATCHING.md](MATCHING.md), section 8). The best forms of the others are in session 100 of the discoveries.
-- `drive_player_2` and `calc_top_speed` were matched by following the compiler's scheduler in an emulator (session 101 of the discoveries). For `in_reach` it gave no answer yet; for `handle_special_animation` it has not been tried.
+- `drive_player_2` and `calc_top_speed` were matched by following the compiler's scheduler in an emulator (session 101 of the discoveries). For `in_reach` it gave no answer yet.
+- For `handle_special_animation` it showed what is missing: `x` declared before `y`, and `x` and `y` weighing more than `midx` when the registers are handed out (end of session 101). Which C++ does that is open.
 - The matches of session 99 came from other ideas, not from more tries: variables shared or split per scope, a wrong variable hidden by swapped stack slots, and two
   exits with a label each. Look for such a thing before starting a long run.
