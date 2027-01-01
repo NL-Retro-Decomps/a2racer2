@@ -10095,3 +10095,12 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - Block breaks around the reads do not give `calc_top_speed` either (about 5,450 compiled forms). Equal branches around every run of up to four statements: the pattern comes back in 132 of 1,349 forms, best 26 rows,
   and the two best keep a test and a jump that the game does not have. Breaks inside an inline reader (2,112 forms): best 78 rows with the pattern. One pointer or index to the car for all
   reads (1,015 forms): never the pattern, best 12 rows. Index checks, `switch` and loops of one turn in an inline reader (972 forms): the pattern in 4, best 33 rows, with the loop still there.
+
+### `rotate_around_y`: each store right on its own, not yet both, no match
+
+- `rotate_around_y` (0x448e30) stays at 3 rows in the source, not changed. CONFIRMED (experiment): without one instruction too many, the new x goes straight into the place of `v.x` (0x448e85) in
+  `float x = v.x * c - v.z * s; float z = v.x * s + v.z * c; v.x = x; *(int *)&v.z = *(int *)&z;`. Two rows are left: z goes through `[esp+0x18]`, the place of `v.y`, and in the game through `[esp+0x14]`.
+- CONFIRMED (experiment): with the integer copy on x instead, z is right and x goes through `[esp+0x1c]`, also 2 rows. With an integer copy of both, both are in the wrong place (4 rows).
+- CONFIRMED (experiment): with two plain copies, x first, z goes to its own place too, but both sums come before both stores (14 rows); the game stores x before it adds up z. What makes that order is open.
+- No help: casts on parts of the calculation, `angle` used until after the stores, x held in a compiler's temporary (a helper's parameter, a comma expression), the members through pointers, elements or
+  another struct, a second vector, and `v.y` used until after the stores.
