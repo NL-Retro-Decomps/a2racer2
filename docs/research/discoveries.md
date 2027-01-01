@@ -10203,4 +10203,16 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
   (1,376 forms, 0 to 6 names more in front), give 6 rows at best in a test file. What is left is the same as in session 100.
 - CONFIRMED (experiment, in the real file): the bracketed forms give 16 rows, or 10 with four names more, and either way a neighbour loses its match. So a row count from a test file says little for this function.
 - `grind run` on this computer for an hour from the form with `k` from an inline function: score 8 at the start and after 19,038 tries.
-- Not tried yet: forcing its instructions in the emulator, as was done for `drive_player_2`.
+- After this it was solved with the emulator: the next part.
+
+### `calc_top_speed` matches: brackets in the right places
+
+- `calc_top_speed` (0x40ce10), 12 rows to a match. CONFIRMED (byte-identical, `tools/check.sh`), with no made-up names and no function lost: brackets round the value of `radius`, round the whole of `k` and round its
+  numerator, and none round `torque / (max_revs * max_revs)`.
+- CONFIRMED (experiment, in the real file): seven of 161 spellings near that one have 0 rows, for example with brackets round one `max_revs` as well. So not every bracket of the original is known.
+- CORRECTION to sessions 99 and 100: the "6-row" forms were not that close. They load `radius` (field 21) before `max_revs` (field 24), and the game the other way round. `fndiff` and `bestdiff` do not show that, because
+  they hide addresses that are relocated. Compare the field offsets too when two loads of one record can change places.
+- How it was found: with the whole chain of `k` three heights higher, and nothing else changed, the emulator gave the game's code (two heights: 11 differences, four: 39). An inline function for `k` adds five.
+- CONFIRMED (traces): brackets round a float calculation give an instruction of their own in the scheduler's graph (opcode 0x138), one height more for everything before it. They make no code, but they change the order.
+  So to move one chain against another, add brackets in the one or take them out of the other.
+- Note for the emulator: a priority also holds a bonus for float instructions. Change the height by adding to the priority; writing a new one loses the bonus and gives false results.
