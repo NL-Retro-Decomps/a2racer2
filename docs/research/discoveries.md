@@ -10216,3 +10216,14 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - CONFIRMED (traces): brackets round a float calculation give an instruction of their own in the scheduler's graph (opcode 0x138), one height more for everything before it. They make no code, but they change the order.
   So to move one chain against another, add brackets in the one or take them out of the other.
 - Note for the emulator: a priority also holds a bonus for float instructions. Change the height by adding to the priority; writing a new one loses the bonus and gives false results.
+
+### `in_reach`: not a matter of order alone, no match
+
+- `in_reach` (0x446a10) stays at 11 rows in the source, not changed. CONFIRMED (read from the game): its constants are -0.5, -1.25 and 1.25, so it computes `own - (rb * -1.25 + s * -0.5)`. The compiler also subtracts
+  for our plain sum.
+- CONFIRMED (experiment): without the test of `mesh_b` that does nothing, `float own = d3d_meshes[mesh_a].radius * 1.25f; float r = own; r += (d3d_meshes[mesh_b].radius) * 1.25f + (other.f70 + other.lateral) * 0.5f;`
+  has 20 rows, but only 2 float rows; `own` then stays on the float stack as in the game. It is the most natural form so far. The second mesh is looked up later than in the game, and through `eax` instead of `ecx`.
+- CONFIRMED (emulator, from that form): moving the end of the late window by -16 to 18 instructions gives 18 rows at best, and raising or lowering the heights of either mesh's lookup never brings the integer rows
+  under 9. So the order of the early pass does not explain it; LIKELY the registers are given out in another way.
+- Without success: brackets on every part of that form (2,048 forms), 1,500 random mixtures of brackets and ways to write the sum, and tests without code that read the first mesh in an earlier block (1,392 forms).
+- Note for the emulator: check that a hook has fired before believing that a change does nothing. The window is looked for in both passes, so test the flag at 0x49b7dc too.
