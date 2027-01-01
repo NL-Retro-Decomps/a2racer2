@@ -316,6 +316,11 @@ its `ret` rule. It carries no licence: take facts from it (with credit, and chec
 the game's bytes), not its text. Its `winlib/` merges the copies in both programs, so its
 winlib addresses can be menu.dat's.
 
-## 8. What is left
+## 8. A later version of the engine: Vakantie Racer
+
+[NL-Retro-Decomps/vakantieracer](https://github.com/NL-Retro-Decomps/vakantieracer) is almost completely matched and has the same engine two years later (Visual C++ 6.0). `src/spel/engine/` there
+has twins of many functions here. Its form of `TurnVector` is what matched `rotate_around_y` (0x448e30). Check every form against this game's bytes: the code did change in between.
+
+## 9. What is left
 
 [PLAN.md](PLAN.md) says what is left, and [progress/PROGRESS.md](progress/PROGRESS.md) has the numbers.

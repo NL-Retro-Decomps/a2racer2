@@ -10129,3 +10129,17 @@ Tried without success in spel.dat: `fade_skid` (2,520 forms), `init_race_3d` (80
 - `handle_special_animation` (menu.dat 0x40bc20), 8 rows, not changed: 3,816 more forms, 8 of them by Gemini, none below 8. CONFIRMED (experiment): in none of them has x `edi` and `midx` `ebp` as
   in the game, whatever else differs. Tried: x and y (and the size) in a struct, a copy of the whole record, `long`, `register`, an early return, `midx` in two steps, without a name (33 rows) or as
   `(x + x + w) / 2` (10), and uses of x that the compiler takes out again. `w >> 1` for the half is not it (13).
+
+## Session 100: twins in Vakantie Racer, `rotate_around_y` matches
+
+- Vakantie Racer (2000) runs a later version of this engine, and its matched source (NL-Retro-Decomps/vakantieracer) has twins of functions here: `TurnVector` (0x47a650 in its `spel.dat`,
+  `obj_phys.cpp`) of `rotate_around_y`, and `DoObjectsTouch` and `AreObjectsNear` (0x47cc30, 0x47cd00, `touch.cpp`) of `objects_touch` and `in_reach`. Look there first for a function of the engine.
+
+### `rotate_around_y` matches: a result whose height is never set
+
+- `rotate_around_y` (0x448e30), 3 rows to a match. CONFIRMED (byte-identical): the function builds a second vector, `D3DVECTOR result; result.x = v.x * c - v.z * s; result.z = v.z * c + v.x * s;`, and
+  returns it with `y` never set. It does not change its argument, as we had thought since session 66 (LIKELY there, and wrong).
+- CONFIRMED (experiment): of 7,280 forms (35 spellings of the two sums, 13 bodies, 0 to 7 names more in front), 305 have 0 rows. So neither the order of the sums nor its brackets is known from the
+  bytes: 12 pairs of spellings get there, each with some numbers of names. The one in the source is Vakantie Racer's without its brackets.
+- Why it was missed: a second vector had been tried, with 31 rows or more, and was given up as a whole. The notes do not say with which spelling of the sums. A form that is right but for one detail can
+  have more rows than a wrong one.

@@ -8,7 +8,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 1657 of 1661 functions (99.8%) of `spel.dat`, 462 of 463 (99.8%) of `menu.dat` | [Play in the browser](https://a2racer2.beroports.nl/) | [`spel.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) · [`menu.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/MENUPROGRESS.HTML) |
+| 1658 of 1661 functions (99.8%) of `spel.dat`, 462 of 463 (99.8%) of `menu.dat` | [Play in the browser](https://a2racer2.beroports.nl/) | [`spel.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/SPELPROGRESS.HTML) · [`menu.dat`](https://nl-retro-decomps.github.io/a2racer2/progress/MENUPROGRESS.HTML) |
 <!-- /status -->
 
 <img src="docs/media/cover.jpg" width="220" alt="The original Dutch box cover of A2 Racer II">
