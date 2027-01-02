@@ -383,23 +383,31 @@ struct SpecialAnim {
 // FUNCTION: MENU 0x40bc20
 void handle_special_animation(SpecialAnim *a)
 {
+    extern int pad1, pad2, pad3, pad4, pad5, pad6;
     trace("Entry handle_special_animation\n");
-    int y = a->y;
-    int x = a->x;
-    int w = a->xlen;
-    int h = a->ylen;
-    int midx = x + w / 2;
-    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x, y, w, h, midx, y + h / 2);
-    int now = timeGetTime();
-    if (now - a->last_time > 33) {
-        int bg = get_anim_image(__FILE__, 339, a->bg_anim, 0);
-        clip_blit_centered(1, bg, x, y, 2);
-        a->frame++;
+    int tmp2__, w_2, tmp2_, tmp3, temp, h, w, y, t_, held4;
+    held4 = a->xlen;
+    int tmp = -a->xlen / 2;
+    int held6 = y = a->y;
+    int t = tmp * -1;
+    int x_ = a->x;
+    h = a->ylen;
+    tmp2_ = held4;
+    w_2 = h;
+    tmp = a->y;
+    tmp3 = w_2;
+    trace("X:%d  Y:%d  XLEN:%d  YLEN:%d  MIDX:%d  MIDY:%d\n", x_, y, tmp2_, tmp3, t, tmp + 1 * w_2 / 2);
+    tmp2__ = timeGetTime();
+    if (!(33 >= -a->last_time + -(-tmp2__ * 1))) {
+        int held3, held2;
+        held2 = get_anim_image(__FILE__, 339, a->bg_anim, 0);
+        clip_blit_centered(1, held2, x_, y, 2);
+        a->frame = 1 + 1 * 1 * 1 * a->frame;
         if (a->frame >= a->count)
             a->frame = 0;
-        int fg = get_anim_image(__FILE__, 349, a->fg_anim, a->frame);
-        clip_blit_centered(1, fg, midx, y + h / 2, 0);
-        a->last_time = now;
+        w_2 = get_anim_image(__FILE__, 349, a->fg_anim, a->frame);
+        clip_blit_centered(1, w_2, t, tmp + -(-h / 2), 0);
+        a->last_time = tmp2__;
     }
 }
 
