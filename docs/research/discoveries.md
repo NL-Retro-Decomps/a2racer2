@@ -10293,3 +10293,5 @@ Method as above: the real `C2.EXE` 11.00.7022 in the emulator, on a copy of `spe
 - Without success: 12,464 forms that cross how each sum is written at each use, about 21,000 random mixtures of locals and fields per use, 12,336 neighbours of the first form, and about 9,900 mixtures with small inline functions.
 - Method: count the instructions that differ without their order, and look for the five that fix the registers (`mov edi, [esi+4]`, `mov ebx, [esi+8]`, `sar ebp, 1`, `add ebp, edi`, `add eax, ebx`). Rows punish a moved
   instruction twice and hid these forms in the earlier mixtures. A form with the right registers can still have `midx` and `midy` swapped, so read the code.
+- The grinder from both nearest forms, with the same way of counting (24 minutes each, 7,917 and 7,703 tries): nothing below 7 from the first. From the second a form with 6, which is no step closer: it makes `h`
+  unsigned, so a shift takes the place of the game's signed division, and the sum is still calculated twice.
