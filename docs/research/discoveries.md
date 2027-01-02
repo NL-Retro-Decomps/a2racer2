@@ -10247,8 +10247,49 @@ Method as above: the real `C2.EXE` 11.00.7022 in the emulator, on a copy of `spe
 - So in `handle_special_animation` (menu.dat 0x40bc20, 8 rows) the keys are `a` 0xd4, `midx` 0x56, `y` 0x40, `x` 0x40, and `midx` gets `edi`. The game gave them out in the order `a`, `x`, `y`, `midx`.
 - CONFIRMED (experiment in the emulator): with `x` declared before `y`, and nothing changed but 0x18 more on the keys of `x` and `y` (or 0x18 less on that of `midx`), only the 2 rows of that test file are left that come from
   its file name. So the instructions of our source are right. What is missing is something that makes `x` and `y` weigh more, or `midx` less, and leaves no code.
-- STRONGLY SUPPORTED: `midx` is one value with its temporary in the game too. In the forms tried where they stay apart (the sum written out instead of `midx`) the scratch registers further on change as well, and in ours they match.
+- LIKELY (was STRONGLY SUPPORTED; see "a lighter `midx`" below): `midx` is one value with its temporary in the game too. In the forms tried where they stay apart (the sum written out instead of `midx`) the scratch registers further on change as well, and in ours they match.
 - Without success: 1,850 mixtures of locals and fields for the six values, 288 ways to read `ylen`, 66 places for a statement that makes no code (`x = x`, empty tests, `x ^= 0`), 200 ways to write the body of the `if`, and 12 loops that run
   once. The statements are gone before the count, and so are the loops, except one that leaves code.
 - `x` declared first shows more rows (12) than `y` first (8), and is still the better start: judge a form here by the keys, not by its rows.
 - `in_reach` (0x446a10) gets nothing from this: in the source as it is, its integer registers all match, and its 11 rows are only the order on the float stack.
+
+### `in_reach`: the grind server's find is no step closer (no match)
+
+- The job of 2027-01-01 found forms of `in_reach` (0x446a10) with 13 differing lines where the source has 15. With `fndiff`, which checks addresses too, that is 10 rows against 11.
+- CONFIRMED (compiled and compared): the gain comes with `(other.f70 + other.lateral)` in a `double`, which makes the compiler multiply by an 8-byte 0.5. The game has only 4-byte constants in this function. With a `float`
+  there, the same forms have 46 rows. `own` still leaves the float stack at the sum, as in our source and not as in the game.
+- Without success: 576 clean forms with `own`, `r`, `radius_a` and `reach` as `float` or `double`, `0.5` or `0.5f`, four ways to write the sum, with and without the test of `mesh_b`. None below 11 rows.
+
+### What the last two functions still need, narrowed down (no match)
+
+- Nothing in `src/` changed: `handle_special_animation` (menu.dat 0x40bc20) stays at 8 rows, `in_reach` (spel.dat 0x446a10) at 11.
+- The same function in another game: none found. The texts of `handle_special_animation` (`MIDX:%d`, `Entry scroll`) are in no program found in the folders of the other games here, and a text search of their sources finds nothing of its shape.
+- Outside help: [c2scope](https://github.com/NoahBPeterson/c2scope) (MIT) describes the register allocator of Visual C++ 7.1 and later. Its rule for the weights (`docs/c2/regalloc_cost.md`, 4.3: uses times the
+  number of values in the block, minus that number for a block a value only lives through) is the one we had read from 5.0, where a tie goes to the longer life and not to the later definition.
+- CONFIRMED (experiment, keys read in the emulator): 29 spellings of `handle_special_animation` with the same instructions have the same keys for `a`, `x`, `y` and `midx`. Respelling an expression does not help.
+- CONFIRMED (experiment): with one more in-place step on both coordinates right after they are read, `int x = (a->x << 1) >> 1;` and the same for `y`, `x` read first, every register is the game's. The 8 lines that are
+  left are the shifts themselves. Two more uses of `x` and `y` in the block that draws the first picture (a test on `x - y` round the frame's wrap) do the same, and leave 13 lines.
+- So what is missing is a use of `x` and `y` that is there when registers are handed out and is gone in the code (STRONGLY SUPPORTED). What was tried goes too early: `+ 0`, `* 1`, `| 0`, casts, `__int64`, unions,
+  structs copied, returned and passed by value, out parameters, inline checks. A destructor, even an empty one, leaves code.
+- CONFIRMED (experiment): two equal branches, `if (c) { S } else { S }`, are merged after the registers are handed out. They change the weights and leave only the compare of `c`. With `if (y)` round the
+  calculation of `midx`, `y` gets its register, `x` and `midx` are still swapped, and the compare is the only instruction too many. 9,016 forms with conditions on calculated values, whose compare could
+  be free, give no match.
+- In all about 17,000 forms of `handle_special_animation`, and 32 sets of compiler options (a few hundred forms did not compile): no match.
+- `in_reach`: 2,497 forms with a vanishing test at every place between the lookups and the compare, and 2,051 with a vanishing use of each value at or after the compare: none is below 11 rows. The test that
+  ends a block need not be on `mesh_b`: on `a`, `b` or `mesh_a` it gives the same 11 rows (CONFIRMED), so the one in the source says nothing about what the game tested.
+
+### What the compiler removes late, and a lighter `midx` for `handle_special_animation` (no match)
+
+- CONFIRMED (emulator, 199,414 instructions of the 211 source files of both programs, just before registers are handed out and just before the last scheduling): what disappears in between is copies between two
+  values (most of them made for an instruction that overwrites its input, a multiplication or an index), addresses and shifts that end up in a memory operand, constants that are pushed, and equal ends of two
+  branches. A store in a local that nobody reads is gone before that: 630 forms with an unused struct or array that gets `x` and `y` give no other code, or worse code.
+- CONFIRMED (same dump): `int midx = x + w / 2;` is an `add` in place before registers are handed out, and that makes it heavy. `y + h / 2`, written out twice, is a `lea` there that becomes an `add` afterwards, and
+  is light. In the finished code the two look the same.
+- CONFIRMED (experiment): with both sums written out at each use, from locals, `x` and `y` get the game's registers (edi and ebx) in plain C++. But `midx` is then too light (0x26) and `now` (0x30) takes ebp. With
+  `midx` calculated after the trace, from the fields, it weighs 0x3e against 0x48 for `x` and `y`, and all registers are the game's. But then the sum is calculated twice.
+- So there are two ways open: more uses of `x` and `y`, or a `midx` with a weight between `now` and `x`/`y` (STRONGLY SUPPORTED). It also has to be calculated before the sum for `y`, while arguments go from right to left.
+- The nearest forms, by instructions that differ with the order left out (the source has 12, all in the registers): 7, with the trace written from the fields and `midx` after it; and 10, with `midx` and `midy` as
+  variables and the sums for the trace written out again. Both have the game's registers and calculate a sum twice.
+- Without success: 12,464 forms that cross how each sum is written at each use, about 21,000 random mixtures of locals and fields per use, 12,336 neighbours of the first form, and about 9,900 mixtures with small inline functions.
+- Method: count the instructions that differ without their order, and look for the five that fix the registers (`mov edi, [esi+4]`, `mov ebx, [esi+8]`, `sar ebp, 1`, `add ebp, edi`, `add eax, ebx`). Rows punish a moved
+  instruction twice and hid these forms in the earlier mixtures. A form with the right registers can still have `midx` and `midy` swapped, so read the code.
