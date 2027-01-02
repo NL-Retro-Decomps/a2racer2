@@ -10303,10 +10303,21 @@ Method as above: the real `C2.EXE` 11.00.7022 in the emulator, on a copy of `spe
   it uses a variable without a value.
 - `in_reach` (spel.dat 0x446a10), a server job stopped after 20 minutes: a form with 5 instructions that differ when their order is left out, against 9 for the source, but 16 rows against 11. CONFIRMED (experiment):
   it has the game's second `fstp st(0)`, a float value that stays on the stack until after the compare. It also has an `fld st(1)` that the game does not have.
-- CONFIRMED (experiment): plain C++ gives that `fstp st(0)` without the extra `fld`: look up both meshes first, then `float h = d3d_meshes[mesh_a].radius * 1.25f; float r = h; r += ...;`, with no empty `if`. The float
+- CONFIRMED (experiment), and known already ("the float part solved in a test form", "not a matter of order alone"): plain C++ gives that `fstp st(0)` without the extra `fld`: look up both meshes first, then `float h = d3d_meshes[mesh_a].radius * 1.25f; float r = h; r += ...;`, with no empty `if`. The float
   instructions are then the game's but for two `fxch st(1)`. But the second mesh is looked up too late and in `eax`, where the game uses `esi` and `ecx`: 21 rows, 10 instructions.
 - CONFIRMED (emulator, on that form): the scheduler is not what is left. Every other end for the first window of the early pass (31 shifts, -44 to 76) gives 46 or more instructions that differ. One instruction at a
   time moved up or down (46 in the early pass, 109 in the late pass, six strengths each) gives 8 at best, with 24 rows, and a second change on top of those two gives nothing more.
 - So the instructions have to be different before the scheduler runs (STRONGLY SUPPORTED, for this form). With the empty `if` the second mesh is right and the float value is lost; without it the other way round.
 - Without success: 29,439 forms (copies of the product, where the meshes are looked up, one or two empty `if`s, inline functions for the mesh, radius and squares): none below 11 rows.
 - Method: the early pass counts its window in `edi` at 0x481939 of `C2.EXE`, not in `esi` at 0x43abcf like the late pass. A shift put in `esi` does nothing there.
+
+### `in_reach`: around the 8-row form (no match)
+
+- `in_reach` (spel.dat 0x446a10) stays at 11 rows in the source, not changed. About 44,000 more forms, none below 8 rows. Part of the sets was sampled.
+- CONFIRMED (experiment): the 8 rows do not need a reference. A pointer, a `void *`, a `long`, a reference to the radius, or a pointer to another field of the first mesh give the same, and so does any test that does
+  nothing between the lookups and the radii. All float instructions are then the game's. What is left is the address of the first mesh (`lea edx, [ecx+ebp*4]`), which puts the second index in `esi` instead of `edx`.
+- CONFIRMED (experiment): with the product `mesh_a * 47` in a variable instead of the address, the best is 20 rows: the form without a break, with the second mesh looked up too late. It makes no difference there where the two
+  lookups are written. With the array's pointer in a variable of its own it is 16 rows at best, and with a reference to that pointer 11.
+- CONFIRMED (emulator): the 8-row form is not the game's code with one instruction too many. Each of its 146 instructions taken out before registers are handed out (45 of these runs gave no usable object): 8 rows at best, the same
+  as with nothing taken out. Of 903 pairs around the two meshes (408 without a usable object), 11 rows at best.
+- So the original differs in more than a dead address (STRONGLY SUPPORTED).
