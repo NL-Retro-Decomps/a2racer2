@@ -10321,3 +10321,13 @@ Method as above: the real `C2.EXE` 11.00.7022 in the emulator, on a copy of `spe
 - CONFIRMED (emulator): the 8-row form is not the game's code with one instruction too many. Each of its 146 instructions taken out before registers are handed out (45 of these runs gave no usable object): 8 rows at best, the same
   as with nothing taken out. Of 903 pairs around the two meshes (408 without a usable object), 11 rows at best.
 - So the original differs in more than a dead address (STRONGLY SUPPORTED).
+
+### `in_reach`: which value stays on the float stack, seen in the register allocation (no match)
+
+- `in_reach` (spel.dat 0x446a10) stays at 11 rows in the source, not changed. Read in the emulator: the instruction lists of `C2.EXE` at the hand-out of registers and after it, for the source, the 8-row form and two others.
+- CONFIRMED (same lists): the dead `lea` of the 8-row form is the named address of the first mesh. It is calculated in a temporary and copied to the name, and the radius is read through the name. For the second mesh, and for both
+  in the source, the address goes into the read itself and leaves nothing.
+- CONFIRMED (experiment): with the radius of the first mesh in a variable (`float u = (d3d_meshes[mesh_a].get_radius());`), a break after both lookups and `u` multiplied afterwards, all integer instructions are the game's and a
+  value stays on the float stack. But it is the radius: `fld st(1)` copies it before the multiplication. In the game the product stays, with no copy. The best of these have 12 rows, 7 instructions that differ without their order.
+- So the wanted source reads the radius after the break without a name for its address, and keeps the product (STRONGLY SUPPORTED by these lists; it is not known what does that).
+- Without success: about 9,000 random forms with the radius multiplied in place, brackets and the accessor, and 11,000 of 29,160 that also use the product once more after the sum in a way that leaves no code. None below 11 rows.
